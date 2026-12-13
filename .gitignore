@@ -46,3 +46,7 @@ desktop.ini
 
 # Archivos estáticos generados por collectstatic (producción)
 web/consora/staticfiles/
+
+mobile_demo/
+mobile_nuevo/
+**/build/
