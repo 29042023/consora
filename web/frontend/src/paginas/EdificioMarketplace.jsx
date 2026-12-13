@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Cargando, ErrorCarga } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
+import Modal from '../componentes/Modal'
+import { fecha, moneda } from '../formatos'
 
 /** Ficha de un edificio que busca administración, con su ubicación en Google Maps. */
 export default function EdificioMarketplace() {
@@ -10,11 +12,14 @@ export default function EdificioMarketplace() {
   const avisar = useAvisos()
   const [e, setE] = useState(null)
   const [error, setError] = useState('')
-  const [postulado, setPostulado] = useState(false)
+  const [abierto, setAbierto] = useState(false)
+  const [form, setForm] = useState({ honorarios: '', mensaje: '' })
+  const [pdf, setPdf] = useState(null)
+  const [errores, setErrores] = useState([])
+  const [enviando, setEnviando] = useState(false)
 
-  useEffect(() => {
-    api.get(`/marketplace/consorcios/${id}/`).then(r => setE(r.edificio)).catch(err => setError(err.message))
-  }, [id])
+  const cargar = () => api.get(`/marketplace/consorcios/${id}/`).then(r => setE(r.edificio)).catch(err => setError(err.message))
+  useEffect(() => { cargar() }, [id])
 
   useTitulo(e?.nombre || 'Edificio', 'Marketplace de consorcios')
 
@@ -22,16 +27,36 @@ export default function EdificioMarketplace() {
   if (!e) return <Cargando />
 
   const direccion = encodeURIComponent(e.direccion)
-  const postular = () => {
-    setPostulado(true)
-    avisar('Te postulaste. El edificio va a ver tu perfil del Marketplace.')
+  const postulado = Boolean(e.mi_postulacion)
+  const abrir = () => {
+    setForm({ honorarios: e.mi_postulacion?.honorarios ? String(Math.round(e.mi_postulacion.honorarios)) : '', mensaje: e.mi_postulacion?.mensaje || '' })
+    setPdf(null); setErrores([]); setAbierto(true)
   }
+  const postular = async ev => {
+    ev.preventDefault()
+    const datos = new FormData()
+    datos.append('honorarios', form.honorarios)
+    datos.append('mensaje', form.mensaje)
+    if (pdf) datos.append('pdf', pdf)
+    setEnviando(true)
+    try {
+      const r = await api.post(`/marketplace/consorcios/${id}/postular/`, datos)
+      setAbierto(false)
+      avisar(r.mensaje + ' Los propietarios del edificio la ven con su PDF.')
+      cargar()
+    } catch (err) {
+      setErrores(err.errores || [err.message])
+    } finally {
+      setEnviando(false)
+    }
+  }
+  const textoBoton = e.soy_actual ? (postulado ? 'Actualizar renovación' : 'Subir propuesta de renovación') : (postulado ? 'Actualizar propuesta' : 'Postularme')
 
   const datos = [
     ['bi-door-closed', 'Unidades', e.unidades],
     ['bi-layers', 'Pisos', e.pisos ?? '—'],
     ['bi-calendar3', 'Antigüedad', e.antiguedad != null ? `${e.antiguedad} ${e.antiguedad === 1 ? 'año' : 'años'}` : '—'],
-    ['bi-person-check', 'Postulaciones', e.postulaciones + (postulado ? 1 : 0)],
+    ['bi-person-check', 'Postulaciones', e.postulaciones],
   ]
 
   return (
@@ -45,10 +70,42 @@ export default function EdificioMarketplace() {
           <h2>{e.nombre}</h2>
           <p>{e.texto}</p>
         </div>
-        <button className={'btn ' + (postulado ? 'btn-light' : 'btn-primary')} onClick={postular} disabled={postulado}>
-          <i className={'bi ' + (postulado ? 'bi-check2-circle' : 'bi-send')} /> {postulado ? 'Postulado' : 'Postularme'}
-        </button>
+        {e.puedo_postularme && (
+          <button className={'btn ' + (postulado ? 'btn-light' : 'btn-primary')} onClick={abrir}>
+            <i className={'bi ' + (postulado ? 'bi-pencil' : 'bi-send')} /> {textoBoton}
+          </button>
+        )}
       </div>
+
+      {e.es_renovacion && (
+        <div className="alert alert-warning d-flex flex-wrap gap-2 align-items-center">
+          <i className="bi bi-arrow-repeat" />
+          <span>
+            Edificio en renovación de administración (fin del contrato: <strong>{fecha(e.vence)}</strong>).
+            {e.votacion_abierta ? ' Los propietarios ya están votando entre las propuestas.' : ' Dos semanas antes, los propietarios votan entre las propuestas.'}
+            {e.soy_actual && ' Sos la administración actual: subí tu propuesta de renovación en PDF para que entre en la votación.'}
+          </span>
+        </div>
+      )}
+      {postulado && (
+        <div className="alert alert-success d-flex flex-wrap gap-2 align-items-center">
+          <i className="bi bi-check2-circle" />
+          <span>Tu propuesta: <strong>{moneda(e.mi_postulacion.honorarios)}</strong> por mes.</span>
+          <a href={e.mi_postulacion.pdf} target="_blank" rel="noreferrer" className="ms-auto small fw-semibold"><i className="bi bi-file-earmark-pdf" /> Ver PDF</a>
+        </div>
+      )}
+
+      <Modal titulo={textoBoton} abierto={abierto} onCerrar={() => setAbierto(false)} onSubmit={postular}
+        pie={<button type="submit" className="btn btn-primary" disabled={enviando}>{enviando ? 'Enviando...' : 'Enviar propuesta'}</button>}>
+        {errores.length > 0 && <div className="alert alert-danger small">{errores.map(x => <div key={x}>{x}</div>)}</div>}
+        <label className="form-label small fw-semibold">Honorarios mensuales ($)</label>
+        <input type="number" min="1" className="form-control mb-3" value={form.honorarios} onChange={ev => setForm({ ...form, honorarios: ev.target.value })} />
+        <label className="form-label small fw-semibold">Mensaje para los propietarios</label>
+        <textarea className="form-control mb-3" rows="3" value={form.mensaje} onChange={ev => setForm({ ...form, mensaje: ev.target.value })} />
+        <label className="form-label small fw-semibold">Propuesta en PDF (obligatoria)</label>
+        <input type="file" accept="application/pdf" className="form-control" onChange={ev => setPdf(ev.target.files[0] || null)} />
+        {postulado && <div className="form-text">Para actualizarla, volvé a subir el PDF: reemplaza la propuesta anterior.</div>}
+      </Modal>
 
       <div className="edificio-datos">
         {datos.map(([icono, nombre, valor]) => (

@@ -21,7 +21,7 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from . import api_auth, comprobantes, estado, google_meet, mercadopago, seguridad, views
+from . import api_auth, comprobantes, estado, google_meet, mercadopago, remocion, renovacion, seguridad, views
 from .comprobantes import MEDIOS_PAGO, datos_pago
 from .models import (
     Usuario, Consorcio, Factura, FormaPagoContrato, ContratoProveedor, Historial, HistorialConsorcio, VotacionContrato,
@@ -548,7 +548,7 @@ def _votacion(v, usuario=None):
         'id': v.pk, 'tipo': v.tipo, 'tipo_texto': v.get_tipo_display(), 'detalle': v.detalle,
         'fecha': _hora_local(v.fecha), 'fecha_limite': _hora_local(v.fecha_limite),
         'abierta': v.abierta, 'lanzada': v.lanzada, 'consorcio': _consorcio(v.consorcio),
-        'gestiona': usuario is not None and v.consorcio.representante_id == usuario.pk,
+        'gestiona': usuario is not None and v.consorcio.representante_id == usuario.pk and v.tipo not in (Votacion.RENOVACION, Votacion.REMOCION),
     }
 
 
@@ -558,7 +558,10 @@ def votaciones(request):
     if not _rol_permitido(u, ASISTENTE, PROPIETARIO):
         return _error('No tenés acceso a las votaciones.', status=403)
     if request.method == 'POST':
+        if not _es_admin(u):
+            return _error('Solo la administración crea votaciones.', status=403)
         return _delegar(request, views.votaciones)
+    renovacion.actualizar()
 
     mis_consorcios = _consorcios_del_usuario(u).order_by('name_consorcio')
     lista = (Votacion.objects.filter(consorcio__in=mis_consorcios).select_related('consorcio')
@@ -595,6 +598,10 @@ def votacion_detalle(request, id_votacion):
         return _error('Votación no encontrada.', status=404)
     if request.method == 'POST':
         return _delegar(request, views.votacion_detalle, id_votacion=v.pk)
+    renovacion.actualizar()
+    if not Votacion.objects.filter(pk=v.pk).exists():
+        return _error('Votación no encontrada.', status=404)
+    v.refresh_from_db()
 
     resultados, participacion = views._resultados(v)
     textos = {r['valor']: r['texto'] for r in resultados}
@@ -621,6 +628,8 @@ def votacion_detalle(request, id_votacion):
         'contratado': _persona(contratado.proveedor) if contratado else None,
         'id_propuesta_contratada': contratado.pk if contratado else None,
         'contrato_id': contrato.pk if contrato else None,
+        'renovacion': renovacion.datos_votacion(v) if v.tipo == Votacion.RENOVACION else None,
+        'remocion': remocion.datos_votacion(v, u) if v.tipo == Votacion.REMOCION else None,
     })
 
 
@@ -990,9 +999,11 @@ def chat_detalle(request, id_chat):
 @api_view(['POST'])
 def chat_con(request, id_user):
     """Abre (o crea) el chat individual con otro usuario y devuelve su id."""
-    otro = Usuario.objects.filter(pk=id_user).first()
+    otro = Usuario.objects.select_related('rol').filter(pk=id_user).first()
     if otro is None or otro.pk == request.user.pk:
         return _error('No se puede abrir esa conversación.')
+    if views.chat_prohibido(request.user, otro):
+        return _error('La relación con los proveedores está a cargo de la administración.', status=403)
     return Response({'id': views._chat_entre(request.user, otro).pk})
 
 
@@ -1003,6 +1014,8 @@ def chat_con_mail(request):
     otro = Usuario.objects.filter(mail__iexact=mail).first() if mail else None
     if otro is None or otro.pk == request.user.pk:
         return _error('Esa persona todavía no tiene cuenta en el servidor.', status=404)
+    if views.chat_prohibido(request.user, otro):
+        return _error('La relación con los proveedores está a cargo de la administración.', status=403)
     return Response({'id': views._chat_entre(request.user, otro).pk})
 
 
@@ -1020,6 +1033,8 @@ def responder_invitacion_reunion(request, id_participante):
 
 @api_view(['GET'])
 def marketplace(request):
+    if request.user.rol.rol == PROPIETARIO:
+        return _error('El Marketplace de proveedores es para la administración.', status=403)
     cuentas = (CuentaMarketplace.objects.select_related('dueno')
                .filter(Q(dueno__estado_cuenta__isnull=True) | Q(dueno__estado_cuenta__estado='Activa'))
                .exclude(dueno__rol__rol__in=views.ROLES_ADMIN)
@@ -1043,7 +1058,8 @@ def marketplace(request):
 def _busqueda_json(b, completa=False):
     datos = {'id': b.id_busqueda, 'nombre': b.nombre, 'zona': b.zona, 'direccion': b.direccion,
              'icono': b.icono, 'tema': b.tema, 'texto': b.resumen,
-             'unidades': b.unidades, 'postulaciones': b.postulaciones}
+             'unidades': b.unidades, 'postulaciones': b.postulaciones,
+             'vence': b.contrato.fin.isoformat() if b.contrato_id else None}
     if completa:
         datos.update({'descripcion': b.descripcion or '', 'pisos': b.pisos, 'antiguedad': b.antiguedad,
                       'amenities': [a.strip() for a in (b.amenities or '').split(',') if a.strip()],
@@ -1055,7 +1071,8 @@ def _busqueda_json(b, completa=False):
 def marketplace_consorcios(request):
     if not _es_admin(request.user):
         return _error('Solo para administraciones.', status=403)
-    return Response({'edificios': [_busqueda_json(b) for b in BusquedaAdministracion.objects.filter(activa=True)]})
+    renovacion.actualizar()
+    return Response({'edificios': [_busqueda_json(b) for b in BusquedaAdministracion.objects.filter(activa=True).select_related('contrato')]})
 
 
 @api_view(['GET'])
@@ -1066,7 +1083,7 @@ def marketplace_consorcio_detalle(request, id_busqueda):
     b = BusquedaAdministracion.objects.filter(pk=id_busqueda, activa=True).first()
     if b is None:
         return _error('No encontramos ese edificio.', status=404)
-    return Response({'edificio': _busqueda_json(b, completa=True)})
+    return Response({'edificio': {**_busqueda_json(b, completa=True), **renovacion.datos_busqueda(b, request.user)}})
 
 
 @api_view(['GET', 'POST'])

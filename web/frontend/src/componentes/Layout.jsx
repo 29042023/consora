@@ -220,6 +220,7 @@ function MenuAdmin() {
         <Item a="/votaciones" icono="bi-check2-square" activo={pathname.startsWith('/votaciones')}>Votaciones</Item>
         <Item a="/reuniones" icono="bi-camera-video" activo={pathname.startsWith('/reuniones')}>Reuniones</Item>
         <Item a="/marketplace/consorcios" icono="bi-shop">Marketplace</Item>
+        <Item a="/administracion" icono="bi-arrow-repeat">Contratos de administración</Item>
       </Grupo>
       <Grupo titulo="EQUIPO">
         <Item a="/asistentes" icono="bi-person-badge">Asistentes</Item>
@@ -250,6 +251,7 @@ function MenuRoles({ usuario }) {
       {!usuario.es_proveedor && (
         <>
           <Item a="/votaciones" icono="bi-check2-square" activo={pathname.startsWith('/votaciones')}>Votaciones</Item>
+          {usuario.es_propietario && <Item a="/administracion" icono="bi-arrow-repeat">Administración del edificio</Item>}
           <Item a="/agenda" icono="bi-calendar-event">Agenda</Item>
           <Item a="/historial" icono="bi-clock-history">Historial {usuario.es_propietario ? 'del edificio' : 'de los edificios'}</Item>
         </>

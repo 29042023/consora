@@ -66,10 +66,14 @@ class ConsorciosFragment : Fragment() {
         val destacados = buildList {
             if (usuarioActual?.esPropietario == true) add(R.string.expensas_boton to { ExpensasFragment() as Fragment })
             if (usuarioActual?.esProveedor != true) add(R.string.cartelera_boton to { CarteleraFragment() as Fragment })
+            // Contrato de administración: renovación y remoción (propietarios y administraciones)
+            if (usuarioActual?.esProveedor != true && usuarioActual?.esAsistente != true)
+                add(R.string.administracion_boton to { AdministracionFragment() as Fragment })
         }
         val iconos = mapOf(
             R.string.expensas_boton to R.drawable.ic_receipt,
             R.string.cartelera_boton to R.drawable.ic_cartelera,
+            R.string.administracion_boton to R.drawable.ic_tile_contratos,
             R.string.votaciones_boton to R.drawable.ic_tile_votaciones,
             R.string.reuniones_ver_todas to R.drawable.ic_tile_reuniones,
             R.string.contratos_boton to R.drawable.ic_tile_contratos,

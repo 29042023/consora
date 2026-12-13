@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import EnlaceProveedor from '../componentes/EnlaceProveedor'
 import { api, DJANGO } from '../api'
 import { useAccion } from '../acciones'
 import Avatar from '../componentes/Avatar'
@@ -146,7 +147,7 @@ export default function ReunionDetalle() {
                 <div className={'proposal-row' + (p.respuesta === 'acepta' ? ' accepted' : '')} key={p.id}>
                   <div className="proposal-avatar"><Avatar img={p.usuario.img} iniciales={p.usuario.iniciales} clase="" /></div>
                   <div className="flex-grow-1 min-w-0">
-                    <div className="fw-bold"><Link to={`/marketplace/proveedor/${p.usuario.id}`} className="text-reset text-decoration-none">{p.usuario.nombre}</Link></div>
+                    <div className="fw-bold"><EnlaceProveedor id={p.usuario.id} className="text-reset text-decoration-none">{p.usuario.nombre}</EnlaceProveedor></div>
                     <div className="small">
                       {p.respuesta === 'acepta' && <span className="text-success fw-semibold"><i className="bi bi-check-circle-fill" /> Aceptó · se sumó a la reunión</span>}
                       {p.respuesta === 'rechaza' && <span className="text-danger fw-semibold"><i className="bi bi-x-circle-fill" /> Rechazó</span>}

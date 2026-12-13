@@ -957,6 +957,7 @@ class Command(BaseCommand):
 
         # --- Expensas, cartelera, notificaciones y suscripciones ---
         call_command('seed_modulos', stdout=self.stdout)
+        call_command('seed_renovacion', stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS(
             f"\nListo. Todos los usuarios de ejemplo tienen la contraseña: {PASSWORD_PRUEBA}"
         ))

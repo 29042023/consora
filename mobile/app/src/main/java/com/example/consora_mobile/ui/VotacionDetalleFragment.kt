@@ -84,8 +84,7 @@ class VotacionDetalleFragment : Fragment() {
         // Cabecera
         tarjeta().apply {
             val (estado, color) = VotacionesFragment.estado(v)
-            addView(texto(getString(if (v.esContratacion) R.string.votacion_tipo_contratacion else R.string.votacion_tipo_comun) +
-                "  ·  " + getString(estado), color, bold = true, sp = 13f))
+            addView(texto(com.example.consora_mobile.data.Votacion.tipoTexto(v.tipo) + "  ·  " + getString(estado), color, bold = true, sp = 13f))
             addView(texto(v.detalle, R.color.consora_navy, bold = true, sp = 16f).conMargen(top = 6))
             addView(texto(getString(if (v.abierta) R.string.votacion_meta_cierra else R.string.votacion_meta_cerro,
                 getString(R.string.votacion_creada_el, Formatos.fechaHora(v.fecha)), Formatos.fechaHora(v.fechaLimite)), R.color.consora_gray).conMargen(top = 4))
@@ -100,6 +99,56 @@ class VotacionDetalleFragment : Fragment() {
                         main.showOverlay(ContratoDetalleFragment.newInstance(it))
                     }
                 })
+            }
+        }
+
+        // Renovación de la administración: cada opción con su propuesta en PDF
+        d.renovacion?.let { r ->
+            tarjeta().apply {
+                addView(texto("Propuestas", R.color.consora_navy, bold = true, sp = 16f))
+                val k = r.getJSONObject("contrato")
+                addView(texto("Contrato actual con ${k.getJSONObject("administracion").getString("nombre")}, vence el " +
+                    "${Formatos.fecha(k.getString("fin"))}. Votan los propietarios y gana la opción más votada.", R.color.consora_gray, sp = 13f).conMargen(top = 4))
+                val props = r.getJSONArray("propuestas")
+                for (i in 0 until props.length()) {
+                    val p = props.getJSONObject(i)
+                    addView(texto("${p.getJSONObject("administracion").getString("nombre")}${if (p.optBoolean("es_actual")) "  (actual)" else ""}  ·  " +
+                        "${Formatos.moneda(p.getString("honorarios").toDouble())} por mes", R.color.consora_navy, bold = true, sp = 13f).conMargen(top = 8))
+                    addView(texto("📄  Ver propuesta en PDF", R.color.consora_teal, bold = true, sp = 13f).apply {
+                        setOnClickListener { viewLifecycleOwner.lifecycleScope.launch { Archivos.abrir(requireContext(), p.getString("pdf")) } }
+                    })
+                }
+            }
+        }
+
+        // Remoción de la administración: motivo, reclamos del edificio y descargo
+        d.remocion?.let { r ->
+            tarjeta().apply {
+                addView(texto("Pedido de remoción", R.color.consora_navy, bold = true, sp = 16f))
+                addView(texto("Pedido por ${r.getString("solicitante")} contra ${r.getString("administracion")}: ${r.getString("motivo")}",
+                    R.color.consora_gray, sp = 13f).conMargen(top = 4))
+                r.optString("prueba").takeUnless { r.isNull("prueba") || it.isBlank() }?.let { url ->
+                    addView(texto("📎  Prueba adjunta", R.color.consora_teal, bold = true, sp = 13f).apply {
+                        setOnClickListener { viewLifecycleOwner.lifecycleScope.launch { Archivos.abrir(requireContext(), url) } }
+                    })
+                }
+                r.optJSONObject("indicadores")?.let { ind ->
+                    addView(texto("Reclamos al pedirla: ${ind.optInt("abiertos")} abiertos, ${ind.optInt("demorados")} con más de 7 días, " +
+                        "${ind.optInt("urgentes_abiertos")} urgentes sin resolver, ${ind.optInt("resueltos_90_dias")} resueltos en 90 días.",
+                        R.color.consora_navy, sp = 13f).conMargen(top = 6))
+                }
+                addView(texto("Se aprueba con ${r.optInt("votos_necesarios")} votos «Sí» de ${r.optInt("propietarios")} propietarios. Van ${r.optInt("votos_si")}.",
+                    R.color.consora_navy, bold = true, sp = 13f).conMargen(top = 6))
+                addView(texto("Descargo de la administración", R.color.consora_navy, bold = true).conMargen(top = 10))
+                if (r.isNull("descargo_en")) addView(texto("Todavía no subió su descargo.", R.color.consora_gray, sp = 13f))
+                else {
+                    addView(texto(r.optString("descargo"), R.color.consora_gray, sp = 13f))
+                    r.optString("descargo_pdf").takeUnless { r.isNull("descargo_pdf") || it.isBlank() }?.let { url ->
+                        addView(texto("📄  Descargo en PDF", R.color.consora_teal, bold = true, sp = 13f).apply {
+                            setOnClickListener { viewLifecycleOwner.lifecycleScope.launch { Archivos.abrir(requireContext(), url) } }
+                        })
+                    }
+                }
             }
         }
 

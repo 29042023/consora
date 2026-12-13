@@ -35,6 +35,16 @@ data class Votacion(
     companion object {
         const val COMUN = "comun"
         const val CONTRATACION = "contratacion"
+        const val RENOVACION = "renovacion"
+        const val REMOCION = "remocion"
+
+        /** Nombre del tipo para mostrar. */
+        fun tipoTexto(tipo: String) = when (tipo) {
+            CONTRATACION -> "Contratación"
+            RENOVACION -> "Renovación de administración"
+            REMOCION -> "Remoción de administración"
+            else -> "Común"
+        }
         const val NINGUNO = "ninguno"
         fun ahora(): String = LocalDateTime.now().format(ChatFormato.FECHA_HORA)
     }
@@ -71,6 +81,10 @@ data class DetalleVotacion(
     val puedoVotar: Boolean,
     /** Quiénes pueden votar: propietarios del consorcio + su administrador. */
     val habilitados: Int,
+    /** Renovación de la administración (solo desde la API): contrato y propuestas con su PDF. */
+    val renovacion: org.json.JSONObject? = null,
+    /** Remoción de la administración (solo desde la API): motivo, indicadores y descargo. */
+    val remocion: org.json.JSONObject? = null,
 )
 
 /** Proveedor que se puede invitar a una contratación. */

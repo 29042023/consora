@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import EnlaceProveedor from '../componentes/EnlaceProveedor'
 import { api, DJANGO } from '../api'
 import { useAccion } from '../acciones'
 import Avatar from '../componentes/Avatar'
@@ -7,7 +8,8 @@ import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import ElegirProveedores from '../componentes/ElegirProveedores'
 import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
-import { fechaHora, iconoArchivo } from '../formatos'
+import { Indicadores } from './Administracion'
+import { fecha, fechaHora, iconoArchivo, moneda } from '../formatos'
 
 export default function VotacionDetalle() {
   const { id } = useParams()
@@ -38,7 +40,7 @@ export default function VotacionDetalle() {
         <div className="col-lg-7">
           <div className="panel-card mb-4" style={{ height: 'auto' }}>
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <span className={'vote-type ' + v.tipo}><i className={'bi ' + (contratacion ? 'bi-briefcase' : 'bi-check2-square')} /> {v.tipo_texto}</span>
+              <span className={'vote-type ' + v.tipo}><i className={'bi ' + (contratacion ? 'bi-briefcase' : v.renovacion ? 'bi-arrow-repeat' : v.remocion ? 'bi-person-x' : 'bi-check2-square')} /> {v.tipo_texto}</span>
               {v.abierta
                 ? <span className="vote-state open">{v.lanzada ? <><i className="bi bi-circle-fill" /> Abierta hasta {fechaHora(v.fecha_limite)}</> : 'Esperando proveedores'}</span>
                 : <span className="vote-state closed">Cerró el {fechaHora(v.fecha_limite)}</span>}
@@ -54,6 +56,49 @@ export default function VotacionDetalle() {
               </div>
             )}
           </div>
+
+          {/* Renovación de la administración: cada opción con su propuesta en PDF */}
+          {v.renovacion && (
+            <div className="panel-card mb-4" style={{ height: 'auto' }}>
+              <div className="panel-card-header"><h5 className="mb-0">Propuestas</h5></div>
+              <p className="small text-secondary">
+                Contrato actual con {v.renovacion.contrato.administracion.nombre}, vence el {fecha(v.renovacion.contrato.fin)}. Votan los propietarios y gana la opción más votada.
+              </p>
+              {v.renovacion.propuestas.map(p => (
+                <div className="invoice-row" key={p.id}>
+                  <div className="invoice-icon"><i className="bi bi-file-earmark-pdf" /></div>
+                  <div className="flex-grow-1 min-w-0">
+                    <div className="invoice-title">{p.administracion.nombre}{p.es_actual && <span className="badge text-bg-primary ms-1">Actual</span>}</div>
+                    <div className="invoice-meta">{moneda(p.honorarios)} por mes{p.mensaje ? ' · ' + p.mensaje : ''}</div>
+                  </div>
+                  <a className="btn btn-light btn-sm text-nowrap" href={p.pdf} target="_blank" rel="noreferrer">Ver PDF</a>
+                </div>
+              ))}
+              {!v.renovacion.propuestas.length && <p className="small text-secondary mb-0">Todavía no hay propuestas con PDF.</p>}
+            </div>
+          )}
+
+          {/* Remoción de la administración: motivo, indicadores y descargo */}
+          {v.remocion && (
+            <div className="panel-card mb-4" style={{ height: 'auto' }}>
+              <div className="panel-card-header"><h5 className="mb-0">Pedido de remoción</h5></div>
+              <p className="small mb-1">Pedido por <strong>{v.remocion.solicitante}</strong> contra {v.remocion.administracion}:</p>
+              <p className="small text-secondary">{v.remocion.motivo}</p>
+              {v.remocion.prueba && <a className="small fw-semibold" href={v.remocion.prueba} target="_blank" rel="noreferrer"><i className="bi bi-paperclip" /> Prueba adjunta</a>}
+              <div className="small fw-semibold mt-3">Reclamos del edificio al pedir la remoción</div>
+              <Indicadores datos={v.remocion.indicadores} />
+              <div className="small mt-2">Se aprueba con <strong>{v.remocion.votos_necesarios}</strong> votos "Sí" de {v.remocion.propietarios} propietarios. Van {v.remocion.votos_si}.</div>
+              <hr />
+              <h6>Descargo de la administración</h6>
+              {v.remocion.descargo_en ? (
+                <>
+                  <p className="small mb-1">{v.remocion.descargo}</p>
+                  {v.remocion.descargo_pdf && <a className="small fw-semibold" href={v.remocion.descargo_pdf} target="_blank" rel="noreferrer"><i className="bi bi-file-earmark-pdf" /> Descargo en PDF</a>}
+                </>
+              ) : <p className="small text-secondary mb-0">Todavía no subió su descargo.</p>}
+              {v.remocion.soy_administracion && <Link to="/administracion" className="btn btn-outline-dark btn-sm mt-2">Subir o actualizar mi descargo</Link>}
+            </div>
+          )}
 
           {/* Proveedores invitados (contratación): la invitación les llega por chat */}
           {contratacion && (
@@ -71,7 +116,7 @@ export default function VotacionDetalle() {
                   <div className="proposal-avatar"><Avatar img={inv.proveedor.img} iniciales={inv.proveedor.iniciales} clase="" /></div>
                   <div className="flex-grow-1 min-w-0">
                     <div className="fw-bold">
-                      <Link to={`/marketplace/proveedor/${inv.proveedor.id}`} className="text-reset text-decoration-none">{inv.proveedor.nombre}</Link>
+                      <EnlaceProveedor id={inv.proveedor.id} className="text-reset text-decoration-none">{inv.proveedor.nombre}</EnlaceProveedor>
                       {inv.contratado && <span className="badge text-bg-success ms-1">Contratado</span>}
                     </div>
                     <div className="small">

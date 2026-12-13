@@ -1,5 +1,5 @@
 from django.urls import path, re_path
-from . import api, api_modulos, registro, registro_edificios, views
+from . import api, api_modulos, registro, registro_edificios, remocion, renovacion, views
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -80,6 +80,11 @@ urlpatterns = [
     path('api/invitaciones/reunion/<int:id_participante>/', api.responder_invitacion_reunion),
     path('api/marketplace/', api.marketplace),
     path('api/marketplace/consorcios/<int:id_busqueda>/', api.marketplace_consorcio_detalle),
+    path('api/marketplace/consorcios/<int:id_busqueda>/postular/', renovacion.postular),
+    path('api/administracion/', renovacion.administracion),
+    path('api/administracion/<int:id_consorcio>/remocion/', remocion.pedir),
+    path('api/remocion/<int:id_pedido>/adherir/', remocion.adherir),
+    path('api/remocion/<int:id_pedido>/descargo/', remocion.descargo),
     path('api/marketplace/consorcios/', api.marketplace_consorcios),
     path('api/marketplace/proveedor/<int:id_user>/', api.perfil_proveedor),
     path('api/asistentes/', api.asistentes),

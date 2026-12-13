@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import EnlaceProveedor from '../componentes/EnlaceProveedor'
 import { api, DJANGO } from '../api'
 import Avatar from '../componentes/Avatar'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
@@ -95,17 +96,17 @@ export default function Trabajos() {
                   <span className={'work-badge' + (t.trabajo_terminado_en ? ' ok' : '')}><i className={'bi ' + (t.trabajo_terminado_en ? 'bi-check' : 'bi-tools')} /></span>
                 </div>
               ) : (
-                <Link to={`/marketplace/proveedor/${t.proveedor.id}`} className="work-avatar" title={'Ver perfil de ' + t.proveedor.nombre}>
+                <EnlaceProveedor id={t.proveedor.id} className="work-avatar" title={'Ver perfil de ' + t.proveedor.nombre}>
                   <Avatar img={t.proveedor.img} iniciales={t.proveedor.iniciales} clase="" />
                   <span className={'work-badge' + (t.trabajo_terminado_en ? ' ok' : '')}><i className={'bi ' + (t.trabajo_terminado_en ? 'bi-check' : 'bi-tools')} /></span>
-                </Link>
+                </EnlaceProveedor>
               )}
               <div className="flex-grow-1 min-w-0">
                 <Link to={`/contratos/${t.id}`} className="history-text text-decoration-none">{t.descripcion}</Link>
                 <div className="invoice-meta">
                   {datos.es_proveedor
                     ? <span><i className="bi bi-building" /> {t.consorcio.nombre}</span>
-                    : <><Link to={`/marketplace/proveedor/${t.proveedor.id}`} className="work-prov">{t.proveedor.nombre}</Link> · <span>{t.consorcio.nombre}</span></>}
+                    : <><EnlaceProveedor id={t.proveedor.id} className="work-prov">{t.proveedor.nombre}</EnlaceProveedor> · <span>{t.consorcio.nombre}</span></>}
                   {' · '}
                   {t.trabajo_terminado_en
                     ? <><span className="text-success fw-semibold">Terminado el {fecha(t.trabajo_terminado_en)}</span> <span className="text-secondary">({t.dias} día{t.dias === 1 ? '' : 's'})</span></>

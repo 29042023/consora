@@ -518,6 +518,8 @@ def marketplace(request):
 
     if usuario is None:
         return redirect('login')
+    if usuario.rol.rol == PROPIETARIO:
+        return redirect('marketplace_consorcios')
 
     # Lo usan todos los roles
 
@@ -727,7 +729,8 @@ def _perfil_visible(usuario, dueno):
     if dueno.estado_cuenta and dueno.estado_cuenta.estado != 'Activa':
         return False
     if dueno.rol.rol == PROVEEDOR:
-        return True
+        # Los propietarios no acceden a los perfiles de los proveedores
+        return usuario.rol.rol != PROPIETARIO
     if _es_admin(dueno) and usuario.rol.rol == PROPIETARIO:
         return True
     chat_en_comun = Chat.objects.filter(miembros__usuario=usuario).filter(miembros__usuario=dueno).exists()
@@ -814,6 +817,11 @@ def proveedor_perfil(request, id_user):
     })
 
 
+def chat_prohibido(usuario, otro):
+    """Los propietarios y los proveedores no conversan entre sí: la relación con los proveedores es de la administración."""
+    return {usuario.rol.rol, otro.rol.rol} == {PROPIETARIO, PROVEEDOR}
+
+
 def chat_con(request, id_user):
     """Abre (o crea) el chat individual con otro usuario, por ejemplo desde un perfil del Marketplace."""
     usuario = _get_logged_usuario(request)
@@ -825,6 +833,9 @@ def chat_con(request, id_user):
 
     otro = get_object_or_404(Usuario, pk=id_user)
     if otro.pk == usuario.pk:
+        return redirect('chat')
+    if chat_prohibido(usuario, otro):
+        messages.error(request, 'La relación con los proveedores está a cargo de la administración.')
         return redirect('chat')
 
     return redirect(f"{reverse('chat')}?chat_id={_chat_entre(usuario, otro).id_chat}")
@@ -1307,9 +1318,11 @@ def _invitar_proveedor(votacion, proveedor, admin):
 
 
 def _votantes(votacion):
-    """Quiénes votan: los propietarios del consorcio y su administrador."""
+    """Quiénes votan: los propietarios del consorcio y su administrador.
+    En la renovación o la remoción de la administración votan solo los propietarios."""
     ids = set(votacion.consorcio.propietarios.values_list('usuario_id', flat=True))
-    ids.add(votacion.consorcio.representante_id)
+    if votacion.tipo not in (Votacion.RENOVACION, Votacion.REMOCION):
+        ids.add(votacion.consorcio.representante_id)
     return ids
 
 
@@ -1320,6 +1333,12 @@ def _resultados(votacion):
         opciones = [(str(p.pk), p.proveedor.name_surname, p)
                     for p in votacion.propuestas.filter(aceptacion=True).select_related('proveedor')]
         opciones.append((NINGUNO, 'No contratar a ninguno', None))
+    elif votacion.tipo == Votacion.RENOVACION:
+        from . import renovacion
+        opciones = renovacion.opciones(votacion)
+    elif votacion.tipo == Votacion.REMOCION:
+        from . import remocion
+        opciones = [(valor, texto, None) for valor, texto in remocion.OPCIONES]
     else:
         opciones = [(valor, texto, None) for valor, texto in VotacionUser.OPCIONES_COMUN]
 
@@ -1447,6 +1466,9 @@ def votacion_detalle(request, id_votacion):
 
     if request.method == 'POST':
         accion = request.POST.get('accion')
+        if votacion.tipo in (Votacion.RENOVACION, Votacion.REMOCION) and accion != 'votar':
+            messages.error(request, 'Esta votación se maneja sola: no se puede cerrar ni borrar.')
+            return redirect('votacion_detalle', id_votacion=votacion.pk)
         if accion != 'votar' and not gestiona:
             messages.error(request, 'Solo el administrador del consorcio puede hacer eso.')
             return redirect('votacion_detalle', id_votacion=votacion.pk)
@@ -1457,6 +1479,12 @@ def votacion_detalle(request, id_votacion):
             if votacion.tipo == Votacion.CONTRATACION:
                 validos = {str(pk) for pk in votacion.propuestas.filter(aceptacion=True).values_list('pk', flat=True)}
                 validos.add(NINGUNO)
+            elif votacion.tipo == Votacion.RENOVACION:
+                from . import renovacion
+                validos = {valor for valor, _, _ in renovacion.opciones(votacion)}
+            elif votacion.tipo == Votacion.REMOCION:
+                from . import remocion
+                validos = {valor for valor, _ in remocion.OPCIONES}
             else:
                 validos = {valor for valor, _ in VotacionUser.OPCIONES_COMUN}
             if not votacion.abierta:

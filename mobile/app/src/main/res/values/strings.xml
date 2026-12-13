@@ -330,6 +330,7 @@
     <string name="votacion_crear">Crear</string>
     <string name="votacion_consorcio">Consorcio</string>
     <string name="votacion_tipo_comun">Común</string>
+    <string name="administracion_boton">Administración</string>
     <string name="votacion_tipo_contratacion">Contratación</string>
     <string name="votacion_ayuda_comun">Se vota Sí / No / Abstención.</string>
     <string name="votacion_ayuda_contratacion">Elegí proveedores: les llega una invitación por chat y la votación se lanza cuando alguno acepte.</string>

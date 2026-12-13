@@ -29,6 +29,7 @@ import Expensas from './paginas/Expensas'
 import Solicitudes from './paginas/Solicitudes'
 import Cartelera from './paginas/Cartelera'
 import EdificioMarketplace from './paginas/EdificioMarketplace'
+import Administracion from './paginas/Administracion'
 
 /** Si no hay sesión, manda al login (y vuelve a la página pedida después de ingresar). */
 function Protegida({ children }) {
@@ -49,6 +50,7 @@ export default function App() {
       <Route path="/contratos" element={<Protegida><Contratos /></Protegida>} />
       <Route path="/contratos/:id" element={<Protegida><ContratoDetalle /></Protegida>} />
       <Route path="/trabajos" element={<Protegida><Trabajos /></Protegida>} />
+      <Route path="/administracion" element={<Protegida><Administracion /></Protegida>} />
       <Route path="/votaciones" element={<Protegida><Votaciones /></Protegida>} />
       <Route path="/votaciones/:id" element={<Protegida><VotacionDetalle /></Protegida>} />
       <Route path="/reuniones" element={<Protegida><Reuniones /></Protegida>} />

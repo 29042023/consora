@@ -124,7 +124,7 @@ class VotacionesFragment : Fragment() {
     }
 
     private fun item(v: Votacion): View = layoutInflater.inflate(R.layout.item_votacion, lista, false).apply {
-        findViewById<TextView>(R.id.tvTipo).setText(if (v.esContratacion) R.string.votacion_tipo_contratacion else R.string.votacion_tipo_comun)
+        findViewById<TextView>(R.id.tvTipo).text = Votacion.tipoTexto(v.tipo)
         findViewById<TextView>(R.id.tvEstado).apply {
             val (texto, color) = estado(v)
             setText(texto)

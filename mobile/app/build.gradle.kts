@@ -9,7 +9,8 @@ import java.util.Properties
 val integraciones = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
-fun integracion(clave: String) = "\"" + integraciones.getProperty(clave, "").trim() + "\""
+// También se puede pasar al compilar: ./gradlew assembleDebug -PCONSORA_API_URL=https://...
+fun integracion(clave: String) = "\"" + (findProperty(clave)?.toString() ?: integraciones.getProperty(clave, "")).trim() + "\""
 
 plugins {
     alias(libs.plugins.android.application)

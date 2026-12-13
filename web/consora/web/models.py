@@ -536,7 +536,10 @@ class Votacion(models.Model):
     CONTRATACION: se vota entre las propuestas de proveedores (VotacionContrato)."""
     COMUN = 'comun'
     CONTRATACION = 'contratacion'
-    TIPOS = [(COMUN, 'Común'), (CONTRATACION, 'Contratación')]
+    RENOVACION = 'renovacion'   # renovación del contrato de administración (se crea sola, ver renovacion.py)
+    REMOCION = 'remocion'       # remoción de la administración, pedida por los propietarios (ver remocion.py)
+    TIPOS = [(COMUN, 'Común'), (CONTRATACION, 'Contratación'), (RENOVACION, 'Renovación de administración'),
+             (REMOCION, 'Remoción de administración')]
 
     id_votacion = models.AutoField(primary_key=True)
     # No está en el diagrama, pero cada votación pertenece a un consorcio
@@ -560,7 +563,7 @@ class Votacion(models.Model):
     def lanzada(self):
         """Una votación común arranca al crearla; una de contratación, cuando
         al menos un proveedor invitado acepta participar."""
-        return self.tipo == self.COMUN or self.propuestas.filter(aceptacion=True).exists()
+        return self.tipo != self.CONTRATACION or self.propuestas.filter(aceptacion=True).exists()
 
     def __str__(self):
         return f"{self.get_tipo_display()}: {self.detalle[:40]}"
@@ -1102,6 +1105,124 @@ class DocumentoConsorcio(models.Model):
         return f"{self.titulo} — {self.consorcio}"
 
 
+class ContratoAdministracion(models.Model):
+    """Contrato entre un consorcio y su administración (por defecto, un año).
+    A 2 meses del fin el edificio se publica en el Marketplace; a 2 semanas se abre la votación
+    de renovación; al vencer gana la opción más votada (ver renovacion.py)."""
+    VIGENTE = 'vigente'
+    EN_RENOVACION = 'en_renovacion'
+    FINALIZADO = 'finalizado'
+    ESTADOS = [(VIGENTE, 'Vigente'), (EN_RENOVACION, 'En renovación'), (FINALIZADO, 'Finalizado')]
+
+    id_contrato_admin = models.AutoField(primary_key=True)
+    consorcio = models.ForeignKey(
+        Consorcio, on_delete=models.CASCADE, related_name='contratos_administracion', db_column='id_consorcio',
+    )
+    administrador = models.ForeignKey(
+        Usuario, on_delete=models.PROTECT, related_name='contratos_administracion', db_column='id_administrador',
+    )
+    inicio = models.DateField()
+    fin = models.DateField()
+    honorarios = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    contrato_pdf = models.CharField(max_length=255, blank=True, null=True)
+    estado = models.CharField(max_length=15, choices=ESTADOS, default=VIGENTE)
+    prorrogas = models.PositiveSmallIntegerField(default=0)
+    # Los propietarios votaron la remoción: la administración sigue solo hasta que asuma la nueva
+    rescindido = models.BooleanField(default=False)
+    votacion = models.ForeignKey(
+        'Votacion', on_delete=models.SET_NULL, related_name='+', db_column='id_votacion', blank=True, null=True,
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'contrato_administracion'
+        ordering = ['-inicio']
+
+    def __str__(self):
+        return f"{self.consorcio.name_consorcio}: {self.administrador.name_surname} ({self.inicio} a {self.fin})"
+
+
+class PostulacionAdministracion(models.Model):
+    """Propuesta de una administración para un edificio del Marketplace, con su PDF (obligatorio).
+    La administración actual también se postula: su propuesta es la renovación."""
+    id_postulacion = models.AutoField(primary_key=True)
+    busqueda = models.ForeignKey(
+        'BusquedaAdministracion', on_delete=models.CASCADE, related_name='propuestas', db_column='id_busqueda',
+    )
+    administrador = models.ForeignKey(
+        Usuario, on_delete=models.CASCADE, related_name='postulaciones_administracion', db_column='id_administrador',
+    )
+    honorarios = models.DecimalField(max_digits=12, decimal_places=2)
+    mensaje = models.TextField(blank=True, null=True)
+    propuesta_pdf = models.CharField(max_length=255)
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'postulacion_administracion'
+        ordering = ['creada_en']
+        constraints = [
+            models.UniqueConstraint(fields=['busqueda', 'administrador'], name='uq_postulacion_administracion'),
+        ]
+
+    def __str__(self):
+        return f"{self.administrador.name_surname} para {self.busqueda.nombre}"
+
+
+class PedidoRemocion(models.Model):
+    """Pedido de los propietarios para remover a la administración (ver remocion.py).
+    Necesita adhesiones (20 % de los propietarios en 7 días) para pasar a votación; la administración
+    puede subir su descargo; se aprueba con más de la mitad de todos los propietarios."""
+    ADHESIONES = 'adhesiones'
+    VOTACION = 'votacion'
+    APROBADO = 'aprobado'
+    RECHAZADO = 'rechazado'
+    SIN_APOYO = 'sin_apoyo'
+    ESTADOS = [(ADHESIONES, 'Juntando adhesiones'), (VOTACION, 'En votación'), (APROBADO, 'Aprobado'),
+               (RECHAZADO, 'Rechazado'), (SIN_APOYO, 'Sin apoyo suficiente')]
+
+    id_pedido = models.AutoField(primary_key=True)
+    consorcio = models.ForeignKey(
+        Consorcio, on_delete=models.CASCADE, related_name='pedidos_remocion', db_column='id_consorcio',
+    )
+    contrato = models.ForeignKey(
+        ContratoAdministracion, on_delete=models.CASCADE, related_name='pedidos_remocion', db_column='id_contrato_admin',
+    )
+    solicitante = models.ForeignKey(
+        Usuario, on_delete=models.CASCADE, related_name='pedidos_remocion', db_column='id_solicitante',
+    )
+    motivo = models.TextField()
+    prueba = models.CharField(max_length=255, blank=True, null=True)   # PDF o foto opcional
+    indicadores = models.JSONField(default=dict)                       # foto de los reclamos al pedirlo
+    estado = models.CharField(max_length=12, choices=ESTADOS, default=ADHESIONES)
+    vence_adhesiones = models.DateTimeField()
+    descargo = models.TextField(blank=True, null=True)
+    descargo_pdf = models.CharField(max_length=255, blank=True, null=True)
+    descargo_en = models.DateTimeField(blank=True, null=True)
+    votacion = models.ForeignKey(
+        Votacion, on_delete=models.SET_NULL, related_name='+', db_column='id_votacion', blank=True, null=True,
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+    resuelto_en = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        db_table = 'pedido_remocion'
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        return f"Remoción en {self.consorcio.name_consorcio} ({self.estado})"
+
+
+class AdhesionRemocion(models.Model):
+    id_adhesion = models.AutoField(primary_key=True)
+    pedido = models.ForeignKey(PedidoRemocion, on_delete=models.CASCADE, related_name='adhesiones', db_column='id_pedido')
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='+', db_column='id_user')
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'adhesion_remocion'
+        constraints = [models.UniqueConstraint(fields=['pedido', 'usuario'], name='uq_adhesion_remocion')]
+
+
 class BusquedaAdministracion(models.Model):
     """
     Marketplace de consorcios: edificios que publican que buscan administración.
@@ -1125,6 +1246,11 @@ class BusquedaAdministracion(models.Model):
     consorcio = models.ForeignKey(
         Consorcio, on_delete=models.SET_NULL, related_name='busquedas_administracion',
         db_column='id_consorcio', blank=True, null=True,
+    )
+    # Si el edificio ya tiene administración y su contrato está por vencer, es la búsqueda de la renovación
+    contrato = models.ForeignKey(
+        ContratoAdministracion, on_delete=models.SET_NULL, related_name='busquedas',
+        db_column='id_contrato_admin', blank=True, null=True,
     )
     icono = models.CharField(max_length=40, default='bi-building')
     tema = models.CharField(max_length=20, default='blue')

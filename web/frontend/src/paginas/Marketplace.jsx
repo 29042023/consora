@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { fecha } from '../formatos'
 import { api } from '../api'
 import { Cargando, ErrorCarga } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
@@ -92,7 +93,7 @@ export function MarketplaceConsorcios() {
         {visibles.map(e => (
           <Link key={e.id} to={`/marketplace/consorcios/${e.id}`} className={'market-tile tema-' + e.tema}>
             <i className={'bi ' + e.icono + ' market-tile-bg-icon'} />
-            <span className="market-tile-rubro">{e.zona}</span>
+            <span className="market-tile-rubro">{e.vence ? <><i className="bi bi-arrow-repeat" /> Renovación · vence {fecha(e.vence)}</> : e.zona}</span>
             <div className="market-tile-info">
               <p className="market-tile-text">{e.texto}</p>
               <div className="market-tile-provider"><span className="market-tile-avatar">{e.nombre.slice(0, 1)}</span><span>{e.nombre}</span></div>

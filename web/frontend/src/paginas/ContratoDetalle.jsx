@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import EnlaceProveedor from '../componentes/EnlaceProveedor'
 import { api, DJANGO } from '../api'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
@@ -68,7 +69,7 @@ export default function ContratoDetalle() {
             </div>
             <h4 className="fw-bold mb-1">{c.descripcion}</h4>
             <div className="meet-when">
-              <span><i className="bi bi-person-workspace" /> <Link to={`/marketplace/proveedor/${c.proveedor.id}`}>{c.proveedor.nombre}</Link></span>
+              <span><i className="bi bi-person-workspace" /> <EnlaceProveedor id={c.proveedor.id}>{c.proveedor.nombre}</EnlaceProveedor></span>
               <span><i className="bi bi-building" /> {c.consorcio.nombre}</span>
               <span><i className="bi bi-cash-stack" /> {moneda(c.precio)}</span>
             </div>
