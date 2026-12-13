@@ -15,8 +15,8 @@ export function SesionProvider({ children }) {
       .catch(() => setUsuario(null))
   }, [])
 
-  const ingresar = useCallback(async (email, password) => {
-    const u = await api.post('/login/', { email, password })
+  const ingresar = useCallback(async (email, password, recordar = false) => {
+    const u = await api.post('/login/', { email, password, recordar })
     await api.get('/csrf/') // la sesión nueva rota el token
     setUsuario(u)
     return u

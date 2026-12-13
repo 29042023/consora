@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, DJANGO } from '../api'
 import { useAccion } from '../acciones'
 import Avatar from '../componentes/Avatar'
 import { Cargando, ErrorCarga } from '../componentes/Cargando'
-import { useTitulo } from '../componentes/Layout'
+import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
+import AvisoMercadoPago, { useMercadoPagoCaido } from '../componentes/AvisoMercadoPago'
 import { fecha, moneda } from '../formatos'
 import { useSesion } from '../sesion'
 import { LOGO_MEET } from './Reuniones'
@@ -22,9 +23,21 @@ export default function Cuenta() {
   const [modal, setModal] = useState(null) // 'perfil' | 'password' | 'marketplace' | 'baja'
   const [form, setForm] = useState({})
 
+  const mpCaido = useMercadoPagoCaido()
   const cargar = useCallback(() => { api.get('/cuenta/').then(setC).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
   const [accion, ocupado] = useAccion('/cuenta/', cargar)
+
+  // Vuelta desde el checkout de Mercado Pago al pagar la suscripción
+  const avisar = useAvisos()
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    const resultado = params.get('pago')
+    if (!resultado) return
+    avisar({ aprobado: 'Pago aprobado con Mercado Pago.', pendiente: 'El pago quedó pendiente de acreditación en Mercado Pago.' }[resultado]
+      || 'El pago con Mercado Pago no se completó.', resultado === 'aprobado' ? 'success' : resultado === 'pendiente' ? 'info' : 'error')
+    setParams({}, { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useTitulo('Cuenta', 'Tus datos y la facturación de CONSORA')
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -131,13 +144,31 @@ export default function Cuenta() {
                 : <span className="text-warning-emphasis fw-semibold"><i className="bi bi-clock" /> Pendiente · vence {fecha(s.vencimiento)}</span>}
               {!s.pagada && (
                 <div className="d-flex gap-2">
-                  {['Mercado Pago', 'MODO'].map(m => (
-                    <button key={m} type="button" className="btn btn-primary btn-sm" disabled={ocupado} onClick={() => accion({ medio: m }, {}, { quedarse: true })}>Pagar con {m}</button>
+                  {['Mercado Pago'].map(m => (
+                    <button key={m} type="button" className="btn btn-primary btn-sm" disabled={ocupado || mpCaido} onClick={() => accion({ medio: m }, {}, { quedarse: true })}>Pagar con {m}</button>
                   ))}
                 </div>
               )}
             </div>
-            <p className="small text-secondary mt-2 mb-0">Pago simulado para la demostración.</p>
+            {!s.pagada && mpCaido && <div className="mt-3"><AvisoMercadoPago conTransferencia={false} /></div>}
+            {s.pagada && s.pagada_en && <p className="small text-secondary mt-2 mb-0">Pagaste el {fecha(s.pagada_en)}.</p>}
+            {s.reparto && (
+              <div className="nota-reparto mt-3">
+                <i className="bi bi-people" />
+                <span>El cargo de cada edificio y la parte de tu plan se reparten entre los propietarios: <b>{moneda(s.reparto.por_edificio)}</b> por edificio por mes, con IVA, en el rubro «Uso de la plataforma CONSORA» de las expensas. Los asistentes quedan a cargo de la administración.</span>
+              </div>
+            )}
+            {s.historial?.length > 0 && (
+              <>
+                <div className="expensa-grupo mt-3">Meses anteriores</div>
+                {s.historial.map(h => (
+                  <div className="data-row" key={h.periodo}>
+                    <span>{h.periodo[0].toUpperCase() + h.periodo.slice(1)} <small className="text-secondary">{h.estado === 'pagado' ? `pagado el ${fecha(h.pagado_en)}` : h.estado}</small></span>
+                    <span>{moneda(h.total)}</span>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         )}
 

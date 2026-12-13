@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Estructura común de las pestañas: encabezado azul + hoja blanca con el contenido -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/consora_navy"
-    android:orientation="vertical">
+    android:background="@color/consora_bg">
 
     <LinearLayout
+        android:id="@+id/sectionHeader"
+        android:layout_alignParentTop="true"
+        android:background="@drawable/bg_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
@@ -16,7 +18,7 @@
         android:paddingStart="24dp"
         android:paddingTop="20dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="24dp">
+        android:paddingBottom="56dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -29,8 +31,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/white"
-            android:textSize="24sp"
+            android:fontFamily="sans-serif"
             android:textStyle="bold"
+            android:letterSpacing="-0.02"
+            android:textSize="30sp"
             tools:text="Consorcios" />
 
         <TextView
@@ -38,10 +42,47 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
+            android:alpha="0.85"
             android:textColor="@color/consora_teal_light"
             android:textSize="14sp"
             tools:text="Edificios a tu cargo" />
     </LinearLayout>
+
+        <!-- Campana: reclamos de los vecinos (se muestra según el rol) -->
+        <FrameLayout
+            android:id="@+id/btnCampana"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_header_boton"
+            android:clickable="true"
+            android:contentDescription="@string/notificaciones"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_campana"
+                app:tint="@color/white" />
+
+            <TextView
+                android:id="@+id/tvCampanaBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_gravity="top|end"
+                android:gravity="center"
+                android:minWidth="18dp"
+                android:paddingStart="4dp"
+                android:paddingEnd="4dp"
+                android:textColor="@color/white"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
 
         <!-- Avatar con las iniciales: abre la pantalla de Cuenta -->
         <FrameLayout
@@ -81,9 +122,12 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:background="@drawable/bg_sheet">
+        android:layout_height="match_parent"
+        android:layout_below="@id/sectionHeader"
+        android:layout_alignParentBottom="true"
+        android:layout_marginTop="-32dp"
+        android:background="@drawable/bg_sheet"
+        android:clipToOutline="true">
 
         <ScrollView
             android:layout_width="match_parent"
@@ -118,4 +162,4 @@
             tools:text="Cargar factura"
             tools:visibility="visible" />
     </FrameLayout>
-</LinearLayout>
+</RelativeLayout>

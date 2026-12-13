@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completá tu cuenta | Consora</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/legal.css' %}?v=3">
+    <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
+</head>
+<body class="legal">
+{% include 'layouts/inicio-login/header.html' %}
+<main class="legal-main">
+    <div class="container" style="max-width: 760px;">
+        {% if invalido %}
+        <div class="legal-texto text-center">
+            <div class="registro-icono error"><i class="bi bi-link-45deg"></i></div>
+            <h1 class="h3 fw-bold mb-2">El enlace no está disponible</h1>
+            <p class="mb-4">{{ invalido }}</p>
+            <a href="{% url 'login' %}" class="btn btn-primary px-4">Ir a ingresar</a>
+        </div>
+        {% else %}
+        <div class="legal-cabecera mb-3">
+            <span class="legal-etiqueta">ÚLTIMO PASO</span>
+            <h1>Completá tu cuenta</h1>
+            <p class="legal-fecha mb-0">Verificamos tu matrícula: completá estos datos y tu cuenta de administración queda lista.</p>
+        </div>
+        <div class="legal-texto">
+            <div class="registro-pasos">
+                <span class="hecho"><i class="bi bi-check-circle-fill"></i> Solicitud enviada</span>
+                <span class="hecho"><i class="bi bi-check-circle-fill"></i> Matrícula verificada</span>
+                <span class="actual"><i class="bi bi-3-circle-fill"></i> Completar datos</span>
+            </div>
+            {% if errores %}
+            <div class="alert alert-danger py-2">{% for e in errores %}<div>{{ e }}</div>{% endfor %}</div>
+            {% endif %}
+            <div class="registro-resumen">
+                <div><span>Nombre</span><strong>{{ s.name_surname }}</strong></div>
+                <div><span>Email</span><strong>{{ s.mail }}</strong></div>
+                <div><span>DNI</span><strong>{{ s.dni }}</strong></div>
+                <div><span>Matrícula</span><strong>{{ s.matricula }} · {{ s.ente_otorgante }}</strong></div>
+            </div>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="telefono">Teléfono</label>
+                        <input type="tel" id="telefono" name="telefono" class="form-control" maxlength="30" required
+                               value="{{ datos.telefono|default:s.phone|default:'' }}" placeholder="11 5555-1234">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="nacimiento">Fecha de nacimiento</label>
+                        <input type="date" id="nacimiento" name="nacimiento" class="form-control" required value="{{ datos.nacimiento|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fecha_alta_matricula">Fecha de alta de la matrícula <small class="text-secondary fw-normal">(opcional)</small></label>
+                        <input type="date" id="fecha_alta_matricula" name="fecha_alta_matricula" class="form-control" value="{{ datos.fecha_alta_matricula|default:'' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="foto">Foto de perfil <small class="text-secondary fw-normal">(opcional)</small></label>
+                        <input type="file" id="foto" name="foto" class="form-control" accept="image/*">
+                    </div>
+                </div>
+                <p class="small text-secondary mt-3 mb-0">Para ingresar vas a usar tu email y la contraseña que elegiste al registrarte.</p>
+                <button type="submit" class="btn btn-primary btn-lg w-100 mt-4 fw-semibold">
+                    Crear mi cuenta <i class="bi bi-arrow-right ms-1"></i>
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</main>
+{% include 'layouts/inicio-login/footer.html' %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

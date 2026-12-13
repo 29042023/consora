@@ -25,7 +25,7 @@ object ConsorcioImagen {
         0xFF0B6E78.toInt() to 0xFF0D2A4F.toInt(),
     )
 
-    fun fondo(idConsorcio: Long) = degradados[(idConsorcio % degradados.size).toInt()].let { (arriba, abajo) ->
+    fun fondo(idConsorcio: Long) = degradados[Math.floorMod(idConsorcio, degradados.size.toLong()).toInt()].let { (arriba, abajo) ->
         GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(arriba, abajo))
     }
 

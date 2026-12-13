@@ -83,14 +83,14 @@ export function MarketplaceConsorcios() {
   if (error) return <ErrorCarga error={error} />
   if (!datos) return <Cargando />
   const t = q.trim().toLowerCase()
-  const visibles = datos.edificios.filter(e => !t || (e.nombre + ' ' + e.zona).toLowerCase().includes(t))
+  const visibles = datos.edificios.filter(e => !t || (e.nombre + ' ' + e.zona + ' ' + e.direccion).toLowerCase().includes(t))
   return (
     <>
       <Pestanas />
       <Buscador valor={q} onCambiar={setQ} placeholder="Buscar edificios por nombre, barrio o ciudad" />
       <div className="market-grid">
         {visibles.map(e => (
-          <div key={e.nombre} className={'market-tile tema-' + e.tema}>
+          <Link key={e.id} to={`/marketplace/consorcios/${e.id}`} className={'market-tile tema-' + e.tema}>
             <i className={'bi ' + e.icono + ' market-tile-bg-icon'} />
             <span className="market-tile-rubro">{e.zona}</span>
             <div className="market-tile-info">
@@ -101,7 +101,7 @@ export function MarketplaceConsorcios() {
               <span><i className="bi bi-door-closed-fill" /> {e.unidades} u.</span>
               <span><i className="bi bi-person-fill" /> {e.postulaciones}</span>
             </div>
-          </div>
+          </Link>
         ))}
       </div>
     </>

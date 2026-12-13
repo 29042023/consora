@@ -98,10 +98,15 @@ class TrabajosFragment : Fragment() {
             main.showOverlay(ProveedorPerfilFragment.newInstance(c.proveedorId, c.proveedor, c.proveedorImg))
         }
         findViewById<TextView>(R.id.tvProveedor).apply {
-            text = if (esProveedor) c.consorcio else "${c.proveedor}  ›"
-            if (esProveedor) setTextColor(ContextCompat.getColor(context, R.color.consora_navy)) else setOnClickListener(abrirPerfil)
+            val conPerfil = !esProveedor && main.puedeVerProveedores
+            text = when {
+                esProveedor -> c.consorcio
+                conPerfil -> "${c.proveedor}  ›"
+                else -> c.proveedor
+            }
+            if (conPerfil) setOnClickListener(abrirPerfil) else setTextColor(ContextCompat.getColor(context, R.color.consora_navy))
+            if (conPerfil) findViewById<View>(R.id.avatar).setOnClickListener(abrirPerfil)
         }
-        if (!esProveedor) findViewById<View>(R.id.avatar).setOnClickListener(abrirPerfil)
 
         val hoy = LocalDate.now()
         val inicio = LocalDate.parse(c.fecha)
@@ -126,7 +131,7 @@ class TrabajosFragment : Fragment() {
                     .setMessage(R.string.contrato_marcar_terminado)
                     .setPositiveButton(R.string.ok) { _, _ ->
                         viewLifecycleOwner.lifecycleScope.launch {
-                            repo.terminarTrabajo(c, hoy, usuario.id)
+                            if (!repo.terminarTrabajo(c, hoy, usuario.id)) return@launch
                             android.widget.Toast.makeText(requireContext(), R.string.trabajos_terminado_ok, android.widget.Toast.LENGTH_SHORT).show()
                             onResume()
                         }

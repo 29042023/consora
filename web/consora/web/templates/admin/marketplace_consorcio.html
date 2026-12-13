@@ -1,0 +1,80 @@
+{% extends 'layouts/users/admin/base.html' %}
+{% load static %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/marketplace.css' %}?v=3">
+{% endblock %}
+
+{% block content %}
+
+<a href="{% url 'marketplace_consorcios' %}" class="back-link mb-3 d-inline-block"><i class="bi bi-arrow-left"></i> Volver a los edificios</a>
+
+<!-- CABECERA -->
+<div class="edificio-cabecera tema-{{ edificio.tema }}">
+    <i class="bi {{ edificio.icono }} edificio-cabecera-icono"></i>
+    <div class="edificio-cabecera-texto">
+        <span class="edificio-zona"><i class="bi bi-geo-alt-fill"></i> {{ edificio.zona }}</span>
+        <h2>{{ edificio.nombre }}</h2>
+        <p>{{ edificio.resumen }}</p>
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        {% if postulado %}
+        <button type="button" class="btn edificio-postulado" disabled><i class="bi bi-check2-circle"></i> Postulado</button>
+        {% else %}
+        <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Postularme</button>
+        {% endif %}
+    </form>
+</div>
+
+<!-- DATOS -->
+<div class="edificio-datos">
+    {% for icono, nombre, valor in datos %}
+    <div class="edificio-dato">
+        <i class="bi {{ icono }}"></i>
+        <div><strong>{{ valor }}</strong><span>{{ nombre }}</span></div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="edificio-cuerpo">
+
+    <!-- UBICACIÓN -->
+    <section class="edificio-card">
+        <div class="edificio-mapa-titulo">
+            <div>
+                <h3><i class="bi bi-geo-alt"></i> Ubicación</h3>
+                <p>{{ edificio.direccion }}</p>
+            </div>
+            <a class="btn btn-light" href="https://www.google.com/maps/search/?api=1&query={{ edificio.direccion|urlencode }}" target="_blank" rel="noreferrer">
+                <i class="bi bi-box-arrow-up-right"></i> Abrir en Google Maps
+            </a>
+        </div>
+        <iframe class="edificio-mapa" title="Mapa de {{ edificio.nombre }}" loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade"
+                src="https://www.google.com/maps?q={{ edificio.direccion|urlencode }}&output=embed"></iframe>
+    </section>
+
+    <!-- INFORMACIÓN -->
+    <aside class="edificio-card edificio-info">
+        <h3>Sobre el edificio</h3>
+        <p>{{ edificio.descripcion|default:'' }}</p>
+
+        {% if amenities %}
+        <h4>Amenities y espacios</h4>
+        <div class="edificio-chips">
+            {% for a in amenities %}<span>{{ a }}</span>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if edificio.contacto %}
+        <div class="edificio-contacto">
+            <i class="bi bi-people"></i>
+            <div><span>Publica</span><strong>{{ edificio.contacto }}</strong></div>
+        </div>
+        {% endif %}
+    </aside>
+
+</div>
+
+{% endblock %}

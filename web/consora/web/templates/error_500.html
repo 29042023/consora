@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consora | Ocurrió un error</title>
+    <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #0f172a; }
+        .error { max-width: 480px; background: #fff; border: 1px solid #e2e8f0; border-radius: 20px; padding: 32px; text-align: center; }
+        img { height: 40px; }
+        h1 { font-size: 1.4rem; margin: 16px 0 8px; }
+        p { color: #475569; line-height: 1.6; }
+        a { display: inline-block; margin-top: 12px; background: #2563eb; color: #fff; text-decoration: none; border-radius: 12px; padding: 10px 20px; font-weight: 600; }
+    </style>
+</head>
+<body>
+<main class="error">
+    <img src="{% static 'img/logo.png' %}" alt="Consora">
+    <h1>Ocurrió un error inesperado</h1>
+    <p>Algo salió mal al cargar esta página. Probá de nuevo en un momento.</p>
+    <a href="/">Volver al inicio</a>
+</main>
+</body>
+</html>

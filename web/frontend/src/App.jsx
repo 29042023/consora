@@ -20,6 +20,15 @@ import { Marketplace, MarketplaceConsorcios } from './paginas/Marketplace'
 import PerfilProveedor from './paginas/PerfilProveedor'
 import Asistentes from './paginas/Asistentes'
 import Cuenta from './paginas/Cuenta'
+import Reservas from './paginas/Reservas'
+import Resumen from './paginas/Resumen'
+import Documentacion from './paginas/Documentacion'
+import Reclamos from './paginas/Reclamos'
+import Manual from './paginas/Manual'
+import Expensas from './paginas/Expensas'
+import Solicitudes from './paginas/Solicitudes'
+import Cartelera from './paginas/Cartelera'
+import EdificioMarketplace from './paginas/EdificioMarketplace'
 
 /** Si no hay sesión, manda al login (y vuelve a la página pedida después de ingresar). */
 function Protegida({ children }) {
@@ -51,9 +60,19 @@ export default function App() {
       <Route path="/chat/:id" element={<Protegida><Chat /></Protegida>} />
       <Route path="/marketplace" element={<Protegida><Marketplace /></Protegida>} />
       <Route path="/marketplace/consorcios" element={<Protegida><MarketplaceConsorcios /></Protegida>} />
+      <Route path="/marketplace/consorcios/:id" element={<Protegida><EdificioMarketplace /></Protegida>} />
       <Route path="/marketplace/proveedor/:id" element={<Protegida><PerfilProveedor /></Protegida>} />
       <Route path="/asistentes" element={<Protegida><Asistentes /></Protegida>} />
       <Route path="/cuenta" element={<Protegida><Cuenta /></Protegida>} />
+      <Route path="/reservas" element={<Protegida><Reservas /></Protegida>} />
+      <Route path="/reclamos" element={<Protegida><Reclamos /></Protegida>} />
+      <Route path="/notificaciones" element={<Protegida><Reclamos /></Protegida>} />
+      <Route path="/resumen" element={<Protegida><Resumen /></Protegida>} />
+      <Route path="/documentacion" element={<Protegida><Documentacion /></Protegida>} />
+      <Route path="/cartelera" element={<Protegida><Cartelera /></Protegida>} />
+      <Route path="/expensas" element={<Protegida><Expensas /></Protegida>} />
+      <Route path="/solicitudes" element={<Protegida><Solicitudes /></Protegida>} />
+      <Route path="/manual" element={<Protegida><Manual /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

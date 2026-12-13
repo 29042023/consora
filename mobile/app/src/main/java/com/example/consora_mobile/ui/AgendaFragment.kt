@@ -192,7 +192,7 @@ class AgendaFragment : Fragment() {
                 }
                 val descripcion = tilDescripcion.editText?.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
                 viewLifecycleOwner.lifecycleScope.launch {
-                    repo.insert(usuarioId, consorcioId, titulo, descripcion, fecha.toString(), hora?.toString())
+                    if (!repo.insert(usuarioId, consorcioId, titulo, descripcion, fecha.toString(), hora?.toString())) return@launch
                     Toast.makeText(requireContext(), R.string.evento_guardado, Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
                     cargar()

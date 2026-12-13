@@ -53,6 +53,13 @@ SECRET_KEY = _env('SECRET_KEY')
 DEBUG = _env('DEBUG', 'False').lower() in ('1', 'true', 'si', 'sí')
 
 ALLOWED_HOSTS = [h.strip() for h in _env('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
+# Render informa el dominio del servicio (consora-web.onrender.com) en esta variable
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
+# Dominios desde los que se aceptan formularios y llamadas a la API (por ejemplo, el de Vercel).
+# Ej.: CSRF_TRUSTED_ORIGINS=https://consora.vercel.app,https://consora-web.onrender.com
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 
 # Application definition
@@ -70,7 +77,7 @@ INSTALLED_APPS = [
 
 # API para el front en React: usa la misma sesión que la web (usuario logueado en request.session)
 REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': ['web.api_auth.SesionConsora'],
+    'DEFAULT_AUTHENTICATION_CLASSES': ['web.api_auth.TokenConsora', 'web.api_auth.SesionConsora'],
     'DEFAULT_PERMISSION_CLASSES': ['web.api_auth.Logueado'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'UNAUTHENTICATED_USER': None,
@@ -78,6 +85,10 @@ REST_FRAMEWORK = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Sirve los archivos estáticos (CSS, imágenes del sitio) en producción
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    # Si la base de datos no responde, pantalla de "estamos en refacción" en vez de un error
+    'web.estado.BaseCaidaMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -98,6 +109,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'web.estado.contexto',
             ],
         },
     },
@@ -109,16 +121,23 @@ WSGI_APPLICATION = 'consora.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.mysql',
-        'NAME': _env('DB_NAME', 'consora_db'),
-        'USER': _env('DB_USER', 'root'),
-        'PASSWORD': _env('DB_PASSWORD'),
-        'HOST': _env('DB_HOST', 'localhost'),
-        'PORT': _env('DB_PORT', '3306'),
+# En la PC se usa MySQL con las variables DB_*. En Render se usa PostgreSQL: Render define
+# DATABASE_URL (postgres://usuario:clave@host:puerto/base) y tiene prioridad.
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+
+    DATABASES = {'default': dj_database_url.parse(os.environ['DATABASE_URL'], conn_max_age=600)}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.mysql',
+            'NAME': _env('DB_NAME', 'consora_db'),
+            'USER': _env('DB_USER', 'root'),
+            'PASSWORD': _env('DB_PASSWORD'),
+            'HOST': _env('DB_HOST', 'localhost'),
+            'PORT': _env('DB_PORT', '3306'),
+        }
     }
-}
 
 
 # Password validation
@@ -156,6 +175,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# Destino de collectstatic en producción (de ahí los sirve WhiteNoise)
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email
@@ -166,12 +187,50 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+# Con EMAIL_HOST configurado se manda por SMTP; si no (en desarrollo), los mails se muestran en la consola
+if os.environ.get('EMAIL_HOST'):
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = os.environ['EMAIL_HOST']
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', '1') == '1'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'CONSORA <no-responder@consora.com.ar>')
 
 # Archivos que suben los usuarios (fotos de publicaciones y consorcios, facturas).
 # Misma estructura de carpetas que en la app mobile: img/usuarios, img/publicaciones,
 # img/consorcios, docs/facturas.
 MEDIA_URL = 'media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+        else 'whitenoise.storage.CompressedStaticFilesStorage',
+    },
+}
+
+# En producción los archivos subidos van a Cloudflare R2 (compatible con S3), porque el disco del
+# servidor de Render se borra en cada publicación. Se activa definiendo R2_BUCKET y sus credenciales.
+# Los enlaces se firman y vencen en una hora: los comprobantes y documentos no quedan públicos.
+if os.environ.get('R2_BUCKET'):
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': os.environ['R2_BUCKET'],
+            'endpoint_url': f"https://{_env('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
+            'access_key': _env('R2_ACCESS_KEY_ID'),
+            'secret_key': _env('R2_SECRET_ACCESS_KEY'),
+            'region_name': 'auto',
+            'signature_version': 's3v4',
+            'file_overwrite': False,
+            'querystring_auth': True,
+            'querystring_expire': 3600,
+        },
+    }
 
 # Permite mostrar archivos del propio sitio en un <iframe> (vista previa del PDF del título).
 # Desde otros sitios sigue bloqueado.
@@ -187,3 +246,32 @@ GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '')
 GOOGLE_REDIRECT_URI = os.environ.get('GOOGLE_REDIRECT_URI', 'http://127.0.0.1:8000/google/callback/')
 # Clave para cifrar los tokens de Google guardados en la base (si no se define, se deriva de SECRET_KEY)
 GOOGLE_TOKEN_KEY = os.environ.get('GOOGLE_TOKEN_KEY', '')
+
+
+# Mercado Pago (Checkout Pro) con credenciales de PRUEBA. Sin MP_ACCESS_TOKEN el pago sigue siendo simulado.
+MP_ACCESS_TOKEN = os.environ.get('MP_ACCESS_TOKEN', '')
+MP_PUBLIC_KEY = os.environ.get('MP_PUBLIC_KEY', '')
+MP_SANDBOX = os.environ.get('MP_SANDBOX', '1') == '1'
+
+
+# Producción (DEBUG=False): HTTPS detrás del proxy de Render y de Vercel
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    # Vercel reenvía /api y el resto de las rutas a Render indicando el dominio original
+    USE_X_FORWARDED_HOST = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # El navegador recuerda que el sitio va solo por HTTPS (30 días)
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+
+
+# Seguridad general (vale en la PC y en producción)
+SESSION_COOKIE_HTTPONLY = True            # la cookie de sesión no se puede leer desde JavaScript
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+# Tamaño máximo de lo que se sube en un formulario (20 MB)
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024

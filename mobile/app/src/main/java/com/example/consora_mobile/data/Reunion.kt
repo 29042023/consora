@@ -110,11 +110,7 @@ class ReunionRepository(private val context: Context) {
         str(9), getString(10), getString(11), str(12), str(13), getString(14), getInt(15), str(16),
     )
 
-    /**
-     * Reuniones de los consorcios que ve el usuario, más aquellas en las que participa.
-     * El proveedor solo ve las reuniones a las que lo invitaron (y no rechazó).
-     */
-    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<Reunion> = withContext(Dispatchers.IO) {
+    private suspend fun listarLocal(usuario: Usuario, consorcioId: Long?): List<Reunion> = withContext(Dispatchers.IO) {
         val filtro = if (consorcioId != null) " AND r.id_consorcio = $consorcioId" else ""
         val id = usuario.id.toString()
         db.readableDatabase.rawQuery(
@@ -126,10 +122,15 @@ class ReunionRepository(private val context: Context) {
         ).use { c -> buildList { while (c.moveToNext()) add(c.reunion()) } }
     }
 
-    suspend fun detalle(reunionId: Long, usuarioId: Long): DetalleReunion? = withContext(Dispatchers.IO) {
+    private suspend fun detalleLocal(reunionId: Long, usuarioId: Long): DetalleReunion? = withContext(Dispatchers.IO) {
         val read = db.readableDatabase
         val r = read.rawQuery("$sqlReunion WHERE r.id_reunion = ?", arrayOf(usuarioId.toString(), reunionId.toString()))
             .use { if (it.moveToFirst()) it.reunion() else null } ?: return@withContext null
+        // Solo la gente del consorcio y los invitados (un proveedor que rechazó ya no la ve)
+        val invitado = Permisos.existe(read,
+            "SELECT 1 FROM reunion_participante WHERE id_reunion = ? AND id_user = ? AND NOT (rol_participante = 'proveedor' AND respuesta = 'rechaza')",
+            reunionId, usuarioId)
+        if (!invitado && !Permisos.veConsorcio(read, usuarioId, r.consorcioId)) return@withContext null
 
         val participantes = read.rawQuery(
             """SELECT p.id_reunion_participante, u.id_user, u.name_surname, u.img, p.rol_participante, p.es_opcional, p.respuesta, p.asistio
@@ -160,7 +161,7 @@ class ReunionRepository(private val context: Context) {
      * Crea la reunión con su evento en la agenda del consorcio. Participan el organizador (confirmado),
      * los propietarios y los asistentes habilitados; a los [proveedores] les llega la invitación por chat.
      */
-    suspend fun crear(
+    private suspend fun crearLocal(
         adminId: Long, consorcioId: Long, consorcio: String, titulo: String, descripcion: String?, modalidad: String,
         lugar: String?, inicio: LocalDateTime, minutos: Long, meetLink: String?, proveedores: List<Long>,
     ): Long = withContext(Dispatchers.IO) {
@@ -220,7 +221,7 @@ class ReunionRepository(private val context: Context) {
      * Invita a un proveedor como participante opcional: se guarda la invitación y le llega un mensaje
      * por chat. Devuelve false si ya estaba invitado.
      */
-    suspend fun invitar(reunionId: Long, titulo: String, consorcio: String, fechaInicio: String, adminId: Long, proveedorId: Long): Boolean =
+    private suspend fun invitarLocal(reunionId: Long, titulo: String, consorcio: String, fechaInicio: String, adminId: Long, proveedorId: Long): Boolean =
         withContext(Dispatchers.IO) {
             val w = db.writableDatabase
             val participante = w.insertWithOnConflict("reunion_participante", null, ContentValues().apply {
@@ -244,7 +245,7 @@ class ReunionRepository(private val context: Context) {
         }
 
     /** Cancela una invitación de proveedor que todavía no se respondió. */
-    suspend fun cancelarInvitacion(participanteId: Long) = withContext(Dispatchers.IO) {
+    private suspend fun cancelarInvitacionLocal(participanteId: Long) = withContext(Dispatchers.IO) {
         db.writableDatabase.delete(
             "reunion_participante", "id_reunion_participante = ? AND es_opcional = 1 AND respuesta = 'pendiente'",
             arrayOf(participanteId.toString()),
@@ -255,7 +256,7 @@ class ReunionRepository(private val context: Context) {
      * Guarda la respuesta del participante. Si la invitación le llegó por chat (proveedor),
      * la respuesta también queda como mensaje en ese chat.
      */
-    suspend fun responder(participanteId: Long, usuarioId: Long, acepta: Boolean) = withContext(Dispatchers.IO) {
+    private suspend fun responderLocal(participanteId: Long, usuarioId: Long, acepta: Boolean) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.update("reunion_participante", ContentValues().apply {
             put("respuesta", if (acepta) Reunion.ACEPTA else Reunion.RECHAZA)
@@ -272,7 +273,7 @@ class ReunionRepository(private val context: Context) {
     }
 
     /** Link de Meet cargado a mano (en la web se puede generar con Google Calendar). */
-    suspend fun guardarLink(reunionId: Long, link: String?, codigo: String?) = withContext(Dispatchers.IO) {
+    private suspend fun guardarLinkLocal(reunionId: Long, link: String?, codigo: String?) = withContext(Dispatchers.IO) {
         db.writableDatabase.update("reunion", ContentValues().apply {
             put("meet_link", link)
             put("meet_codigo", codigo)
@@ -280,7 +281,7 @@ class ReunionRepository(private val context: Context) {
     }
 
     /** Después de empezar, el organizador marca quiénes asistieron (entre los que confirmaron). */
-    suspend fun guardarAsistencia(reunionId: Long, presentes: Set<Long>) = withContext(Dispatchers.IO) {
+    private suspend fun guardarAsistenciaLocal(reunionId: Long, presentes: Set<Long>) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.execSQL("UPDATE reunion_participante SET asistio = 0 WHERE id_reunion = ? AND respuesta = 'acepta'", arrayOf<Any>(reunionId))
         presentes.forEach {
@@ -289,7 +290,7 @@ class ReunionRepository(private val context: Context) {
     }
 
     /** Cancela la reunión y la saca de la agenda. */
-    suspend fun cancelar(reunionId: Long, usuarioId: Long? = null) = withContext(Dispatchers.IO) {
+    private suspend fun cancelarLocal(reunionId: Long, usuarioId: Long?) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.rawQuery("SELECT id_consorcio, titulo FROM reunion WHERE id_reunion = ?", arrayOf(reunionId.toString())).use {
             if (it.moveToFirst()) w.registrarHistorial(it.getLong(0), "reunion", "Se canceló la reunión \"${it.getString(1)}\".", usuarioId)
@@ -298,7 +299,7 @@ class ReunionRepository(private val context: Context) {
         w.update("reunion", ContentValues().apply { put("estado", Reunion.CANCELADA) }, "id_reunion = ?", arrayOf(reunionId.toString()))
     }
 
-    suspend fun eliminar(reunionId: Long) = withContext(Dispatchers.IO) {
+    private suspend fun eliminarLocal(reunionId: Long) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.execSQL("DELETE FROM agenda_evento WHERE id_evento = (SELECT id_evento FROM reunion WHERE id_reunion = ?)", arrayOf<Any>(reunionId))
         w.delete("reunion", "id_reunion = ?", arrayOf(reunionId.toString()))
@@ -315,6 +316,69 @@ class ReunionRepository(private val context: Context) {
     suspend fun borrarDoc(doc: DocReunion) = withContext(Dispatchers.IO) {
         db.writableDatabase.delete("doc_reunion", "id_doc_reunion = ?", arrayOf(doc.id.toString()))
         Archivos.borrar(doc.doc)
+    }
+
+    // ---- Con sesión en el servidor, las reuniones salen de la API (id negativo = reunión del servidor) ----
+
+    private val remota by lazy { ReunionRemota(context) }
+    private val conServidor get() = ApiConsora.conSesion(context)
+
+    /**
+     * Reuniones de los consorcios que ve el usuario, más aquellas en las que participa.
+     * El proveedor solo ve las reuniones a las que lo invitaron (y no rechazó).
+     */
+    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<Reunion> {
+        if (conServidor) try {
+            return remota.listar(usuario.id, consorcioId)
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se muestra lo que hay en la base local
+        }
+        return listarLocal(usuario, consorcioId)
+    }
+
+    suspend fun detalle(reunionId: Long, usuarioId: Long): DetalleReunion? =
+        if (reunionId < 0) remota.detalle(reunionId, usuarioId) else detalleLocal(reunionId, usuarioId)
+
+    /** Crea la reunión (en el servidor si hay sesión). Devuelve su id (0 si no se supo cuál) o null si se rechazó. */
+    suspend fun crear(
+        adminId: Long, consorcioId: Long, consorcio: String, titulo: String, descripcion: String?, modalidad: String,
+        lugar: String?, inicio: LocalDateTime, minutos: Long, meetLink: String?, proveedores: List<Long>,
+    ): Long? = if (conServidor) {
+        remota.crear(consorcio, titulo, descripcion, modalidad, lugar, inicio, minutos, meetLink, proveedores.map { nombreUsuario(it) })
+    } else crearLocal(adminId, consorcioId, consorcio, titulo, descripcion, modalidad, lugar, inicio, minutos, meetLink, proveedores)
+
+    suspend fun invitar(reunionId: Long, titulo: String, consorcio: String, fechaInicio: String, adminId: Long, proveedorId: Long): Boolean =
+        if (reunionId < 0) remota.invitar(reunionId, nombreUsuario(proveedorId))
+        else invitarLocal(reunionId, titulo, consorcio, fechaInicio, adminId, proveedorId)
+
+    suspend fun cancelarInvitacion(participanteId: Long, reunionId: Long) {
+        if (reunionId < 0) remota.cancelarInvitacion(reunionId, participanteId) else cancelarInvitacionLocal(participanteId)
+    }
+
+    /** Responde la invitación. [reunionId] negativo = reunión del servidor. */
+    suspend fun responder(participanteId: Long, usuarioId: Long, acepta: Boolean, reunionId: Long = 0L) {
+        if (reunionId < 0) remota.responder(reunionId, acepta) else responderLocal(participanteId, usuarioId, acepta)
+    }
+
+    suspend fun guardarLink(reunionId: Long, link: String?, codigo: String?) {
+        if (reunionId < 0) remota.guardarLink(reunionId, link, codigo) else guardarLinkLocal(reunionId, link, codigo)
+    }
+
+    suspend fun guardarAsistencia(reunionId: Long, presentes: Set<Long>) {
+        if (reunionId < 0) remota.guardarAsistencia(reunionId, presentes) else guardarAsistenciaLocal(reunionId, presentes)
+    }
+
+    suspend fun cancelar(reunionId: Long, usuarioId: Long? = null) {
+        if (reunionId < 0) remota.cancelar(reunionId) else cancelarLocal(reunionId, usuarioId)
+    }
+
+    suspend fun eliminar(reunionId: Long) {
+        if (reunionId < 0) remota.eliminar(reunionId) else eliminarLocal(reunionId)
+    }
+
+    private suspend fun nombreUsuario(id: Long): String = withContext(Dispatchers.IO) {
+        db.readableDatabase.rawQuery("SELECT name_surname FROM user WHERE id_user = ?", arrayOf(id.toString()))
+            .use { if (it.moveToFirst()) it.getString(0) else "" }
     }
 }
 

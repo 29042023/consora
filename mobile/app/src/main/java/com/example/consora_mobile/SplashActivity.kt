@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.example.consora_mobile.data.Carpeta
 import com.example.consora_mobile.data.ConsoraDatabase
+import com.example.consora_mobile.data.EstadoServicios
 import com.example.consora_mobile.data.SessionManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -51,7 +52,13 @@ class SplashActivity : AppCompatActivity() {
                 ConsoraDatabase.get(this@SplashActivity).readableDatabase
             }
             mostrarEstados()
-            preparar.await()
+            // Si la base no se puede abrir, pantalla de "Estamos en refacción" en vez de cerrarse la app
+            val baseOk = runCatching { preparar.await() }.isSuccess && EstadoServicios.baseDisponible(this@SplashActivity)
+            if (!baseOk) {
+                BaseCaidaActivity.abrir(this@SplashActivity)
+                finish()
+                return@launch
+            }
 
             val destino = if (SessionManager(this@SplashActivity).isLoggedIn) MainActivity::class.java
             else LoginActivity::class.java

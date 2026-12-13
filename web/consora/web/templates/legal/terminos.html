@@ -1,0 +1,134 @@
+{% extends 'legal/base_legal.html' %}
+{% block titulo %}Términos y condiciones{% endblock %}
+{% block etiqueta %}TÉRMINOS DE USO{% endblock %}
+{% block h1 %}Términos y condiciones de uso{% endblock %}
+{% block indice %}
+<a href="#aceptacion">1. Aceptación</a>
+<a href="#servicio">2. Qué es CONSORA</a>
+<a href="#cuentas">3. Cuentas y tipos de usuario</a>
+<a href="#verificacion">4. Verificación de administraciones</a>
+<a href="#uso">5. Uso aceptable</a>
+<a href="#contenido">6. Contenido de los usuarios</a>
+<a href="#pagos">7. Expensas y pagos</a>
+<a href="#fondo">8. Fondo de reserva</a>
+<a href="#planes">9. Planes y suscripciones</a>
+<a href="#proveedores">10. Proveedores</a>
+<a href="#responsabilidad">11. Disponibilidad y responsabilidad</a>
+<a href="#baja">12. Suspensión y baja</a>
+<a href="#propiedad">13. Propiedad intelectual</a>
+<a href="#cambios">14. Cambios en los términos</a>
+<a href="#ley">15. Ley aplicable</a>
+{% endblock %}
+{% block contenido %}
+<div class="legal-resumen"><strong>En resumen:</strong> CONSORA es una herramienta para gestionar consorcios. La administración
+de cada edificio sigue siendo la responsable de su gestión y de los fondos; CONSORA no cobra ni guarda el dinero de las expensas.
+Cada persona es responsable de lo que carga y publica en su cuenta.</div>
+
+<h2 id="aceptacion">1. Aceptación</h2>
+<p>Estos términos regulan el uso del sitio web y de la aplicación para Android de CONSORA (en adelante, «la plataforma»).
+Al crear una cuenta o usar la plataforma aceptás estos términos y la <a href="{% url 'privacidad' %}">política de privacidad</a>.
+Si no estás de acuerdo, no uses la plataforma. Para crear una cuenta tenés que ser mayor de 18 años.</p>
+
+<h2 id="servicio">2. Qué es CONSORA</h2>
+<p>CONSORA es un software que reúne en un solo lugar la gestión de un consorcio de propiedad horizontal: liquidación de expensas,
+cobranza, reclamos, contratación de proveedores, votaciones, reuniones, cartelera, reservas de espacios comunes y documentación.</p>
+<ul>
+    <li>La plataforma es una herramienta. La administración de cada consorcio conserva todas las obligaciones que le impone el Código Civil y
+        Comercial de la Nación y la normativa local (por ejemplo, la rendición de cuentas a los propietarios).</li>
+    <li>Las decisiones que se toman en el edificio (aprobar un gasto, contratar un proveedor, el resultado de una votación) son de la
+        administración y de los propietarios, no de CONSORA.</li>
+    <li>Las votaciones de la plataforma sirven para conocer la opinión de los propietarios; su validez legal depende del reglamento de
+        copropiedad y de lo que resuelva la asamblea.</li>
+</ul>
+
+<h2 id="cuentas">3. Cuentas y tipos de usuario</h2>
+<table class="legal-tabla">
+    <tr><th>Tipo de cuenta</th><th>Cómo se crea</th></tr>
+    <tr><td>Administración</td><td>Se registra en la web y presenta su matrícula o certificado de administrador. La cuenta se habilita cuando
+        CONSORA verifica los datos (ver el punto 4).</td></tr>
+    <tr><td>Asistente</td><td>La crea una administración, que es responsable de lo que hace su asistente.</td></tr>
+    <tr><td>Propietario o residente</td><td>Lo da de alta la administración de su edificio y lo asocia a su unidad.</td></tr>
+    <tr><td>Proveedor</td><td>Se registra y arma su perfil público para ofrecer sus servicios a los consorcios.</td></tr>
+</table>
+<p>Los datos que cargues tienen que ser verdaderos y estar actualizados. Tu contraseña es personal: no la compartas. Si creés que alguien
+entró a tu cuenta, cambiá la contraseña y avisanos. Después de varios intentos fallidos de ingreso, la plataforma bloquea el acceso por
+unos minutos para proteger la cuenta.</p>
+
+<h2 id="verificacion">4. Verificación de administraciones</h2>
+<p>Para que solo administradores habilitados gestionen consorcios, quien se registra como administración envía una solicitud con sus datos
+y su matrícula o certificado. El equipo de CONSORA la revisa y la aprueba o la rechaza; en los dos casos te avisamos por correo.
+Si se aprueba, te enviamos un enlace para terminar de crear la cuenta. Si se rechaza, podés corregir los datos y enviar una nueva solicitud.
+CONSORA puede pedir documentación adicional y dar de baja una cuenta si la matrícula deja de estar vigente o los datos resultan falsos.</p>
+
+<h2 id="uso">5. Uso aceptable</h2>
+<p>No está permitido:</p>
+<ul>
+    <li>Usar la cuenta de otra persona o hacerse pasar por otra persona o por la administración.</li>
+    <li>Publicar contenido ofensivo, discriminatorio, amenazante, ilegal, o datos personales de terceros sin su consentimiento.</li>
+    <li>Cargar archivos con virus o intentar acceder a información de otros consorcios o usuarios.</li>
+    <li>Cargar comprobantes de pago falsos o alterados.</li>
+    <li>Usar la plataforma para enviar publicidad no solicitada.</li>
+    <li>Copiar, descompilar o automatizar el acceso a la plataforma sin autorización.</li>
+</ul>
+
+<h2 id="contenido">6. Contenido de los usuarios</h2>
+<p>Lo que cargás (avisos en la cartelera, reclamos, fotos, documentos, mensajes) sigue siendo tuyo. Nos das permiso para guardarlo y mostrarlo
+a las personas que corresponda dentro de tu consorcio, solo para prestar el servicio. La administración de cada edificio puede moderar la
+cartelera (ocultar o eliminar avisos) y CONSORA puede quitar contenido que viole estos términos.</p>
+
+<h2 id="pagos">7. Expensas y pagos</h2>
+<ul>
+    <li>La administración arma y emite la liquidación de expensas; el importe de cada unidad surge de los gastos que carga y del coeficiente
+        de la unidad. Cualquier reclamo sobre un importe se hace a la administración.</li>
+    <li>Los pagos con Mercado Pago los procesa Mercado Pago, con sus propios términos. CONSORA no recibe ni guarda los datos de tu tarjeta.</li>
+    <li>Las transferencias se hacen directamente a la cuenta bancaria del consorcio. El pago queda «en revisión» hasta que la administración
+        confirma que lo recibió.</li>
+    <li>Los recargos por pago fuera de término y los intereses por mora los fija la administración según el reglamento del edificio.</li>
+    <li>CONSORA no es parte en la relación entre la administración, los propietarios y el consorcio, y no responde por deudas de expensas.</li>
+</ul>
+
+<h2 id="fondo">8. Fondo de reserva</h2>
+<p>La plataforma registra el saldo del fondo de reserva de cada consorcio: los aportes que se liquidan en las expensas y los usos que registra
+la administración, que se les avisan a los propietarios. El dinero del fondo está en la cuenta del consorcio y lo maneja la administración;
+CONSORA solo lleva el registro con los datos que ella carga.</p>
+
+<h2 id="planes">9. Planes y suscripciones</h2>
+<ul>
+    <li>Las administraciones y los proveedores pagan una suscripción mensual según el plan que elijan. Los precios se publican en la web y
+        no incluyen IVA.</li>
+    <li>Las administraciones pagan además un cargo por cada edificio administrado y por cada asistente. La administración puede repartir el
+        costo de la plataforma de cada edificio en sus expensas.</li>
+    <li>Los propietarios y residentes usan la plataforma sin costo.</li>
+    <li>Si un pago de la suscripción no se acredita, CONSORA puede limitar las funciones de la cuenta hasta que se regularice.</li>
+    <li>Podés dar de baja la suscripción cuando quieras; la baja rige desde el mes siguiente. Si cambian los precios, te avisamos antes de que
+        se apliquen.</li>
+</ul>
+
+<h2 id="proveedores">10. Proveedores</h2>
+<p>CONSORA muestra los perfiles de los proveedores y facilita el contacto, los presupuestos y los contratos con los consorcios, pero no
+garantiza la calidad de los trabajos ni interviene en la relación comercial. Las calificaciones las dejan las administraciones y tienen
+que reflejar experiencias reales.</p>
+
+<h2 id="responsabilidad">11. Disponibilidad y responsabilidad</h2>
+<p>Trabajamos para que la plataforma esté disponible y los datos estén seguros, pero puede haber interrupciones por mantenimiento, fallas
+técnicas o servicios de terceros (Google, Mercado Pago, proveedores de alojamiento). En la medida que lo permite la ley, CONSORA no responde
+por daños indirectos, por decisiones tomadas en el consorcio ni por errores en los datos que cargan los usuarios. Nada de esto limita los
+derechos que te da la Ley 24.240 de Defensa del Consumidor.</p>
+
+<h2 id="baja">12. Suspensión y baja</h2>
+<p>Podés pedir la baja de tu cuenta en cualquier momento. CONSORA puede suspender o dar de baja una cuenta que viole estos términos,
+avisándote el motivo. Al dar de baja una cuenta, la información que forma parte de la historia del consorcio (liquidaciones, pagos, actas)
+se conserva para el consorcio, como se explica en la política de privacidad.</p>
+
+<h2 id="propiedad">13. Propiedad intelectual</h2>
+<p>El software, la marca, el logo y el diseño de CONSORA son de sus titulares. Te damos una licencia personal, no exclusiva e intransferible
+para usar la plataforma mientras tengas una cuenta.</p>
+
+<h2 id="cambios">14. Cambios en los términos</h2>
+<p>Podemos actualizar estos términos. Si el cambio es importante, te avisamos en la plataforma o por correo antes de que rija. Si seguís
+usando la plataforma después de esa fecha, se entiende que aceptás la nueva versión.</p>
+
+<h2 id="ley">15. Ley aplicable</h2>
+<p>Estos términos se rigen por las leyes de la República Argentina. Cualquier conflicto se resuelve ante los tribunales competentes según
+la normativa de defensa del consumidor.</p>
+{% endblock %}

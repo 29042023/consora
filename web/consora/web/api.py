@@ -4,7 +4,12 @@ API JSON para el front en React (Django REST Framework).
 Usa la misma sesión que la web: el usuario logueado se guarda en request.session['usuario_id'].
 La lógica de negocio (cuotas, historial, permisos por rol) es la misma que usan las vistas de views.py.
 """
-from datetime import timedelta
+import logging
+import os
+import unicodedata
+from datetime import date, datetime, time, timedelta
+
+from django.db import transaction
 from decimal import Decimal, InvalidOperation
 
 from django.contrib.messages import get_messages
@@ -16,11 +21,13 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from . import google_meet, views
+from . import api_auth, comprobantes, estado, google_meet, mercadopago, seguridad, views
+from .comprobantes import MEDIOS_PAGO, datos_pago
 from .models import (
-    Usuario, Consorcio, Factura, FormaPagoContrato, ContratoProveedor, HistorialConsorcio, VotacionContrato,
+    Usuario, Consorcio, Factura, FormaPagoContrato, ContratoProveedor, Historial, HistorialConsorcio, VotacionContrato,
     AgendaEvento, DocReunion, GoogleCuenta, Reunion, ReunionParticipante, Votacion, VotacionUser,
-    Asistente, Chat, CuentaMarketplace, Deuda, MensajeChat, TipoDeuda,
+    Asistente, Chat, CuentaMarketplace, Deuda, MensajeChat, TipoDeuda, EspacioComun, PropietarioConsorcio, Reserva,
+    Reclamo, TipoReclamo, DocVotacion, DocumentoConsorcio, BusquedaAdministracion,
 )
 from .templatetags.consora_tags import img_url
 from .views import (
@@ -34,6 +41,8 @@ from .views import (
 # ---------------------------------------------------------------------------
 # Respuestas
 # ---------------------------------------------------------------------------
+
+logger = logging.getLogger(__name__)
 
 def _error(*mensajes, status=400):
     return Response({'errores': list(mensajes)}, status=status)
@@ -63,6 +72,9 @@ def _yo(u):
         'es_asistente': u.rol.rol == ASISTENTE,
         'es_propietario': u.rol.rol == PROPIETARIO,
         'es_proveedor': u.rol.rol == PROVEEDOR,
+        'es_sistema': u.rol.rol == 'Administrador del sistema',
+        # Si Google no responde, la app muestra un aviso (Meet y Calendar pueden fallar)
+        'google_caido': estado.google_caido(),
     }
 
 
@@ -74,19 +86,49 @@ def csrf(request):
     return Response({'ok': True})
 
 
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def estado_servicios(request):
+    """Estado de los servicios externos, para la pantalla de login (sin sesión)."""
+    return Response({'google_caido': estado.google_caido(), 'mercadopago_caido': estado.mercadopago_caido()})
+
+
 @api_view(['POST'])
 @authentication_classes([])
 @permission_classes([AllowAny])
 def login(request):
     email = (request.data.get('email') or '').strip()
     password = request.data.get('password') or ''
+    if seguridad.login_bloqueado(request, email):
+        return _error(seguridad.MENSAJE_BLOQUEO, status=429)
     usuario = Usuario.objects.select_related('rol', 'estado_cuenta').filter(mail__iexact=email).first()
     if usuario is None or not usuario.check_password(password):
+        seguridad.registrar_fallo(request, email)
         return _error('Email o contraseña incorrectos.', status=401)
+    seguridad.limpiar_intentos(request, email)
     if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
         return _error('Tu cuenta no está activa. Contactá al soporte.', status=403)
-    request.session['usuario_id'] = usuario.pk
+    views.iniciar_sesion(request, usuario, bool(request.data.get('recordar')))
     return Response(_yo(usuario))
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+@authentication_classes([])
+def login_app(request):
+    """Login de la app mobile: mismas reglas que la web, pero devuelve un token en lugar de abrir una sesión."""
+    email = (request.data.get('email') or '').strip()
+    password = request.data.get('password') or ''
+    if seguridad.login_bloqueado(request, email):
+        return _error(seguridad.MENSAJE_BLOQUEO, status=429)
+    usuario = Usuario.objects.select_related('rol', 'estado_cuenta').filter(mail__iexact=email).first()
+    if usuario is None or not usuario.check_password(password):
+        seguridad.registrar_fallo(request, email)
+        return _error('Email o contraseña incorrectos.', status=401)
+    seguridad.limpiar_intentos(request, email)
+    if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
+        return _error('Tu cuenta no está activa. Contactá al soporte.', status=403)
+    return Response({'token': api_auth.crear_token(usuario), 'usuario': _yo(usuario)})
 
 
 @api_view(['POST'])
@@ -117,14 +159,18 @@ def consorcios(request):
         return _error('No tenés acceso a los consorcios.', status=403)
     lista = (_consorcios_del_usuario(u)
              .annotate(cant_facturas=Count('facturas', distinct=True),
-                       cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True))
+                       cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True),
+                       # Reclamos abiertos por prioridad (rojo, naranja y amarillo)
+                       **{f'reclamos_{p}': Count('reclamos', filter=Q(reclamos__prioridad=p) & ~Q(reclamos__estado=Reclamo.RESUELTO),
+                                                 distinct=True) for p, _ in TipoReclamo.PRIORIDADES})
              .order_by('name_consorcio'))
     q = (request.query_params.get('q') or '').strip()
     if q:
         lista = lista.filter(Q(name_consorcio__icontains=q) | Q(direccion__icontains=q))
     return Response({
         'puede_gestionar': _es_admin(u),
-        'consorcios': [{**_consorcio(c), 'cant_facturas': c.cant_facturas, 'cant_pendientes': c.cant_pendientes} for c in lista],
+        'consorcios': [{**_consorcio(c), 'cant_facturas': c.cant_facturas, 'cant_pendientes': c.cant_pendientes,
+                        'reclamos': {p: getattr(c, f'reclamos_{p}') for p, _ in TipoReclamo.PRIORIDADES}} for c in lista],
     })
 
 
@@ -133,6 +179,9 @@ def _factura(f):
         'id': f.pk, 'descripcion': f.deuda.descripcion, 'tipo': f.deuda.tipo_deuda.nombre, 'proveedor': f.proveedor,
         'nro_comprobante': f.nro_comprobante, 'fecha': _fecha(f.fecha), 'importe': _num(f.importe),
         'archivo': img_url(f.archivo), 'contrato_id': f.deuda.contrato_id,
+        'medio_pago': f.medio_pago, 'medio_pago_texto': f.medio_pago_texto,
+        'cbu_cvu': f.cbu_cvu, 'alias': f.alias, 'cuit': f.cuit, 'titular': f.titular, 'banco': f.banco,
+        'observaciones': f.observaciones,
     }
 
 
@@ -174,12 +223,14 @@ def consorcio_facturacion(request, id_consorcio):
         except InvalidOperation:
             importe = None
             errores.append('El importe tiene que ser un número mayor a cero.')
+        pago, errores_pago = datos_pago(datos)
+        errores += errores_pago
         if errores:
             return _error(*errores)
         archivo = request.FILES.get('archivo')
         Factura.objects.create(
             consorcio=consorcio, deuda=deuda, usuario=u, proveedor=proveedor, nro_comprobante=nro, fecha=fecha,
-            importe=importe, archivo=_guardar_archivo(archivo, 'docs/facturas') if archivo else None,
+            importe=importe, archivo=_guardar_archivo(archivo, 'docs/facturas') if archivo else None, **pago,
         )
         from .templatetags.consora_tags import moneda
         _registrar_historial(consorcio, HistorialConsorcio.PAGO, f'Se pagó "{deuda.descripcion}" a {proveedor} ({moneda(importe)}).', u)
@@ -194,7 +245,26 @@ def consorcio_facturacion(request, id_consorcio):
         'pendientes': [_deuda(d) for d in pendientes],
         'puede_cargar': puede_cargar,
         'hoy': _fecha(timezone.localdate()),
+        'medios_pago': [{'valor': v, 'texto': t} for v, t in MEDIOS_PAGO],
     })
+
+
+@api_view(['POST'])
+def leer_comprobante(request):
+    """Lee un comprobante de pago (PDF o imagen) y devuelve los datos que encontró para autocompletar."""
+    if not _rol_permitido(request.user, ASISTENTE):
+        return _error('Solo la administración y los asistentes cargan pagos.', status=403)
+    archivo = request.FILES.get('archivo')
+    if archivo is None:
+        return _error('Subí el comprobante.')
+    if archivo.size > 15 * 1024 * 1024:
+        return _error('El archivo pesa más de 15 MB.')
+    try:
+        encontrados = comprobantes.leer_comprobante(archivo)
+    except comprobantes.ComprobanteIlegible as e:
+        return _error(str(e), status=422)
+    completos = [k for k, v in encontrados.items() if v]
+    return Response({'datos': encontrados, 'encontrados': completos})
 
 
 # ---------------------------------------------------------------------------
@@ -444,6 +514,8 @@ def trabajos(request):
 
 def _delegar(request, vista, *args, **kwargs):
     """Ejecuta la vista de Django con el mismo pedido y devuelve sus mensajes y a dónde redirige."""
+    if isinstance(request.successful_authenticator, api_auth.TokenConsora):
+        request._request.usuario_api = request.user
     respuesta = vista(request._request, *args, **kwargs)
     mensajes = [{'tipo': m.level_tag or 'info', 'texto': str(m)} for m in get_messages(request._request)]
     destino = respuesta.get('Location') if respuesta.status_code in (301, 302) else None
@@ -788,7 +860,7 @@ def inicio(request):
         votadas = set(VotacionUser.objects.filter(usuario=u, votacion__in=abiertas).values_list('votacion_id', flat=True))
         datos.update({
             'unidades': [{'consorcio': _consorcio(x.consorcio), 'unidad': x.unidad,
-                          'administrador': _persona(x.consorcio.representante)}
+                          'administrador': _persona(x.consorcio.representante) if x.consorcio.representante_id else None}
                          for x in u.unidades.select_related('consorcio__representante')],
             'votaciones': [{**_votacion(v), 'ya_vote': v.pk in votadas} for v in abiertas],
             'deudas': [{**_deuda(d), 'consorcio': d.consorcio.name_consorcio} for d in Deuda.objects.filter(
@@ -925,6 +997,16 @@ def chat_con(request, id_user):
 
 
 @api_view(['POST'])
+def chat_con_mail(request):
+    """Igual que chat_con, pero con el mail {mail}: la app mobile conoce el mail del contacto, no su id en el servidor."""
+    mail = (request.data.get('mail') or '').strip()
+    otro = Usuario.objects.filter(mail__iexact=mail).first() if mail else None
+    if otro is None or otro.pk == request.user.pk:
+        return _error('Esa persona todavía no tiene cuenta en el servidor.', status=404)
+    return Response({'id': views._chat_entre(request.user, otro).pk})
+
+
+@api_view(['POST'])
 def responder_invitacion_votacion(request, id_invitacion):
     return _delegar(request, views.responder_invitacion, id_invitacion=id_invitacion)
 
@@ -958,20 +1040,40 @@ def marketplace(request):
     return Response({'proveedores': salida})
 
 
+def _busqueda_json(b, completa=False):
+    datos = {'id': b.id_busqueda, 'nombre': b.nombre, 'zona': b.zona, 'direccion': b.direccion,
+             'icono': b.icono, 'tema': b.tema, 'texto': b.resumen,
+             'unidades': b.unidades, 'postulaciones': b.postulaciones}
+    if completa:
+        datos.update({'descripcion': b.descripcion or '', 'pisos': b.pisos, 'antiguedad': b.antiguedad,
+                      'amenities': [a.strip() for a in (b.amenities or '').split(',') if a.strip()],
+                      'contacto': b.contacto or '', 'creada_en': b.creada_en.isoformat()})
+    return datos
+
+
 @api_view(['GET'])
 def marketplace_consorcios(request):
     if not _es_admin(request.user):
         return _error('Solo para administraciones.', status=403)
-    return Response({'edificios': [
-        {'nombre': n, 'zona': z, 'icono': i, 'tema': t, 'texto': x, 'unidades': un, 'postulaciones': po}
-        for n, z, i, t, _tipo, x, un, po in views.EDIFICIOS_BUSCAN_ADMINISTRADOR]})
+    return Response({'edificios': [_busqueda_json(b) for b in BusquedaAdministracion.objects.filter(activa=True)]})
+
+
+@api_view(['GET'])
+def marketplace_consorcio_detalle(request, id_busqueda):
+    """Ficha de un edificio que busca administración, con su dirección para el mapa."""
+    if not _es_admin(request.user):
+        return _error('Solo para administraciones.', status=403)
+    b = BusquedaAdministracion.objects.filter(pk=id_busqueda, activa=True).first()
+    if b is None:
+        return _error('No encontramos ese edificio.', status=404)
+    return Response({'edificio': _busqueda_json(b, completa=True)})
 
 
 @api_view(['GET', 'POST'])
 def perfil_proveedor(request, id_user):
     u = request.user
     dueno = Usuario.objects.select_related('rol').filter(pk=id_user).first()
-    if dueno is None or (_es_admin(dueno) and dueno.pk != u.pk and u.rol.rol != PROPIETARIO):
+    if dueno is None or not views._perfil_visible(u, dueno):
         return _error('Perfil no disponible.', status=404)
     if request.method == 'POST':
         return _delegar(request, views.proveedor_perfil, id_user=dueno.pk)
@@ -1021,7 +1123,57 @@ def asistentes(request):
     })
 
 
+@api_view(['GET'])
+def asistente_historial(request, id_asistente):
+    """Actividad de un asistente con filtros: texto (q), categoría, desde y hasta (AAAA-MM-DD)."""
+    u = request.user
+    if not _es_admin(u):
+        return _error('Solo para administraciones.', status=403)
+    a = Asistente.objects.select_related('usuario').filter(pk=id_asistente, admin=u).first()
+    if not a:
+        return _error('No encontramos ese asistente.', status=404)
+    base = Historial.objects.filter(usuario=a.usuario).select_related('motivo', 'usuario_involucrado')
+    lista = base
+    q = (request.query_params.get('q') or '').strip()
+    if q:
+        lista = lista.filter(Q(descripcion__icontains=q) | Q(motivo__motivo__icontains=q)
+                             | Q(usuario_involucrado__name_surname__icontains=q))
+    categoria = request.query_params.get('categoria')
+    if categoria:
+        lista = lista.filter(motivo__categoria=categoria)
+    desde = _fecha_o_none(request.query_params.get('desde'))
+    hasta = _fecha_o_none(request.query_params.get('hasta'))
+    # Rango de fecha y hora (no __date: en MySQL depende de las tablas de zonas horarias)
+    if desde:
+        lista = lista.filter(creado_en__gte=timezone.make_aware(datetime.combine(desde, time.min)))
+    if hasta:
+        lista = lista.filter(creado_en__lt=timezone.make_aware(datetime.combine(hasta + timedelta(days=1), time.min)))
+    total = lista.count()
+    return Response({
+        'total': total,
+        'categorias': sorted(set(base.values_list('motivo__categoria', flat=True))),
+        'historial': [{'descripcion': h.descripcion, 'categoria': h.motivo.categoria, 'motivo': h.motivo.motivo,
+                       'involucrado': h.usuario_involucrado.name_surname if h.usuario_involucrado else '',
+                       'fecha': _hora_local(h.creado_en)}
+                      for h in lista.order_by('-creado_en')[:100]],
+    })
+
+
 # ---------- Mi cuenta ----------
+
+@api_view(['POST'])
+def google_conectar(request):
+    """Vincular Google desde la app: devuelve la dirección (con un pase firmado y de pocos minutos)
+    que la app abre en el navegador. Al terminar, el servidor vuelve a la app con consora://google."""
+    from django.core import signing
+    u = request.user
+    if not _es_admin(u):
+        return _error('Solo el administrador vincula su cuenta de Google.', status=403)
+    if not google_meet.disponible():
+        return _error('Google todavía no está configurado en el servidor.', status=503)
+    pase = signing.dumps({'u': u.pk}, salt=views.SAL_GOOGLE_APP)
+    return Response({'url': request.build_absolute_uri('/google/app/?t=' + pase)})
+
 
 @api_view(['GET', 'POST'])
 def cuenta(request):
@@ -1030,8 +1182,7 @@ def cuenta(request):
         if request._request.POST.get('accion') == 'desvincular_google':
             return _delegar(request, views.google_desconectar)
         return _delegar(request, views.cuenta)
-    periodo = timezone.localdate().strftime('%Y-%m')
-    sus = views._suscripcion(u, request.session.get('pago_suscripcion') == periodo)
+    sus = views._suscripcion(u)
     admin = getattr(u, 'administrador', None)
     cm = CuentaMarketplace.objects.filter(dueno=u).first()
     g = GoogleCuenta.objects.filter(usuario=u).first()
@@ -1043,7 +1194,824 @@ def cuenta(request):
         'titulos': [{'id': t.pk, 'nombre': t.nombre_archivo, 'url': img_url(t.titulo)} for t in u.titulos.all()],
         'marketplace': {'descripcion': cm.descripcion, 'link': cm.link} if cm else None,
         'suscripcion': {**sus, 'lineas': [{**l, 'importe': _num(l['importe'])} for l in sus['lineas']],
-                        'total': _num(sus['total']), 'vencimiento': _fecha(sus['vencimiento'])} if sus else None,
+                        'total': _num(sus['total']), 'vencimiento': _fecha(sus['vencimiento']),
+                        'pagada_en': _fecha(sus['pagada_en']),
+                        'reparto': {**sus['reparto'], 'por_edificio': _num(sus['reparto']['por_edificio'])} if sus['reparto'] else None,
+                        'historial': [{**h, 'total': _num(h['total']), 'pagado_en': _fecha(h['pagado_en'])}
+                                      for h in sus['historial']]} if sus else None,
         'consorcios_a_cargo': [_consorcio(c) for c in u.consorcios_administrados.order_by('name_consorcio')],
         'google': {'disponible': google_meet.disponible(), 'email': g.google_email if g else None},
     })
+
+
+# ---------------------------------------------------------------------------
+# Reservas de espacios comunes
+#   Propietario: ve los espacios activos de su edificio, reserva turnos y cancela los suyos.
+#   Administrador / asistente: da de alta los espacios de cada consorcio y ve (y cancela) las reservas.
+# ---------------------------------------------------------------------------
+
+DIAS_RESERVABLES = 14  # se puede reservar desde hoy hasta 13 días adelante
+
+
+def _espacio(e):
+    return {
+        'id': e.pk, 'nombre': e.nombre, 'tipo': e.tipo, 'descripcion': e.descripcion or '',
+        'capacidad': e.capacidad, 'max_invitados': e.max_invitados, 'duracion': e.duracion_turno,
+        'desde': e.hora_desde, 'hasta': e.hora_hasta, 'costo': _num(e.costo) if e.costo else None,
+        'normas': [n.strip() for n in (e.normas or '').splitlines() if n.strip()],
+        'max_reservas': e.max_reservas_activas, 'activo': e.activo,
+    }
+
+
+def _reserva(r, con_usuario=False):
+    datos = {
+        'id': r.pk, 'espacio': r.espacio_id, 'espacio_nombre': r.espacio.nombre, 'tipo': r.espacio.tipo,
+        'fecha': _fecha(r.fecha), 'desde': r.hora_desde, 'hasta': r.hora_hasta, 'invitados': r.invitados,
+        'costo': _num(r.costo) if r.costo else None, 'unidad': r.unidad,
+    }
+    if con_usuario:
+        datos['usuario'] = {'id': r.usuario_id, 'nombre': r.usuario.name_surname, 'img': img_url(r.usuario.img),
+                            'iniciales': r.usuario.iniciales}
+    return datos
+
+
+def _reservas_activas(qs):
+    """Reservas confirmadas que todavía no terminaron."""
+    ahora = timezone.localtime()
+    return qs.filter(estado=Reserva.CONFIRMADA).filter(
+        Q(fecha__gt=ahora.date()) | Q(fecha=ahora.date(), hora_hasta__gt=ahora.hour)
+    )
+
+
+def _turnos(espacio, fecha, usuario):
+    hoy = timezone.localdate()
+    hora_actual = timezone.localtime().hour
+    tomadas = {r.hora_desde: r for r in espacio.reservas.filter(fecha=fecha, estado=Reserva.CONFIRMADA)}
+    turnos = []
+    for h in espacio.turnos():
+        r = tomadas.get(h)
+        if r:
+            estado = 'mia' if r.usuario_id == usuario.pk else 'ocupado'
+        else:
+            estado = 'pasado' if fecha < hoy or (fecha == hoy and h <= hora_actual) else 'libre'
+        turnos.append({'desde': h, 'hasta': h + espacio.duracion_turno, 'estado': estado})
+    return turnos
+
+
+@api_view(['GET', 'POST'])
+def reservas(request):
+    """GET: espacios del edificio del propietario, turnos de un espacio en una fecha y sus reservas.
+    POST: reservar un turno {espacio, fecha, desde, invitados}."""
+    u = request.user
+    if u.rol.rol != PROPIETARIO:
+        return _error('Las reservas son para propietarios y residentes.', status=403)
+    unidades = list(PropietarioConsorcio.objects.filter(usuario=u).select_related('consorcio'))
+    if not unidades:
+        return _error('No tenés una unidad asignada en ningún consorcio.', status=404)
+    pedido = request.data.get('consorcio') if request.method == 'POST' else request.query_params.get('consorcio')
+    unidad = next((x for x in unidades if str(x.consorcio_id) == str(pedido)), unidades[0])
+    consorcio = unidad.consorcio
+    espacios = list(consorcio.espacios.filter(activo=True))
+    hoy = timezone.localdate()
+
+    if request.method == 'POST':
+        datos = request.data
+        espacio = next((e for e in espacios if str(e.pk) == str(datos.get('espacio'))), None)
+        if espacio is None:
+            return _error('Elegí un espacio.')
+        fecha = _fecha_o_none(datos.get('fecha'))
+        try:
+            desde = int(datos.get('desde'))
+            invitados = int(datos.get('invitados') or 0)
+        except (TypeError, ValueError):
+            return _error('El horario no es válido.')
+        errores = []
+        if fecha is None or not (hoy <= fecha < hoy + timedelta(days=DIAS_RESERVABLES)):
+            errores.append(f'Se puede reservar desde hoy y hasta {DIAS_RESERVABLES - 1} días adelante.')
+        if desde not in espacio.turnos():
+            errores.append('Ese horario no es un turno del espacio.')
+        elif fecha == hoy and desde <= timezone.localtime().hour:
+            errores.append('Ese turno ya pasó.')
+        if not 0 <= invitados <= espacio.max_invitados:
+            errores.append(f'Podés llevar hasta {espacio.max_invitados} invitados.' if espacio.max_invitados
+                           else 'Este espacio no admite invitados.')
+        if errores:
+            return _error(*errores)
+        with transaction.atomic():
+            # Bloquea el espacio mientras se reserva, para que dos vecinos no tomen el mismo turno
+            EspacioComun.objects.select_for_update().get(pk=espacio.pk)
+            if espacio.reservas.filter(fecha=fecha, hora_desde=desde, estado=Reserva.CONFIRMADA).exists():
+                return _error('Ese turno acaba de ser reservado por otro vecino. Elegí otro.', status=409)
+            if _reservas_activas(espacio.reservas.filter(usuario=u)).count() >= espacio.max_reservas_activas:
+                return _error(f'Ya tenés {espacio.max_reservas_activas} reservas activas de {espacio.nombre}. '
+                              'Cancelá una o esperá a que pase.')
+            r = Reserva.objects.create(
+                espacio=espacio, usuario=u, unidad=unidad.unidad, fecha=fecha, hora_desde=desde,
+                hora_hasta=desde + espacio.duracion_turno, invitados=invitados, costo=espacio.costo,
+            )
+        return Response({'ok': True, 'reserva': _reserva(r),
+                         'mensaje': f'Reservaste {espacio.nombre} el {r.fecha:%d/%m} de {desde:02d}:00 a {r.hora_hasta % 24:02d}:00.'},
+                        status=201)
+
+    espacio = next((e for e in espacios if str(e.pk) == request.query_params.get('espacio')), espacios[0] if espacios else None)
+    fecha = _fecha_o_none(request.query_params.get('fecha')) or hoy
+    mias = _reservas_activas(Reserva.objects.filter(usuario=u, espacio__consorcio=consorcio)).select_related('espacio')
+    return Response({
+        'consorcio': {'id': consorcio.pk, 'nombre': consorcio.name_consorcio},
+        'consorcios': [_consorcio(x.consorcio) for x in unidades],
+        'unidad': unidad.unidad,
+        'espacios': [_espacio(e) for e in espacios],
+        'espacio': espacio.pk if espacio else None,
+        'fecha': _fecha(fecha),
+        'hoy': _fecha(hoy),
+        'dias': DIAS_RESERVABLES,
+        'turnos': _turnos(espacio, fecha, u) if espacio else [],
+        'mis_reservas': [_reserva(r) for r in mias],
+    })
+
+
+@api_view(['POST'])
+def cancelar_reserva(request, id_reserva):
+    """El propietario cancela una reserva suya; el administrador o asistente, cualquiera de sus consorcios."""
+    u = request.user
+    qs = Reserva.objects.filter(pk=id_reserva, estado=Reserva.CONFIRMADA).select_related('espacio')
+    if u.rol.rol == PROPIETARIO:
+        qs = qs.filter(usuario=u)
+    elif _rol_permitido(u, ASISTENTE):
+        qs = qs.filter(espacio__consorcio__in=_consorcios_del_usuario(u))
+    else:
+        qs = qs.none()
+    r = qs.first()
+    if r is None:
+        return _error('No encontramos esa reserva.', status=404)
+    r.estado = Reserva.CANCELADA
+    r.cancelada_en = timezone.now()
+    r.cancelada_por = u
+    r.save(update_fields=['estado', 'cancelada_en', 'cancelada_por'])
+    return Response({'ok': True, 'mensaje': f'Se canceló la reserva de {r.espacio.nombre} del {r.fecha:%d/%m}.'})
+
+
+def _datos_espacio(datos):
+    """Valida el formulario de un espacio. Devuelve (campos, errores)."""
+    errores = []
+
+    def entero(clave, nombre, minimo, maximo, defecto):
+        valor = datos.get(clave)
+        if valor in (None, ''):
+            return defecto
+        try:
+            n = int(valor)
+        except (TypeError, ValueError):
+            errores.append(f'{nombre}: tiene que ser un número.')
+            return defecto
+        if not minimo <= n <= maximo:
+            errores.append(f'{nombre}: tiene que estar entre {minimo} y {maximo}.')
+        return n
+
+    nombre = (datos.get('nombre') or '').strip()
+    if not nombre:
+        errores.append('Poné el nombre del espacio o actividad.')
+    tipo = datos.get('tipo') if datos.get('tipo') in dict(EspacioComun.TIPOS) else 'otro'
+    desde = entero('desde', 'Hora de apertura', 0, 23, 8)
+    hasta = entero('hasta', 'Hora de cierre', 1, 24, 22)
+    duracion = entero('duracion', 'Duración del turno', 1, 12, 1)
+    if not errores and desde + duracion > hasta:
+        errores.append('El horario no alcanza para un turno: revisá apertura, cierre y duración.')
+    costo = None
+    if datos.get('costo') not in (None, '', 0, '0'):
+        try:
+            costo = Decimal(str(datos.get('costo')).replace(',', '.'))
+            if costo < 0:
+                raise InvalidOperation
+        except InvalidOperation:
+            errores.append('El costo no es válido.')
+    normas = datos.get('normas') or ''
+    if isinstance(normas, list):
+        normas = '\n'.join(normas)
+    campos = dict(
+        nombre=nombre[:60], tipo=tipo, descripcion=(datos.get('descripcion') or '').strip()[:255] or None,
+        capacidad=entero('capacidad', 'Capacidad', 1, 500, 10),
+        max_invitados=entero('max_invitados', 'Invitados', 0, 200, 0),
+        duracion_turno=duracion, hora_desde=desde, hora_hasta=hasta, costo=costo,
+        normas='\n'.join(n.strip() for n in normas.splitlines() if n.strip()) or None,
+        max_reservas_activas=entero('max_reservas', 'Reservas activas por vecino', 1, 20, 2),
+        activo=datos.get('activo') not in (False, 'false', '0', 0),
+    )
+    return campos, errores
+
+
+@api_view(['GET', 'POST'])
+def espacios(request):
+    """Administrador o asistente.
+    GET ?consorcio=&espacio=: sus consorcios, los espacios del elegido y las próximas reservas.
+    POST: crear o editar un espacio {id?, consorcio, nombre, tipo, ...}."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE):
+        return _error('Solo el administrador gestiona los espacios comunes.', status=403)
+    mis_consorcios = list(_consorcios_del_usuario(u).order_by('name_consorcio'))
+    if not mis_consorcios:
+        return Response({'consorcios': [], 'consorcio': None, 'espacios': [], 'reservas': [], 'tipos': EspacioComun.TIPOS})
+
+    if request.method == 'POST':
+        consorcio = next((c for c in mis_consorcios if str(c.pk) == str(request.data.get('consorcio'))), None)
+        if consorcio is None:
+            return _error('Elegí un consorcio.')
+        campos, errores = _datos_espacio(request.data)
+        if errores:
+            return _error(*errores)
+        if request.data.get('id'):
+            e = EspacioComun.objects.filter(pk=request.data.get('id'), consorcio=consorcio).first()
+            if e is None:
+                return _error('No encontramos ese espacio.', status=404)
+            for k, v in campos.items():
+                setattr(e, k, v)
+            e.save()
+            mensaje = f'Se guardaron los cambios de {e.nombre}.'
+        else:
+            e = EspacioComun.objects.create(consorcio=consorcio, **campos)
+            mensaje = f'{e.nombre} ya se puede reservar en {consorcio.name_consorcio}.'
+        return Response({'ok': True, 'mensaje': mensaje, 'espacio': _espacio(e)}, status=200)
+
+    consorcio = next((c for c in mis_consorcios if str(c.pk) == request.query_params.get('consorcio')), mis_consorcios[0])
+    lista = list(consorcio.espacios.all())
+    activas = _reservas_activas(Reserva.objects.filter(espacio__consorcio=consorcio)).select_related('espacio', 'usuario')
+    por_espacio = {row['espacio']: row['n'] for row in activas.values('espacio').annotate(n=Count('pk'))}
+    filtro = request.query_params.get('espacio')
+    if filtro:
+        activas = activas.filter(espacio_id=filtro)
+    hoy = timezone.localdate()
+    return Response({
+        'consorcios': [_consorcio(c) for c in mis_consorcios],
+        'consorcio': {'id': consorcio.pk, 'nombre': consorcio.name_consorcio},
+        'espacios': [{**_espacio(e), 'proximas': por_espacio.get(e.pk, 0)} for e in lista],
+        'reservas': [_reserva(r, con_usuario=True) for r in activas[:200]],
+        'hoy_total': activas.filter(fecha=hoy).count(),
+        'tipos': EspacioComun.TIPOS,
+    })
+
+
+@api_view(['POST'])
+def espacio_accion(request, id_espacio):
+    """Pausar / activar / eliminar un espacio {accion}."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE):
+        return _error('Solo el administrador gestiona los espacios comunes.', status=403)
+    e = EspacioComun.objects.filter(pk=id_espacio, consorcio__in=_consorcios_del_usuario(u)).first()
+    if e is None:
+        return _error('No encontramos ese espacio.', status=404)
+    accion = request.data.get('accion')
+    if accion in ('pausar', 'activar'):
+        e.activo = accion == 'activar'
+        e.save(update_fields=['activo'])
+        return Response({'ok': True, 'mensaje': f'{e.nombre} ' + ('vuelve a estar disponible para reservar.' if e.activo
+                                                                   else 'quedó pausado: nadie puede reservarlo.')})
+    if accion == 'eliminar':
+        pendientes = _reservas_activas(e.reservas.all()).count()
+        if pendientes:
+            return _error(f'{e.nombre} tiene {pendientes} reservas próximas. Cancelalas o pausá el espacio.')
+        nombre = e.nombre
+        e.delete()
+        return Response({'ok': True, 'mensaje': f'Se eliminó {nombre}.'})
+    return _error('Acción no válida.')
+
+
+# ---------------------------------------------------------------------------
+# Reclamos y notificaciones
+# ---------------------------------------------------------------------------
+
+ORDEN_PRIORIDAD = {TipoReclamo.ALTA: 0, TipoReclamo.MEDIA: 1, TipoReclamo.BAJA: 2}
+
+
+def _tipo_reclamo(t):
+    """Para el vecino: sin la prioridad, que no la elige él."""
+    return {'id': t.pk, 'codigo': t.codigo, 'nombre': t.nombre, 'categoria': t.categoria,
+            'descripcion': t.descripcion or '', 'icono': t.icono}
+
+
+def _reclamo(r, para_admin=False):
+    datos = {
+        'id': r.pk, 'tipo': r.tipo.nombre, 'categoria': r.tipo.categoria, 'icono': r.tipo.icono,
+        'ubicacion': r.ubicacion or '', 'descripcion': r.descripcion, 'estado': r.estado,
+        'estado_nombre': r.get_estado_display(), 'respuesta': r.respuesta or '',
+        'creado': r.creado_en.isoformat(), 'actualizado': r.actualizado_en.isoformat(),
+        'consorcio': r.consorcio.name_consorcio, 'unidad': r.unidad,
+    }
+    if para_admin:
+        datos.update({
+            'prioridad': r.prioridad, 'visto': r.visto,
+            'usuario': {'id': r.usuario_id, 'nombre': r.usuario.name_surname, 'img': img_url(r.usuario.img),
+                        'iniciales': r.usuario.iniciales},
+            'atendido_por': r.atendido_por.name_surname if r.atendido_por_id else None,
+        })
+    return datos
+
+
+def _reclamos_visibles(u):
+    """Reclamos que puede atender el administrador o asistente (los de sus consorcios)."""
+    return Reclamo.objects.filter(consorcio__in=_consorcios_del_usuario(u))
+
+
+def _ordenados(reclamos):
+    """Primero los abiertos, y entre ellos los de mayor prioridad; después los más nuevos."""
+    return sorted(reclamos, key=lambda r: (r.estado == Reclamo.RESUELTO, ORDEN_PRIORIDAD[r.prioridad],
+                                           -r.creado_en.timestamp()))
+
+
+@api_view(['GET', 'POST'])
+def reclamos(request):
+    """Propietario: GET tipos y sus reclamos; POST {consorcio, tipo, ubicacion, descripcion}.
+    Administrador o asistente: GET ?consorcio=&estado=abiertos|resueltos|todos&prioridad= con los reclamos de sus edificios."""
+    u = request.user
+    if u.rol.rol == PROPIETARIO:
+        unidades = list(PropietarioConsorcio.objects.filter(usuario=u).select_related('consorcio'))
+        if not unidades:
+            return _error('No tenés una unidad asignada en ningún consorcio.', status=404)
+        pedido = request.data.get('consorcio') if request.method == 'POST' else request.query_params.get('consorcio')
+        unidad = next((x for x in unidades if str(x.consorcio_id) == str(pedido)), unidades[0])
+        tipos = list(TipoReclamo.objects.filter(activo=True))
+
+        if request.method == 'POST':
+            tipo = next((t for t in tipos if str(t.pk) == str(request.data.get('tipo'))), None)
+            descripcion = (request.data.get('descripcion') or '').strip()
+            errores = []
+            if tipo is None:
+                errores.append('Elegí qué está pasando.')
+            if len(descripcion) < 5:
+                errores.append('Contá en pocas palabras qué pasa.')
+            if errores:
+                return _error(*errores)
+            r = Reclamo.objects.create(
+                consorcio=unidad.consorcio, usuario=u, unidad=unidad.unidad, tipo=tipo, prioridad=tipo.prioridad,
+                ubicacion=(request.data.get('ubicacion') or '').strip()[:80] or None, descripcion=descripcion[:2000],
+            )
+            mensaje = 'Le avisamos al administrador.'
+            if tipo.prioridad == TipoReclamo.ALTA:
+                mensaje += ' Si hay riesgo, llamá también a emergencias.'
+            return Response({'ok': True, 'mensaje': mensaje, 'reclamo': _reclamo(r)}, status=201)
+
+        mios = Reclamo.objects.filter(usuario=u, consorcio=unidad.consorcio).select_related('tipo', 'consorcio')
+        return Response({
+            'consorcio': {'id': unidad.consorcio_id, 'nombre': unidad.consorcio.name_consorcio},
+            'consorcios': [_consorcio(x.consorcio) for x in unidades],
+            'unidad': unidad.unidad,
+            'tipos': [_tipo_reclamo(t) for t in tipos],
+            'reclamos': [_reclamo(r) for r in mios[:100]],
+        })
+
+    if not _rol_permitido(u, ASISTENTE):
+        return _error('No tenés acceso a los reclamos.', status=403)
+    if request.method != 'GET':
+        return _error('Los reclamos los cargan los propietarios.', status=405)
+    mis_consorcios = list(_consorcios_del_usuario(u).order_by('name_consorcio'))
+    qs = _reclamos_visibles(u).select_related('tipo', 'consorcio', 'usuario', 'atendido_por')
+    filtro_consorcio = request.query_params.get('consorcio')
+    if filtro_consorcio:
+        qs = qs.filter(consorcio_id=filtro_consorcio)
+    abiertos = qs.exclude(estado=Reclamo.RESUELTO)
+    conteo = {p: 0 for p, _ in TipoReclamo.PRIORIDADES}
+    for row in abiertos.values('prioridad').annotate(n=Count('pk')):
+        conteo[row['prioridad']] = row['n']
+    estado = request.query_params.get('estado') or 'abiertos'
+    lista = abiertos if estado == 'abiertos' else qs.filter(estado=Reclamo.RESUELTO) if estado == 'resueltos' else qs
+    prioridad = request.query_params.get('prioridad')
+    if prioridad in conteo:
+        lista = lista.filter(prioridad=prioridad)
+    lista = _ordenados(lista[:300])
+    respuesta = Response({
+        'consorcios': [_consorcio(c) for c in mis_consorcios],
+        'conteo': conteo,
+        'nuevos': abiertos.filter(visto=False).count(),
+        'resueltos': qs.filter(estado=Reclamo.RESUELTO).count(),
+        'reclamos': [_reclamo(r, para_admin=True) for r in lista],
+    })
+    # Al abrir la bandeja, los reclamos que se mostraron quedan vistos
+    Reclamo.objects.filter(pk__in=[r.pk for r in lista if not r.visto]).update(visto=True)
+    return respuesta
+
+
+@api_view(['POST'])
+def reclamo_accion(request, id_reclamo):
+    """Administrador o asistente: {accion: en_curso|resolver|reabrir, respuesta?}."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE):
+        return _error('Solo el administrador atiende los reclamos.', status=403)
+    r = _reclamos_visibles(u).select_related('tipo', 'consorcio', 'usuario').filter(pk=id_reclamo).first()
+    if r is None:
+        return _error('No encontramos ese reclamo.', status=404)
+    accion = request.data.get('accion')
+    respuesta = (request.data.get('respuesta') or '').strip()
+    if accion == 'en_curso':
+        r.estado = Reclamo.EN_CURSO
+        mensaje = f'El reclamo de {r.usuario.name_surname} quedó en curso.'
+    elif accion == 'resolver':
+        r.estado = Reclamo.RESUELTO
+        r.resuelto_en = timezone.now()
+        mensaje = f'Se marcó como resuelto el reclamo de {r.usuario.name_surname}.'
+    elif accion == 'reabrir':
+        r.estado = Reclamo.PENDIENTE
+        r.resuelto_en = None
+        mensaje = 'El reclamo volvió a pendientes.'
+    else:
+        return _error('Acción no válida.')
+    if respuesta:
+        r.respuesta = respuesta[:2000]
+    r.visto = True
+    r.atendido_por = u
+    r.save()
+    return Response({'ok': True, 'mensaje': mensaje, 'reclamo': _reclamo(r, para_admin=True)})
+
+
+@api_view(['GET'])
+def notificaciones(request):
+    """Resumen para la campana de la barra superior."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE) or u.rol.rol == PROPIETARIO:
+        return Response({'total': 0, 'nuevos': 0, 'conteo': {}, 'ultimos': []})
+    abiertos = _reclamos_visibles(u).exclude(estado=Reclamo.RESUELTO).select_related('tipo', 'consorcio', 'usuario', 'atendido_por')
+    conteo = {p: 0 for p, _ in TipoReclamo.PRIORIDADES}
+    for row in abiertos.values('prioridad').annotate(n=Count('pk')):
+        conteo[row['prioridad']] = row['n']
+    return Response({
+        'total': sum(conteo.values()),
+        'nuevos': abiertos.filter(visto=False).count(),
+        'conteo': conteo,
+        'ultimos': [_reclamo(r, para_admin=True) for r in _ordenados(abiertos[:50])[:6]],
+    })
+
+
+# ---------------------------------------------------------------------------
+# Resumen mensual de los edificios
+# ---------------------------------------------------------------------------
+
+MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
+         'octubre', 'noviembre', 'diciembre']
+
+
+def _primero_del_mes(valor):
+    """'2026-11' -> 1/11/2026; si no es válido, el mes actual."""
+    try:
+        anio, mes = (int(x) for x in (valor or '').split('-')[:2])
+        return date(anio, mes, 1)
+    except (TypeError, ValueError):
+        return timezone.localdate().replace(day=1)
+
+
+def _sumar_meses(dia, n):
+    m = dia.month - 1 + n
+    return date(dia.year + m // 12, m % 12 + 1, 1)
+
+
+def _nombre_mes(dia, con_anio=True):
+    nombre = MESES[dia.month - 1].capitalize()
+    return f'{nombre} {dia.year}' if con_anio else nombre[:3]
+
+
+def _total(qs, campo='importe'):
+    return qs.aggregate(t=Sum(campo))['t'] or Decimal('0')
+
+
+def _por_prioridad(qs):
+    conteo = {p: 0 for p, _ in TipoReclamo.PRIORIDADES}
+    for fila in qs.values('prioridad').annotate(n=Count('pk')):
+        conteo[fila['prioridad']] = fila['n']
+    return conteo
+
+
+@api_view(['GET'])
+def resumen(request):
+    """Resumen de un mes (?mes=AAAA-MM) de todos los edificios o de uno (?consorcio=)."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE):
+        return _error('El resumen es para la administración y los asistentes.', status=403)
+    mis_consorcios = _consorcios_del_usuario(u).order_by('name_consorcio')
+    p = request.query_params
+    edificios = mis_consorcios.filter(pk=p['consorcio']) if p.get('consorcio') else mis_consorcios
+    desde = _primero_del_mes(p.get('mes'))
+    hasta = _sumar_meses(desde, 1)
+    en_el_mes = {'fecha__gte': desde, 'fecha__lt': hasta}
+    # Límites del mes como fecha y hora local (la base no siempre puede filtrar por __date)
+    inicio_mes = timezone.make_aware(timezone.datetime.combine(desde, timezone.datetime.min.time()))
+    fin_mes = timezone.make_aware(timezone.datetime.combine(hasta, timezone.datetime.min.time()))
+    hoy = timezone.localdate()
+    ahora = timezone.now()
+
+    # Gastos: facturas pagadas en el mes
+    facturas = Factura.objects.filter(consorcio__in=edificios)
+    del_mes = facturas.filter(**en_el_mes)
+    gastado = _total(del_mes)
+    mes_anterior = _sumar_meses(desde, -1)
+    gastado_antes = _total(facturas.filter(fecha__gte=mes_anterior, fecha__lt=desde))
+    por_tipo = list(del_mes.values('deuda__tipo_deuda__nombre').annotate(total=Sum('importe'), cant=Count('pk')).order_by('-total'))
+    evolucion = []
+    for i in range(5, -1, -1):
+        inicio = _sumar_meses(desde, -i)
+        evolucion.append({'mes': inicio.strftime('%Y-%m'), 'nombre': _nombre_mes(inicio, False),
+                          'total': _num(_total(facturas.filter(fecha__gte=inicio, fecha__lt=_sumar_meses(inicio, 1))))})
+
+    # Deudas sin pagar
+    deudas = Deuda.objects.filter(consorcio__in=edificios, factura__isnull=True).select_related('consorcio', 'tipo_deuda')
+    vencidas = deudas.filter(vencimiento__lt=hoy)
+    proximas = deudas.filter(vencimiento__gte=hoy, vencimiento__lte=hoy + timedelta(days=30))
+
+    # Contratos y trabajos
+    contratos = ContratoProveedor.objects.filter(consorcio__in=edificios)
+    vigentes = contratos.filter(estado=ContratoProveedor.VIGENTE)
+
+    # Reclamos
+    reclamos = Reclamo.objects.filter(consorcio__in=edificios)
+    recibidos = reclamos.filter(creado_en__gte=inicio_mes, creado_en__lt=fin_mes)
+    resueltos = list(reclamos.filter(resuelto_en__gte=inicio_mes, resuelto_en__lt=fin_mes).values('creado_en', 'resuelto_en'))
+    horas = [(r['resuelto_en'] - r['creado_en']).total_seconds() / 3600 for r in resueltos if r['resuelto_en'] > r['creado_en']]
+    tipos_reclamo = list(recibidos.values('tipo__nombre', 'tipo__icono', 'prioridad').annotate(n=Count('pk')).order_by('-n', 'tipo__nombre')[:5])
+
+    # Reservas de espacios comunes
+    reservas = Reserva.objects.filter(espacio__consorcio__in=edificios, estado=Reserva.CONFIRMADA, **en_el_mes)
+    por_espacio = list(reservas.values('espacio__nombre').annotate(n=Count('pk'), total=Sum('costo')).order_by('-n'))
+
+    # Votaciones y reuniones
+    votaciones = Votacion.objects.filter(consorcio__in=edificios)
+    cerradas = list(votaciones.filter(fecha_limite__gte=inicio_mes, fecha_limite__lt=fin_mes, fecha_limite__lte=ahora)
+                    .annotate(cant_votos=Count('votos', distinct=True), cant_vecinos=Count('consorcio__propietarios', distinct=True)))
+    participacion = [min(100, v.cant_votos * 100 // v.cant_vecinos) for v in cerradas if v.cant_vecinos]
+    reuniones = (Reunion.objects.filter(consorcio__in=edificios, fecha_inicio__gte=inicio_mes, fecha_inicio__lt=fin_mes)
+                 .exclude(estado=Reunion.CANCELADA))
+
+    hechos = HistorialConsorcio.objects.filter(consorcio__in=edificios, **en_el_mes).select_related('consorcio')[:8]
+
+    actual = timezone.localdate().replace(day=1)
+    return Response({
+        'mes': desde.strftime('%Y-%m'),
+        'nombre_mes': _nombre_mes(desde),
+        'es_mes_actual': desde == actual,
+        'meses': [{'valor': _sumar_meses(actual, -i).strftime('%Y-%m'), 'nombre': _nombre_mes(_sumar_meses(actual, -i))} for i in range(12)],
+        'mis_consorcios': [_consorcio(c) for c in mis_consorcios],
+        'edificios': [c.name_consorcio for c in edificios],
+        'generado': _fecha(hoy),
+        'gastos': {
+            'total': _num(gastado), 'cantidad': del_mes.count(), 'mes_anterior': _num(gastado_antes),
+            'variacion': int((gastado - gastado_antes) * 100 / gastado_antes) if gastado_antes else None,
+            'por_tipo': [{'tipo': t['deuda__tipo_deuda__nombre'], 'total': _num(t['total']), 'cant': t['cant'],
+                          'porcentaje': int(t['total'] * 100 / gastado) if gastado else 0} for t in por_tipo],
+            'evolucion': evolucion,
+        },
+        'deudas': {
+            'pendientes': deudas.count(), 'total': _num(_total(deudas)),
+            'vencidas': vencidas.count(), 'total_vencidas': _num(_total(vencidas)),
+            'proximas': proximas.count(), 'total_proximas': _num(_total(proximas)),
+            'lista_vencidas': [{**_deuda(d), 'consorcio': d.consorcio.name_consorcio} for d in vencidas.order_by('vencimiento')[:5]],
+        },
+        'contratos': {
+            'vigentes': vigentes.count(),
+            'saldo': _num(_total(Deuda.objects.filter(contrato__in=vigentes, factura__isnull=True))),
+            'en_proceso': contratos.exclude(estado=ContratoProveedor.CANCELADO).filter(trabajo_terminado_en__isnull=True).count(),
+            'terminados_mes': contratos.filter(trabajo_terminado_en__gte=desde, trabajo_terminado_en__lt=hasta).count(),
+        },
+        'reclamos': {
+            'recibidos': recibidos.count(),
+            'recibidos_prioridad': _por_prioridad(recibidos),
+            'abiertos': _por_prioridad(reclamos.exclude(estado=Reclamo.RESUELTO)),
+            'resueltos': len(resueltos),
+            'horas_promedio': round(sum(horas) / len(horas), 1) if horas else None,
+            'por_tipo': [{'tipo': t['tipo__nombre'], 'icono': t['tipo__icono'], 'prioridad': t['prioridad'], 'cant': t['n']}
+                         for t in tipos_reclamo],
+        },
+        'reservas': {
+            'cantidad': reservas.count(), 'importe': _num(_total(reservas, 'costo')),
+            'por_espacio': [{'espacio': e['espacio__nombre'], 'cant': e['n'], 'total': _num(e['total'] or 0)} for e in por_espacio],
+        },
+        'participacion': {
+            'votaciones_cerradas': len(cerradas),
+            'votaciones_abiertas': votaciones.filter(fecha_limite__gt=ahora).count(),
+            'participacion': sum(participacion) // len(participacion) if participacion else None,
+            'reuniones': reuniones.count(),
+            'reuniones_virtuales': reuniones.filter(modalidad=Reunion.VIRTUAL).count(),
+        },
+        'hechos': [{'id': h.pk, 'fecha': _fecha(h.fecha), 'categoria': h.get_categoria_display(),
+                    'descripcion': h.descripcion, 'consorcio': h.consorcio.name_consorcio} for h in hechos],
+    })
+
+
+# ---------------------------------------------------------------------------
+# Documentación: todos los archivos de los edificios en un solo lugar
+# ---------------------------------------------------------------------------
+
+CATEGORIAS_DOC = {
+    'contrato': ('Contrato', 'bi-file-earmark-text'),
+    'propuesta': ('Propuesta de proveedor', 'bi-briefcase'),
+    'votacion': ('Votación', 'bi-check2-square'),
+    'reunion': ('Reunión', 'bi-camera-video'),
+    'comprobante': ('Comprobante de pago', 'bi-receipt'),
+    DocumentoConsorcio.REGLAMENTO: ('Reglamento', 'bi-journal-text'),
+    DocumentoConsorcio.ACTA: ('Acta de asamblea', 'bi-file-earmark-check'),
+    DocumentoConsorcio.SEGURO: ('Seguro', 'bi-shield-check'),
+    DocumentoConsorcio.PLANO: ('Plano', 'bi-rulers'),
+    DocumentoConsorcio.CERTIFICADO: ('Certificado', 'bi-patch-check'),
+    DocumentoConsorcio.OTRO: ('Otro documento', 'bi-folder2'),
+}
+PROPIOS = [c for c, _ in DocumentoConsorcio.CATEGORIAS]
+EXTENSIONES_DOC = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.csv', '.jpg', '.jpeg', '.png', '.webp'}
+
+
+def _sin_tildes(texto):
+    """Para buscar sin importar tildes ni mayúsculas."""
+    return ''.join(c for c in unicodedata.normalize('NFD', texto.strip().lower()) if not unicodedata.combining(c))
+
+
+def _doc(ident, categoria, nombre, titulo, consorcio, fecha, ruta, enlace=None, **extra):
+    texto, icono = CATEGORIAS_DOC[categoria]
+    return {
+        'id': ident, 'categoria': categoria, 'categoria_texto': texto, 'icono': icono,
+        'propio': categoria in PROPIOS, 'nombre': nombre, 'titulo': titulo,
+        'consorcio': {'id': consorcio.pk, 'nombre': consorcio.name_consorcio},
+        'fecha': _fecha(fecha.date() if hasattr(fecha, 'date') else fecha),
+        'url': img_url(ruta), 'extension': os.path.splitext(nombre or ruta)[1].lower(), 'enlace': enlace, **extra,
+    }
+
+
+def _documentos(u, edificios):
+    """Todos los archivos de los edificios: los propios y los que se subieron en otras secciones."""
+    es_gestion = _rol_permitido(u, ASISTENTE)
+    hoy = timezone.localdate()
+    docs = []
+    propios = DocumentoConsorcio.objects.filter(consorcio__in=edificios).select_related('consorcio', 'subido_por')
+    if not es_gestion:
+        propios = propios.filter(visible_propietarios=True)
+    for d in propios:
+        dias = (d.vencimiento - hoy).days if d.vencimiento else None
+        docs.append(_doc(f'doc-{d.pk}', d.categoria, d.nombre_archivo, d.titulo, d.consorcio, d.subido_en, d.archivo,
+                         pk=d.pk, vencimiento=_fecha(d.vencimiento), dias_para_vencer=dias,
+                         visible_propietarios=d.visible_propietarios,
+                         subido_por=d.subido_por.name_surname if d.subido_por else ''))
+    for c in ContratoProveedor.objects.filter(consorcio__in=edificios).exclude(contrato_pdf__isnull=True).exclude(contrato_pdf='').select_related('consorcio', 'proveedor'):
+        docs.append(_doc(f'contrato-{c.pk}', 'contrato', c.nombre_pdf, f'{c.descripcion} · {c.proveedor.name_surname}',
+                         c.consorcio, c.fecha, c.contrato_pdf, f'/contratos/{c.pk}'))
+    for v in VotacionContrato.objects.filter(votacion__consorcio__in=edificios, aceptacion=True).exclude(propuesta_pdf__isnull=True).exclude(propuesta_pdf='').select_related('votacion__consorcio', 'proveedor'):
+        docs.append(_doc(f'propuesta-{v.pk}', 'propuesta', f'Propuesta de {v.proveedor.name_surname}.pdf',
+                         v.votacion.detalle[:120], v.votacion.consorcio, v.votacion.fecha, v.propuesta_pdf,
+                         f'/votaciones/{v.votacion_id}', ganadora=v.contratado))
+    for d in DocVotacion.objects.filter(votacion__consorcio__in=edificios).select_related('votacion__consorcio'):
+        docs.append(_doc(f'votacion-{d.pk}', 'votacion', d.nombre, d.votacion.detalle[:120], d.votacion.consorcio,
+                         d.votacion.fecha, d.doc, f'/votaciones/{d.votacion_id}'))
+    for d in DocReunion.objects.filter(reunion__consorcio__in=edificios).select_related('reunion__consorcio'):
+        docs.append(_doc(f'reunion-{d.pk}', 'reunion', d.nombre, f'{d.get_tipo_display()} · {d.reunion.titulo}',
+                         d.reunion.consorcio, d.subido_en, d.doc, f'/reuniones/{d.reunion_id}'))
+    if es_gestion:
+        for f in Factura.objects.filter(consorcio__in=edificios).exclude(archivo__isnull=True).exclude(archivo='').select_related('consorcio', 'deuda'):
+            extension = os.path.splitext(f.archivo)[1].lower()
+            docs.append(_doc(f'comprobante-{f.pk}', 'comprobante', f'Comprobante {f.nro_comprobante}{extension}',
+                             f'{f.deuda.descripcion} · {f.proveedor}', f.consorcio, f.fecha, f.archivo,
+                             f'/consorcios/{f.consorcio_id}/facturacion'))
+    docs.sort(key=lambda d: (d['fecha'] or '', d['id']), reverse=True)
+    return docs
+
+
+@api_view(['GET', 'POST'])
+def documentos(request):
+    """GET ?consorcio=&categoria=&q=: los documentos de los edificios del usuario.
+    POST (administración o asistente): sube un documento propio {consorcio, categoria, titulo, archivo, vencimiento?, visible_propietarios}."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE, PROPIETARIO):
+        return _error('No tenés acceso a la documentación de los edificios.', status=403)
+    mis_consorcios = _consorcios_del_usuario(u).order_by('name_consorcio')
+    puede_subir = _rol_permitido(u, ASISTENTE)
+
+    if request.method == 'POST':
+        if not puede_subir:
+            return _error('Solo la administración y los asistentes suben documentos.', status=403)
+        datos = request.data
+        errores = []
+        consorcio = mis_consorcios.filter(pk=datos.get('consorcio') or 0).first()
+        if consorcio is None:
+            errores.append('Elegí el edificio.')
+        categoria = datos.get('categoria')
+        if categoria not in PROPIOS:
+            errores.append('Elegí el tipo de documento.')
+        titulo = (datos.get('titulo') or '').strip()
+        if not titulo:
+            errores.append('Poné un título para el documento.')
+        archivo = request.FILES.get('archivo')
+        if archivo is None:
+            errores.append('Elegí el archivo.')
+        elif os.path.splitext(archivo.name)[1].lower() not in EXTENSIONES_DOC:
+            errores.append('El archivo tiene que ser PDF, Word, Excel o una imagen.')
+        elif archivo.size > 15 * 1024 * 1024:
+            errores.append('El archivo pesa más de 15 MB.')
+        vencimiento = None
+        if datos.get('vencimiento'):
+            vencimiento = _fecha_o_none(datos.get('vencimiento'))
+            if vencimiento is None:
+                errores.append('La fecha de vencimiento no es válida.')
+        if errores:
+            return _error(*errores)
+        visible = str(datos.get('visible_propietarios', 'true')).lower() in ('1', 'true', 'si', 'on')
+        doc = DocumentoConsorcio.objects.create(
+            consorcio=consorcio, categoria=categoria, titulo=titulo[:150],
+            archivo=_guardar_archivo(archivo, 'docs/consorcios'), nombre_archivo=os.path.basename(archivo.name)[:255],
+            vencimiento=vencimiento, visible_propietarios=visible, subido_por=u,
+        )
+        _registrar_historial(consorcio, HistorialConsorcio.OTRO, f'Se subió el documento "{doc.titulo}".', u)
+        return Response({'ok': True, 'mensaje': 'Documento subido.'}, status=201)
+
+    p = request.query_params
+    edificios = mis_consorcios.filter(pk=p['consorcio']) if p.get('consorcio') else mis_consorcios
+    todos = _documentos(u, edificios)
+    conteo = {}
+    for d in todos:
+        clave = 'edificio' if d['propio'] else d['categoria']
+        conteo[clave] = conteo.get(clave, 0) + 1
+    lista = todos
+    categoria = p.get('categoria')
+    if categoria == 'edificio':
+        lista = [d for d in lista if d['propio']]
+    elif categoria:
+        lista = [d for d in lista if d['categoria'] == categoria]
+    q = _sin_tildes(p.get('q') or '')
+    if q:
+        lista = [d for d in lista if q in _sin_tildes(f"{d['nombre']} {d['titulo']} {d['consorcio']['nombre']}")]
+    por_vencer = sorted((d for d in todos if d.get('dias_para_vencer') is not None and d['dias_para_vencer'] <= 30),
+                        key=lambda d: d['dias_para_vencer'])
+    return Response({
+        'documentos': lista,
+        'cantidad': len(todos),
+        'conteo': conteo,
+        'por_vencer': por_vencer,
+        'puede_subir': puede_subir,
+        'mis_consorcios': [_consorcio(c) for c in mis_consorcios],
+        'categorias_propias': [{'valor': c, 'texto': t, 'icono': CATEGORIAS_DOC[c][1]} for c, t in DocumentoConsorcio.CATEGORIAS],
+    })
+
+
+@api_view(['POST'])
+def documento_accion(request, id_documento):
+    """Administración o asistente: {accion: eliminar | visibilidad} sobre un documento propio del edificio."""
+    u = request.user
+    if not _rol_permitido(u, ASISTENTE):
+        return _error('Solo la administración y los asistentes gestionan los documentos.', status=403)
+    doc = DocumentoConsorcio.objects.filter(pk=id_documento, consorcio__in=_consorcios_del_usuario(u)).select_related('consorcio').first()
+    if doc is None:
+        return _error('No encontramos ese documento.', status=404)
+    accion = request.data.get('accion')
+    if accion == 'eliminar':
+        ruta, titulo, consorcio = doc.archivo, doc.titulo, doc.consorcio
+        doc.delete()
+        try:
+            default_storage.delete(ruta)
+        except Exception:
+            pass  # si el archivo ya no estaba, alcanza con borrar el registro
+        _registrar_historial(consorcio, HistorialConsorcio.OTRO, f'Se eliminó el documento "{titulo}".', u)
+        return Response({'ok': True, 'mensaje': 'Documento eliminado.'})
+    if accion == 'visibilidad':
+        doc.visible_propietarios = not doc.visible_propietarios
+        doc.save(update_fields=['visible_propietarios'])
+        texto = 'Ahora lo ven los propietarios.' if doc.visible_propietarios else 'Ahora solo lo ve la administración.'
+        return Response({'ok': True, 'mensaje': texto})
+    return _error('Acción no válida.')
+
+
+# ---------------------------------------------------------------------------
+# Mercado Pago (modo de prueba)
+# ---------------------------------------------------------------------------
+
+@api_view(['POST'])
+def pago_mercadopago(request):
+    """Crea el checkout de Mercado Pago para pagar una expensa desde la app de React.
+    Si Mercado Pago no está configurado responde configurado=False y la pantalla simula el pago."""
+    if not mercadopago.configurado():
+        return Response({'configurado': False})
+    u = request.user
+    datos = request.data
+    try:
+        monto = Decimal(str(datos.get('monto', '')))
+    except (InvalidOperation, ValueError):
+        return _error('El importe no es válido.')
+    if monto <= 0 or monto > Decimal('10000000'):
+        return _error('El importe no es válido.')
+    periodo = str(datos.get('periodo', ''))[:40]
+    # Las expensas todavía son de demostración: el importe llega de la pantalla.
+    # Cuando estén en la base, el importe se tiene que tomar de ahí y no del pedido.
+    url = views._iniciar_pago_mp(request._request, u, f'Expensa {periodo}'.strip(), monto,
+                                 f'expensa-{u.pk}-{periodo.replace(" ", "-").lower()}', '/app/expensas',
+                                 # Desde la app mobile (token) la vuelta del checkout abre la app
+                                 origen='app' if isinstance(request.successful_authenticator, api_auth.TokenConsora) else 'web')
+    if not url:
+        return _error('No se pudo conectar con Mercado Pago. Probá de nuevo en unos minutos.', status=502)
+    return Response({'configurado': True, 'url': url})
+
+
+@api_view(['GET', 'POST'])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def webhook_mercadopago(request):
+    """Aviso de Mercado Pago cuando cambia un pago. Se consulta el pago a la API (no se confía en el aviso)."""
+    tipo = request.query_params.get('type') or request.query_params.get('topic') or request.data.get('type')
+    id_pago = request.query_params.get('data.id') or (request.data.get('data') or {}).get('id')         or request.query_params.get('id')
+    if tipo == 'payment' and id_pago and mercadopago.configurado():
+        try:
+            pago = mercadopago.consultar_pago(id_pago)
+            logger.info('Mercado Pago: pago %s %s (%s)', pago['id'], pago['estado'], pago['referencia'])
+            if pago['estado'] == 'approved':
+                views._pago_mp_aprobado(request._request, pago)
+        except (mercadopago.MercadoPagoError, ValueError):
+            logger.warning('Mercado Pago: no se pudo consultar el pago %s', id_pago)
+    return Response({'ok': True})
+

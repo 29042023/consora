@@ -1,21 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/consora_navy"
-    android:orientation="vertical"
+    android:background="@color/consora_bg"
     tools:context=".ui.CuentaFragment">
 
     <!-- Encabezado con avatar, nombre y rol -->
     <LinearLayout
+        android:id="@+id/cuentaHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:background="@drawable/bg_header"
         android:gravity="center_horizontal"
         android:orientation="vertical"
         android:paddingTop="24dp"
-        android:paddingBottom="28dp">
+        android:paddingBottom="60dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -62,8 +64,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:textColor="@color/white"
-            android:textSize="22sp"
-            android:textStyle="bold"
+            android:fontFamily="sans-serif-black"
+            android:textSize="24sp"
             tools:text="Franco Russo" />
 
         <TextView
@@ -76,12 +78,15 @@
             tools:text="Administrador/a" />
     </LinearLayout>
 
-    <!-- Contenido con fondo blanco y esquinas superiores redondeadas -->
+    <!-- Contenido con fondo gris claro y esquinas superiores redondeadas -->
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="match_parent"
+        android:layout_below="@id/cuentaHeader"
+        android:layout_alignParentBottom="true"
+        android:layout_marginTop="-32dp"
         android:background="@drawable/bg_sheet"
+        android:clipToOutline="true"
         android:fillViewport="true">
 
         <LinearLayout
@@ -91,10 +96,10 @@
             android:padding="20dp">
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Consora.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="20dp"
                 app:strokeColor="@color/consora_divider">
 
                 <LinearLayout
@@ -111,11 +116,11 @@
             </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Consora.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="20dp"
                 app:strokeColor="@color/consora_divider">
 
                 <LinearLayout
@@ -134,12 +139,12 @@
             <!-- Facturación: lo que el usuario le paga a CONSORA (plan + asistentes) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardFacturacionContainer"
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Consora.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:visibility="gone"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="20dp"
                 app:strokeColor="@color/consora_divider"
                 tools:visibility="visible">
 
@@ -256,12 +261,12 @@
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardAdminContainer"
-                style="@style/Widget.Material3.CardView.Outlined"
+                style="@style/Consora.Card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:visibility="gone"
-                app:cardCornerRadius="16dp"
+                app:cardCornerRadius="20dp"
                 app:strokeColor="@color/consora_divider"
                 tools:visibility="visible">
 
@@ -280,7 +285,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnLogout"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Consora.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="24dp"
@@ -291,4 +296,4 @@
                 app:strokeColor="@color/consora_error" />
         </LinearLayout>
     </ScrollView>
-</LinearLayout>
+</RelativeLayout>

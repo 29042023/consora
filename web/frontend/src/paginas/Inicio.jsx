@@ -8,6 +8,8 @@ import { diaLargo, diaMes, fecha, fechaHora, hora, moneda } from '../formatos'
 import { useSesion } from '../sesion'
 import { TarjetaContrato } from './Contratos'
 import { LOGO_MEET } from './Reuniones'
+import { categoriaDe } from './carteleraDatos'
+import { haceCuanto } from './Reclamos'
 
 function Tarjeta({ titulo, a, accion, children }) {
   return (
@@ -172,6 +174,14 @@ function InicioAsistente({ d, recargar }) {
 }
 
 function InicioPropietario({ d }) {
+  // La expensa del mes y los últimos avisos de la cartelera vienen de sus propias secciones
+  const [expensa, setExpensa] = useState(null)
+  const [cartelera, setCartelera] = useState(null)
+  useEffect(() => {
+    api.get('/expensas/').then(r => setExpensa(r.actual)).catch(() => {})
+    api.get('/cartelera/').then(setCartelera).catch(() => {})
+  }, [])
+  const debe = expensa && expensa.estado === 'pendiente' && expensa.a_pagar > 0
   return (
     <div className="row g-4">
       <div className="col-lg-7">
@@ -183,15 +193,41 @@ function InicioPropietario({ d }) {
               <div className="min-w-0">
                 <h5 className="fw-bold mb-0">{u.consorcio.nombre}</h5>
                 <div className="small text-secondary">{u.consorcio.direccion}{u.unidad && ` · Unidad ${u.unidad}`}</div>
-                <div className="small mt-1">Administra <strong>{u.administrador.nombre}</strong></div>
+                <div className="small mt-1">{u.administrador ? <>Administra <strong>{u.administrador.nombre}</strong></> : 'Buscando administración'}</div>
               </div>
             </div>
           </div>
         ))}
+        {expensa && (
+          <Link to="/expensas" className="expensa-aviso mb-4">
+            <div className="expensa-aviso-icono"><i className={'bi ' + (debe ? 'bi-cash-coin' : 'bi-check-circle')} /></div>
+            <div className="flex-grow-1 min-w-0">
+              <div className="small opacity-75">Expensa de {expensa.periodo_texto.toLowerCase()} · {debe ? `vence el ${diaMes(expensa.vencimiento)}`
+                : expensa.estado === 'informada' ? 'pago en revisión' : 'pagada'}</div>
+              <div className="fs-4 fw-bold">{moneda(debe ? expensa.a_pagar : expensa.total)}</div>
+            </div>
+            <span className="btn btn-light btn-sm fw-semibold text-nowrap">{debe ? 'Pagar' : 'Ver'} <i className="bi bi-arrow-right" /></span>
+          </Link>
+        )}
         <Tarjeta titulo="Votaciones abiertas" a="/votaciones"><ListaVotaciones votaciones={d.votaciones} /></Tarjeta>
         <Tarjeta titulo="Gastos pendientes del edificio" a="/consorcios"><ListaDeudas deudas={d.deudas} hoy={d.hoy} /></Tarjeta>
       </div>
       <div className="col-lg-5">
+        <Tarjeta titulo="Cartelera del edificio" a="/cartelera" accion="Ver cartelera">
+          {cartelera && !cartelera.notas.length && <Vacio chico icono="bi-pin-angle" texto={cartelera.config?.habilitada === false ? 'La cartelera está deshabilitada.' : 'Todavía no hay avisos.'} />}
+          {(cartelera?.notas || []).filter(n => !n.pendiente).slice(0, 3).map(n => {
+            const c = categoriaDe(cartelera.categorias, n.categoria)
+            return (
+              <Link to="/cartelera" className="cartelera-mini" key={n.id}>
+                <i className={'bi ' + (n.fijada ? 'bi-pin-angle-fill' : c.icono)} style={{ background: c.fondo, color: c.color }} />
+                <div className="min-w-0">
+                  <div className="fw-semibold small text-truncate">{n.titulo}</div>
+                  <div className="small text-secondary">{n.admin ? 'Administración' : `${n.autor} · ${n.unidad}`} · {haceCuanto(n.fecha)}</div>
+                </div>
+              </Link>
+            )
+          })}
+        </Tarjeta>
         <Tarjeta titulo="Próximas reuniones" a="/reuniones"><ListaReuniones reuniones={d.reuniones} /></Tarjeta>
         <Tarjeta titulo="Agenda del edificio" a="/agenda"><ListaEventos eventos={d.eventos} /></Tarjeta>
         <Tarjeta titulo="Últimas facturas">

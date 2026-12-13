@@ -26,6 +26,7 @@ class FacturasFragment : Fragment() {
         )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        bloquearCapturas()
         if ((requireActivity() as com.example.consora_mobile.MainActivity).usuario?.esPropietario != true) view.showFab(R.string.factura_titulo) {
             startActivity(
                 Intent(requireContext(), FacturaFormActivity::class.java)
@@ -60,7 +61,7 @@ class FacturasFragment : Fragment() {
                 val item = layoutInflater.inflate(R.layout.item_factura, content, false)
                 item.findViewById<TextView>(R.id.tvProveedor).text = f.proveedor
                 item.findViewById<TextView>(R.id.tvTipo).text = "${f.tipoDeuda} · ${f.deuda}"
-                item.findViewById<TextView>(R.id.tvDetalle).text = "Nº ${f.nroComprobante} · ${Formatos.fecha(f.fecha)}"
+                item.findViewById<TextView>(R.id.tvDetalle).text = listOfNotNull("Nº ${f.nroComprobante}", Formatos.fecha(f.fecha), com.example.consora_mobile.data.MediosPago.texto(f.medioPago)).joinToString(" · ")
                 item.findViewById<TextView>(R.id.tvImporte).text = Formatos.moneda(f.importe)
                 item.findViewById<View>(R.id.tvAdjunto).visibility = if (f.archivo != null) View.VISIBLE else View.GONE
                 content.addView(item)

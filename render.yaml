@@ -1,0 +1,67 @@
+# Publicación del backend de CONSORA en Render (Blueprint).
+# Render crea el servicio web (Django + API) y la base PostgreSQL a partir de este archivo.
+# La interfaz en React se publica aparte en Vercel (ver web/frontend/vercel.json).
+#
+# Para la demostración de la tesis se pueden usar los planes gratuitos: cambiar
+# "plan: starter" por "plan: free" en el servicio y "plan: basic-256mb" por "plan: free" en la base.
+
+services:
+  - type: web
+    name: consora-web
+    runtime: python
+    rootDir: web
+    plan: starter
+    buildCommand: >-
+      pip install -r requirements-render.txt &&
+      pip uninstall -y opencv-python opencv-python-headless &&
+      pip install opencv-python-headless &&
+      cd consora && python manage.py collectstatic --noinput
+    # Aplica las migraciones, carga los datos de ejemplo si la base está vacía y arranca Gunicorn
+    startCommand: >-
+      cd consora &&
+      python manage.py migrate --noinput &&
+      python manage.py preparar_produccion &&
+      gunicorn consora.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /login/
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: consora-db
+          property: connectionString
+      # Datos de ejemplo (usuarios con contraseña consora123) en la primera publicación
+      - key: SEED_DEMO
+        value: "true"
+      # Dominio de Vercel, ej.: consora.vercel.app (el de Render se agrega solo)
+      - key: ALLOWED_HOSTS
+        sync: false
+      # Ej.: https://consora.vercel.app
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      # Cloudflare R2 (archivos subidos por los usuarios)
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      # Google Calendar / Meet (opcional)
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+
+databases:
+  - name: consora-db
+    plan: basic-256mb
+    databaseName: consora
+    user: consora

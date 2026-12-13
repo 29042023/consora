@@ -21,7 +21,7 @@
                 Dashboard
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="/app/resumen" class="sidebar-link">
                 <i class="bi bi-file-earmark-bar-graph"></i>
                 Resumen
             </a>
@@ -83,7 +83,7 @@
                 Propietarios y residentes
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="/app/documentacion" class="sidebar-link">
                 <i class="bi bi-folder2-open"></i>
                 Documentación
             </a>
@@ -91,6 +91,11 @@
             <a href="{% url 'agenda' %}" class="sidebar-link{% if request.resolver_match.url_name == 'agenda' %} active{% endif %}">
                 <i class="bi bi-calendar-event"></i>
                 Actividades
+            </a>
+
+            <a href="/app/reservas" class="sidebar-link">
+                <i class="bi bi-calendar2-check"></i>
+                Reservas
             </a>
 
             <a href="{% url 'votaciones' %}" class="sidebar-link{% if request.resolver_match.url_name == 'votaciones' or request.resolver_match.url_name == 'votacion_detalle' %} active{% endif %}">
@@ -103,7 +108,7 @@
                 Reuniones
             </a>
 
-            <a href="{% url 'marketplace_consorcios' %}" class="sidebar-link{% if request.resolver_match.url_name == 'marketplace_consorcios' %} active{% endif %}">
+            <a href="{% url 'marketplace_consorcios' %}" class="sidebar-link{% if request.resolver_match.url_name == 'marketplace_consorcios' or request.resolver_match.url_name == 'marketplace_consorcio_detalle' %} active{% endif %}">
                 <i class="bi bi-shop"></i>
                 Marketplace
             </a>
@@ -126,9 +131,14 @@
                 Chat
             </a>
 
-            <a href="#" class="sidebar-link">
+            <a href="/app/notificaciones" class="sidebar-link">
                 <i class="bi bi-bell"></i>
                 Notificaciones
+            </a>
+
+            <a href="{% url 'cartelera' %}" class="sidebar-link{% if request.resolver_match.url_name == 'cartelera' %} active{% endif %}">
+                <i class="bi bi-pin-angle"></i>
+                Cartelera
             </a>
         </div>
 

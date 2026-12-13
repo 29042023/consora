@@ -14,7 +14,7 @@
         android:paddingEnd="24dp">
 
         <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+            style="@style/Consora.Input.Dropdown"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/votacion_consorcio">
@@ -37,7 +37,7 @@
 
             <Button
                 android:id="@+id/btnVirtual"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Consora.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -45,7 +45,7 @@
 
             <Button
                 android:id="@+id/btnPresencial"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Consora.Button.Outlined"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -54,7 +54,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilTitulo"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/Consora.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -69,7 +69,7 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilDescripcion"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/Consora.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -89,7 +89,7 @@
             android:orientation="horizontal">
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Consora.Input"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1.2"
@@ -104,7 +104,7 @@
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                style="@style/Consora.Input.Dropdown"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
@@ -122,7 +122,7 @@
         <!-- Virtual: link de Meet (opcional; en la web se puede generar con Google Calendar) -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilLink"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/Consora.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -138,7 +138,7 @@
         <!-- Presencial: lugar -->
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/tilLugar"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            style="@style/Consora.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"

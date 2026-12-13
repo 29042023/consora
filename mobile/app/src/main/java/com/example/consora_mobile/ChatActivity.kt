@@ -63,7 +63,7 @@ class ChatActivity : AppCompatActivity() {
         lifecycleScope.launch {
             // Cada conversación tiene su carpeta: docs/chats/chat_<id>/
             val archivo = Archivos.guardar(this@ChatActivity, uri, Carpeta.DOCS_CHATS, "chat_$chatId")
-            agregar(repo.enviar(chatId, usuarioId, texto, archivo))
+            repo.enviar(chatId, usuarioId, texto, archivo)?.let(::agregar)
             scrollAlFinal()
         }
     }
@@ -142,6 +142,10 @@ class ChatActivity : AppCompatActivity() {
     }
 
     private suspend fun cargarMensajes() {
+        if (!repo.esMiembro(chatId, usuarioId)) {
+            finish()
+            return
+        }
         lista.removeAllViews()
         ultimoDia = null
         repo.mensajes(chatId).forEach(::agregar)
@@ -150,7 +154,10 @@ class ChatActivity : AppCompatActivity() {
 
     /** El proveedor acepta (con o sin PDF) o rechaza la invitación; su respuesta queda en el chat. */
     private suspend fun responder(invitacion: InvitacionChat, acepta: Boolean, pdf: com.example.consora_mobile.data.ArchivoGuardado?) {
-        VotacionRepository(this).responder(invitacion.id, chatId, usuarioId, acepta, pdf)
+        if (chatId < 0) {
+            // Chat del servidor: la respuesta va a la API (la propuesta en PDF, por ahora, desde la web)
+            if (!repo.responderInvitacion(invitacion.id, acepta)) return
+        } else VotacionRepository(this).responder(invitacion.id, chatId, usuarioId, acepta, pdf)
         Toast.makeText(this, if (acepta) R.string.invitacion_aceptada else R.string.invitacion_rechazada, Toast.LENGTH_SHORT).show()
         cargarMensajes()
     }
@@ -159,9 +166,11 @@ class ChatActivity : AppCompatActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.invitacion_aceptar_titulo)
             .setMessage(R.string.invitacion_aceptar_mensaje)
-            .setPositiveButton(R.string.invitacion_adjuntar_pdf) { _, _ ->
-                invitacionAceptando = invitacion
-                elegirPropuesta.launch(arrayOf("application/pdf"))
+            .apply {
+                if (chatId > 0) setPositiveButton(R.string.invitacion_adjuntar_pdf) { _, _ ->
+                    invitacionAceptando = invitacion
+                    elegirPropuesta.launch(arrayOf("application/pdf"))
+                }
             }
             .setNeutralButton(R.string.invitacion_sin_pdf) { _, _ -> lifecycleScope.launch { responder(invitacion, true, null) } }
             .setNegativeButton(R.string.cancel, null)
@@ -182,7 +191,8 @@ class ChatActivity : AppCompatActivity() {
         val nombre = m.nombreArchivo ?: Archivos.nombreVisible(ruta)
         val dp = resources.displayMetrics.density
         val abrir = View.OnClickListener { lifecycleScope.launch { Archivos.abrir(this@ChatActivity, ruta, nombre) } }
-        if (Archivos.esImagen(nombre)) {
+        // Las fotos de los chats del servidor se abren en el navegador, como los demás archivos
+        if (Archivos.esImagen(nombre) && !ruta.startsWith("http") && !ruta.startsWith("/media")) {
             return ImageView(this).apply {
                 layoutParams = LinearLayout.LayoutParams((220 * dp).toInt(), (220 * dp).toInt()).apply { bottomMargin = (4 * dp).toInt() }
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -315,7 +325,9 @@ class ChatActivity : AppCompatActivity() {
     private fun responderReunion(inv: InvitacionReunionChat, acepta: Boolean) {
         val hacer = {
             lifecycleScope.launch {
-                ReunionRepository(this@ChatActivity).responder(inv.id, usuarioId, acepta)
+                if (chatId < 0) {
+                    if (!repo.responderReunion(inv.id, acepta)) return@launch
+                } else ReunionRepository(this@ChatActivity).responder(inv.id, usuarioId, acepta)
                 Toast.makeText(
                     this@ChatActivity,
                     if (acepta) R.string.reunion_aceptaste else R.string.reunion_rechazaste, Toast.LENGTH_SHORT,
@@ -335,7 +347,7 @@ class ChatActivity : AppCompatActivity() {
         if (texto.isEmpty()) return
         etMensaje.text.clear()
         lifecycleScope.launch {
-            agregar(repo.enviar(chatId, usuarioId, texto))
+            repo.enviar(chatId, usuarioId, texto)?.let(::agregar)
             scrollAlFinal()
         }
     }

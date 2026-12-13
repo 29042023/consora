@@ -78,7 +78,39 @@ class InicioRepository(private val context: Context) {
         }
     }
 
-    suspend fun unidades(propietarioId: Long): List<Unidad> = withContext(Dispatchers.IO) {
+    /**
+     * Unidades del propietario. Con sesión en el servidor salen de la API (/api/inicio/); el consorcio y el
+     * administrador se vinculan por nombre con la base local (si no están acá, el consorcio lleva id negativo
+     * y el administrador queda sin id, así que no se ofrece el chat).
+     */
+    suspend fun unidades(propietarioId: Long): List<Unidad> {
+        if (ApiConsora.conSesion(context)) try {
+            val lista = ApiConsora.get(context, "/api/inicio/").optJSONArray("unidades") ?: return unidadesLocal(propietarioId)
+            return VotacionRemota.objetos(lista).map { x ->
+                val c = x.getJSONObject("consorcio")
+                val a = x.getJSONObject("administrador")
+                Unidad(
+                    consorcioId = idLocal("SELECT id_consorcio FROM consorcio WHERE name_consorcio = ? COLLATE NOCASE", c.getString("nombre"))
+                        ?: -c.getLong("id"),
+                    consorcio = c.getString("nombre"),
+                    direccion = c.optString("direccion"),
+                    unidad = VotacionRemota.texto(x, "unidad"),
+                    adminId = idLocal("SELECT id_user FROM user WHERE name_surname = ? COLLATE NOCASE", a.getString("nombre")) ?: 0L,
+                    admin = a.getString("nombre"),
+                    adminImg = null,
+                )
+            }
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return unidadesLocal(propietarioId)
+    }
+
+    private suspend fun idLocal(sql: String, valor: String): Long? = withContext(Dispatchers.IO) {
+        db.rawQuery(sql, arrayOf(valor)).use { if (it.moveToFirst()) it.getLong(0) else null }
+    }
+
+    private suspend fun unidadesLocal(propietarioId: Long): List<Unidad> = withContext(Dispatchers.IO) {
         db.rawQuery(
             """SELECT c.id_consorcio, c.name_consorcio, c.direccion, pc.unidad, a.id_user, a.name_surname, a.img
                FROM propietario_consorcio pc

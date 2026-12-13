@@ -1,0 +1,273 @@
+{% extends 'layouts/users/admin/base.html' %}
+{% load static %}
+
+{% block css %}
+<link rel="stylesheet" href="{% static 'css/cartelera.css' %}?v=1">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header-row d-flex flex-wrap align-items-end justify-content-between gap-3">
+    <div>
+        <h2>Cartelera del edificio</h2>
+        <p>{{ elegido.name_consorcio|default:'Sin edificios' }} · podés fijar, ocultar o eliminar cualquier aviso.</p>
+    </div>
+    {% if consorcios|length > 1 %}
+    <form method="get">
+        <select name="consorcio" class="form-select w-auto" onchange="this.form.submit()">
+            {% for c in consorcios %}
+            <option value="{{ c.pk }}"{% if c.pk == elegido.pk %} selected{% endif %}>{{ c.name_consorcio }}</option>
+            {% endfor %}
+        </select>
+    </form>
+    {% endif %}
+</div>
+
+<!-- HABILITAR / DESHABILITAR LA CARTELERA DEL EDIFICIO -->
+{% if elegido %}
+<div class="cartelera-control{% if not config.habilitada %} apagada{% endif %}" id="control">
+    <i class="bi {% if config.habilitada %}bi-megaphone{% else %}bi-slash-circle{% endif %}" id="control-icono"></i>
+    <div class="flex-grow-1">
+        <strong id="control-titulo">Cartelera {% if config.habilitada %}habilitada{% else %}deshabilitada{% endif %}</strong>
+        <span id="control-texto">{% if config.habilitada %}Los vecinos de {{ elegido.name_consorcio }} pueden ver y publicar avisos.{% else %}Los vecinos de {{ elegido.name_consorcio }} no ven la cartelera ni pueden publicar. Vos seguís viendo todo.{% endif %}</span>
+        <div class="d-flex flex-wrap gap-3 mt-1">
+            <div class="form-check m-0">
+                <input class="form-check-input config-opcion" type="checkbox" id="requiere_aprobacion" data-campo="requiere_aprobacion"{% if config.requiere_aprobacion %} checked{% endif %}>
+                <label class="form-check-label small" for="requiere_aprobacion">Aprobar los avisos antes de publicarlos</label>
+            </div>
+            <div class="form-check m-0">
+                <input class="form-check-input config-opcion" type="checkbox" id="permite_ventas" data-campo="permite_ventas"{% if config.permite_ventas %} checked{% endif %}>
+                <label class="form-check-label small" for="permite_ventas">Permitir compra y venta</label>
+            </div>
+        </div>
+    </div>
+    <div class="form-check form-switch m-0">
+        <input class="form-check-input" type="checkbox" role="switch" id="habilitada"{% if config.habilitada %} checked{% endif %}>
+        <label class="form-check-label small" for="habilitada" id="habilitada-texto">{% if config.habilitada %}Habilitada{% else %}Deshabilitada{% endif %}</label>
+    </div>
+</div>
+{% endif %}
+
+<!-- FILTROS -->
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <button type="button" class="cartelera-filtro activo" data-filtro="todas"><i class="bi bi-grid"></i> Todos <span></span></button>
+    {% for clave, nombre, icono in categorias %}
+    <button type="button" class="cartelera-filtro" data-filtro="{{ clave }}"><i class="bi {{ icono }}"></i> {{ nombre }} <span></span></button>
+    {% endfor %}
+    <button type="button" class="cartelera-filtro" data-filtro="ocultas"><i class="bi bi-eye-slash"></i> Ocultas <span></span></button>
+</div>
+
+<!-- NOTAS -->
+<div class="cartelera-grilla" id="grilla">
+    {% for n in notas %}
+    <article class="cartelera-nota{% if n.fijada %} fijada{% endif %}{% if n.oculta or n.pendiente %} oculta{% endif %}{% if n.pendiente %} pendiente{% endif %}" data-id="{{ n.id }}" data-categoria="{{ n.categoria }}"
+             data-titulo="{{ n.titulo }}" data-autor="{{ n.autor }}" style="--nota-color: {{ n.color }}; --nota-fondo: {{ n.fondo }};">
+        <div class="cartelera-oculta"{% if not n.oculta %} hidden{% endif %}><i class="bi bi-eye-slash"></i> Oculta para los vecinos</div>
+        {% if n.pendiente %}<div class="cartelera-oculta cartelera-pendiente"><i class="bi bi-hourglass-split"></i> Espera tu aprobación</div>{% endif %}
+        <div class="cartelera-fijada"{% if not n.fijada %} hidden{% endif %}><i class="bi bi-pin-angle-fill"></i> Fijado por la administración</div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <div class="cartelera-avatar{% if n.admin %} admin{% endif %}">{% if n.admin %}<i class="bi bi-building"></i>{% else %}{{ n.iniciales }}{% endif %}</div>
+            <div class="flex-grow-1" style="min-width: 0">
+                <div class="fw-semibold text-truncate">{% if n.admin %}Administración{% else %}{{ n.autor }}{% endif %}</div>
+                <small class="text-secondary">{% if n.admin %}{{ n.autor }}{% else %}Unidad {{ n.unidad }}{% endif %} · {{ n.cuando }}</small>
+            </div>
+            <span class="cartelera-categoria"><i class="bi {{ n.icono }}"></i> {{ n.categoria_nombre }}</span>
+        </div>
+        <h6 class="fw-bold mb-1">{{ n.titulo }}</h6>
+        <p class="cartelera-texto">{{ n.texto }}</p>
+        {% if n.img %}<img src="{{ n.img }}" alt="" class="cartelera-img">{% endif %}
+        {% if n.precio %}<div class="cartelera-precio"><i class="bi bi-tag"></i> {{ n.precio }}</div>{% endif %}
+        <div class="cartelera-pie">
+            <span class="cartelera-accion"><i class="bi bi-hand-thumbs-up"></i> {{ n.megusta }} Me sirve</span>
+            <div class="ms-auto d-flex gap-1">
+                {% if n.pendiente %}<button type="button" class="btn-icon-soft accion-aprobar" title="Aprobar y publicar"><i class="bi bi-check2-circle text-success"></i></button>{% endif %}
+                <button type="button" class="btn-icon-soft accion-fijar" title="{% if n.fijada %}Desfijar{% else %}Fijar arriba{% endif %}"{% if n.oculta or n.pendiente %} hidden{% endif %}>
+                    <i class="bi {% if n.fijada %}bi-pin-angle-fill text-primary{% else %}bi-pin-angle{% endif %}"></i>
+                </button>
+                <button type="button" class="btn-icon-soft accion-ocultar" title="{% if n.oculta %}Volver a mostrar{% else %}Ocultar a los vecinos{% endif %}"{% if n.pendiente %} hidden{% endif %}><i class="bi {% if n.oculta %}bi-eye{% else %}bi-eye-slash{% endif %}"></i></button>
+                <button type="button" class="btn-icon-soft cartelera-borrar accion-borrar" title="Eliminar"><i class="bi bi-trash"></i></button>
+            </div>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+
+<div class="text-center text-secondary py-5" id="vacio" hidden>
+    <i class="bi bi-pin-angle fs-2 d-block mb-2"></i>
+    <span id="vacio-texto">No hay avisos.</span>
+</div>
+
+<p class="small text-secondary text-center mt-4 mb-0"><i class="bi bi-info-circle"></i> Para publicar un comunicado, usá la cartelera de la <a href="/app/cartelera">nueva versión</a>.</p>
+
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="modal-borrar" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Eliminar aviso</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-3">¿Eliminar <strong id="borrar-titulo"></strong> de <span id="borrar-autor"></span>? Deja de verse en la cartelera.</p>
+                <label class="form-label small fw-semibold">Motivo (se le avisa al vecino)</label>
+                <select class="form-select" id="borrar-motivo">
+                    {% for m in motivos %}<option>{{ m }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger btn-sm px-3" id="borrar-confirmar">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div class="toast align-items-center text-bg-dark border-0" id="aviso" role="status">
+        <div class="d-flex">
+            <div class="toast-body" id="aviso-texto"></div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block js %}
+<script>
+(function () {
+    const grilla = document.getElementById('grilla');
+    if (!grilla || !document.getElementById('control')) return;
+    const edificio = "{{ elegido.name_consorcio|escapejs }}";
+    const consorcio = {{ elegido.pk|default:0 }};
+    const csrf = "{{ csrf_token }}";
+    const notas = () => [...grilla.querySelectorAll('.cartelera-nota')];
+    let filtro = 'todas';
+
+    const aviso = texto => {
+        document.getElementById('aviso-texto').textContent = texto;
+        bootstrap.Toast.getOrCreateInstance(document.getElementById('aviso')).show();
+    };
+
+    // Las acciones se guardan con la API (misma sesión de la web)
+    const pedir = async (url, datos) => {
+        const r = await fetch('/api' + url, {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf, Accept: 'application/json' },
+            body: JSON.stringify(datos),
+        });
+        const json = await r.json().catch(() => ({}));
+        if (!r.ok) { aviso((json.errores || ['No se pudo guardar el cambio.'])[0]); return null; }
+        return json;
+    };
+
+    const ordenar = () => notas()
+        .sort((a, b) => b.classList.contains('fijada') - a.classList.contains('fijada'))
+        .forEach(n => grilla.appendChild(n));
+
+    const coincide = (n, f) => f === 'todas' || (f === 'ocultas' ? n.classList.contains('oculta') && !n.classList.contains('pendiente') : n.dataset.categoria === f);
+    const actualizar = () => {
+        const todas = notas();
+        let visibles = 0;
+        todas.forEach(n => { const ver = coincide(n, filtro); n.hidden = !ver; if (ver) visibles++; });
+        document.querySelectorAll('.cartelera-filtro').forEach(b => {
+            b.querySelector('span').textContent = todas.filter(n => coincide(n, b.dataset.filtro)).length;
+            b.classList.toggle('activo', b.dataset.filtro === filtro);
+        });
+        document.getElementById('vacio').hidden = visibles > 0;
+        document.getElementById('vacio-texto').textContent = filtro === 'ocultas'
+            ? 'No hay notas ocultas. Las que ocultes se ven acá y podés volver a mostrarlas.'
+            : 'No hay avisos en esta categoría.';
+    };
+
+    document.querySelectorAll('.cartelera-filtro').forEach(b => b.addEventListener('click', () => { filtro = b.dataset.filtro; actualizar(); }));
+
+    // Habilitar o deshabilitar la cartelera del edificio
+    const pintarControl = on => {
+        document.getElementById('control').classList.toggle('apagada', !on);
+        document.getElementById('control-icono').className = 'bi ' + (on ? 'bi-megaphone' : 'bi-slash-circle');
+        document.getElementById('control-titulo').textContent = on ? 'Cartelera habilitada' : 'Cartelera deshabilitada';
+        document.getElementById('control-texto').textContent = on
+            ? `Los vecinos de ${edificio} pueden ver y publicar avisos.`
+            : `Los vecinos de ${edificio} no ven la cartelera ni pueden publicar. Vos seguís viendo todo.`;
+        document.getElementById('habilitada-texto').textContent = on ? 'Habilitada' : 'Deshabilitada';
+    };
+    document.getElementById('habilitada').addEventListener('change', async e => {
+        const on = e.target.checked;
+        const r = await pedir('/cartelera/config/', { consorcio, habilitada: on });
+        if (!r) { e.target.checked = !on; return; }
+        pintarControl(on);
+        aviso(r.mensaje);
+    });
+    document.querySelectorAll('.config-opcion').forEach(c => c.addEventListener('change', async e => {
+        const r = await pedir('/cartelera/config/', { consorcio, [c.dataset.campo]: c.checked });
+        if (!r) { c.checked = !c.checked; return; }
+        aviso('Guardamos la configuración de la cartelera.');
+    }));
+
+    let borrando = null;
+    const modal = new bootstrap.Modal(document.getElementById('modal-borrar'));
+
+    grilla.addEventListener('click', async e => {
+        const nota = e.target.closest('.cartelera-nota');
+        if (!nota) return;
+        const id = nota.dataset.id;
+        const fijar = nota.querySelector('.accion-fijar');
+        const ocultarBtn = nota.querySelector('.accion-ocultar');
+
+        if (e.target.closest('.accion-aprobar')) {
+            const r = await pedir(`/cartelera/${id}/`, { accion: 'aprobar' });
+            if (!r) return;
+            nota.classList.remove('oculta', 'pendiente');
+            nota.querySelector('.cartelera-pendiente')?.remove();
+            nota.querySelector('.accion-aprobar').remove();
+            fijar.hidden = false; ocultarBtn.hidden = false;
+            actualizar(); aviso(r.mensaje);
+        } else if (e.target.closest('.accion-ocultar')) {
+            const ocultar = !nota.classList.contains('oculta');
+            const r = await pedir(`/cartelera/${id}/`, { accion: ocultar ? 'ocultar' : 'mostrar' });
+            if (!r) return;
+            nota.classList.toggle('oculta', ocultar);
+            ocultarBtn.title = ocultar ? 'Volver a mostrar' : 'Ocultar a los vecinos';
+            ocultarBtn.querySelector('i').className = 'bi ' + (ocultar ? 'bi-eye' : 'bi-eye-slash');
+            nota.querySelector('.cartelera-oculta').hidden = !ocultar;
+            fijar.hidden = ocultar;
+            if (ocultar && nota.classList.contains('fijada')) {
+                nota.classList.remove('fijada');
+                nota.querySelector('.cartelera-fijada').hidden = true;
+                fijar.title = 'Fijar arriba';
+                fijar.querySelector('i').className = 'bi bi-pin-angle';
+            }
+            ordenar(); actualizar(); aviso(r.mensaje);
+        } else if (e.target.closest('.accion-fijar')) {
+            const r = await pedir(`/cartelera/${id}/`, { accion: 'fijar' });
+            if (!r) return;
+            nota.classList.toggle('fijada', r.fijada);
+            nota.querySelector('.cartelera-fijada').hidden = !r.fijada;
+            fijar.title = r.fijada ? 'Desfijar' : 'Fijar arriba';
+            fijar.querySelector('i').className = 'bi ' + (r.fijada ? 'bi-pin-angle-fill text-primary' : 'bi-pin-angle');
+            ordenar(); actualizar(); aviso(r.mensaje);
+        } else if (e.target.closest('.accion-borrar')) {
+            borrando = nota;
+            document.getElementById('borrar-titulo').textContent = `"${nota.dataset.titulo}"`;
+            document.getElementById('borrar-autor').textContent = nota.dataset.autor;
+            modal.show();
+        }
+    });
+
+    document.getElementById('borrar-confirmar').addEventListener('click', async () => {
+        if (!borrando) return;
+        const r = await pedir(`/cartelera/${borrando.dataset.id}/`, { accion: 'eliminar', motivo: document.getElementById('borrar-motivo').value });
+        if (!r) return;
+        aviso(r.mensaje);
+        borrando.remove();
+        borrando = null;
+        modal.hide();
+        actualizar();
+    });
+
+    actualizar();
+})();
+</script>
+{% endblock %}

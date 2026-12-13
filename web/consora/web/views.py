@@ -9,20 +9,21 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator, validate_email
 from django.core.files.storage import default_storage
 from django.db.models import Avg, Count, Max, Q, Sum
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import get_valid_filename
 
+from .comprobantes import MEDIOS_PAGO, datos_pago
 from .models import (
-    Usuario, EstadoCuenta, Administrador, Asistente, AsistenteConsorcio, Consorcio, TipoChat, Chat, MiembroChat, MensajeChat,
+    BusquedaAdministracion, PropietarioConsorcio, Usuario, EstadoCuenta, Administrador, Asistente, AsistenteConsorcio, Consorcio, TipoChat, Chat, MiembroChat, MensajeChat,
     CuentaMarketplace, ImgCuentaMarketplace, Resena, Deuda, Factura, AgendaEvento, TareaAsistente,
     TituloAdministrador, Votacion, VotacionUser, VotacionContrato, DocVotacion,
     GoogleCuenta, Reunion, ReunionParticipante, DocReunion,
     TipoDeuda, FormaPagoContrato, ContratoProveedor, HistorialConsorcio,
 )
-from . import google_meet
+from . import estado, google_meet, mercadopago, seguridad
 from .templatetags.consora_tags import moneda as _moneda
 
 logger = logging.getLogger(__name__)
@@ -32,8 +33,37 @@ def index(request):
     return render(request, 'index.html')
 
 
+def terminos(request):
+    return render(request, 'legal/terminos.html')
+
+
+def privacidad(request):
+    return render(request, 'legal/privacidad.html')
+
+
+# Mensajes de error del inicio de sesión con Google (llegan como ?error=codigo)
+ERRORES_LOGIN = {
+    'google_no_configurado': 'El inicio de sesión con Google todavía no está habilitado en el servidor.',
+    'google_cancelado': 'Cancelaste el inicio de sesión con Google.',
+    'google_fallo': 'No se pudo iniciar sesión con Google. Probá de nuevo.',
+    'google_caido': 'Google no está respondiendo en este momento. Ingresá con tu email y contraseña.',
+    'google_sin_cuenta': 'No hay una cuenta de Consora con ese mail de Google. Ingresá con tu email y contraseña.',
+    'cuenta_inactiva': 'Tu cuenta no está activa. Contactá al soporte.',
+}
+
+# "Recordarme": la sesión dura 30 días; si no, se cierra al cerrar el navegador
+DURACION_RECORDARME = 60 * 60 * 24 * 30
+
+
+def iniciar_sesion(request, usuario, recordar):
+    # Sesión nueva al entrar, para que no se pueda reutilizar una cookie de sesión anterior
+    request.session.cycle_key()
+    request.session['usuario_id'] = usuario.pk
+    request.session.set_expiry(DURACION_RECORDARME if recordar else 0)
+
+
 def login_view(request):
-    error = None
+    error = ERRORES_LOGIN.get(request.GET.get('error'))
 
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
@@ -41,12 +71,16 @@ def login_view(request):
 
         usuario = Usuario.objects.filter(mail__iexact=email).first()
 
-        if usuario is None or not usuario.check_password(password):
+        if seguridad.login_bloqueado(request, email):
+            error = seguridad.MENSAJE_BLOQUEO
+        elif usuario is None or not usuario.check_password(password):
+            seguridad.registrar_fallo(request, email)
             error = 'Email o contraseña incorrectos.'
         elif usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
             error = 'Tu cuenta no está activa. Contactá al soporte.'
         else:
-            request.session['usuario_id'] = usuario.pk
+            seguridad.limpiar_intentos(request, email)
+            iniciar_sesion(request, usuario, request.POST.get('remember') == 'on')
             # Cada rol entra a su propio inicio
             return redirect('dashboard')
 
@@ -60,6 +94,11 @@ def logout_view(request):
 
 def _get_logged_usuario(request):
     """Devuelve el Usuario logueado (con rol/estado_cuenta) o None si no hay sesión válida."""
+    # Pedidos de la app mobile: la API ya validó el token y deja el usuario acá
+    usuario_api = getattr(request, 'usuario_api', None)
+    if usuario_api is not None:
+        return usuario_api
+
     usuario_id = request.session.get('usuario_id')
 
     if not usuario_id:
@@ -67,7 +106,8 @@ def _get_logged_usuario(request):
 
     usuario = Usuario.objects.select_related('rol', 'estado_cuenta').filter(pk=usuario_id).first()
 
-    if usuario is None:
+    # Si se borró la cuenta o la suspendieron, se cierra la sesión
+    if usuario is None or (usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa'):
         request.session.flush()
         return None
 
@@ -534,36 +574,6 @@ def _formato_estrellas(promedio):
     return f"{promedio:.1f}".replace('.', ',')
 
 
-# Edificios de ejemplo que buscan administrador (solo visual). Cuando esté la tabla de búsquedas
-# de consorcios, se reemplaza por la consulta. stats: unidades y cantidad de postulaciones recibidas.
-EDIFICIOS_BUSCAN_ADMINISTRADOR = [
-    ('Edificio Mirador', 'Palermo, CABA', 'bi-building', 'blue', 'album',
-     'Buscamos administración con experiencia en edificios con amenities', 64, 12),
-    ('Torre Alvear', 'Recoleta, CABA', 'bi-buildings', 'indigo', 'foto',
-     'Cambio de administración: priorizamos rendiciones claras y online', 120, 23),
-    ('Complejo Los Álamos', 'Nordelta, Tigre', 'bi-houses', 'green', 'video',
-     'Barrio cerrado de 3 torres busca administrador matriculado', 210, 31),
-    ('Edificio Rivadavia 7800', 'Flores, CABA', 'bi-building', 'slate', 'foto',
-     'Edificio antiguo, necesitamos ordenar deudas y mantenimiento', 28, 7),
-    ('Residencias del Parque', 'Caballito, CABA', 'bi-tree', 'teal', 'album',
-     'Consorcio nuevo, primera administración del edificio', 48, 15),
-    ('Torres del Río', 'Rosario, Santa Fe', 'bi-water', 'sky', 'video',
-     'Dos torres frente al río, buscamos atención presencial semanal', 156, 19),
-    ('Edificio Cabildo', 'Belgrano, CABA', 'bi-building', 'amber', 'foto',
-     'Buscamos administrador con buena gestión de proveedores', 72, 10),
-    ('Altos de Nueva Córdoba', 'Córdoba Capital', 'bi-buildings', 'orange', 'album',
-     'Edificio de estudiantes, alta rotación de inquilinos', 96, 14),
-    ('Edificio Sarmiento', 'Centro, Mendoza', 'bi-building', 'rose', 'foto',
-     'Asamblea aprobó buscar nueva administración este mes', 36, 5),
-    ('Condominio La Plata', 'La Plata, Bs. As.', 'bi-houses', 'lime', 'video',
-     'Condominio de casas con espacios comunes y pileta', 40, 9),
-    ('Torre Libertador', 'Núñez, CABA', 'bi-buildings', 'cyan', 'album',
-     'Torre con seguridad 24 h y cocheras, buscamos administración integral', 180, 27),
-    ('Edificio San Telmo', 'San Telmo, CABA', 'bi-building', 'red', 'foto',
-     'Edificio histórico, buscamos experiencia en obras de fachada', 22, 4),
-]
-
-
 def marketplace_consorcios(request):
     usuario = _get_logged_usuario(request)
 
@@ -573,15 +583,18 @@ def marketplace_consorcios(request):
     if not _es_admin(usuario):
         return redirect('dashboard')
 
-    # Edificios de ejemplo que buscan administrador (solo visual). Cuando
-    # esté la tabla de búsquedas de consorcios, se reemplaza por la consulta.
-    # stats: unidades del edificio y cantidad de postulaciones recibidas
-    edificios = EDIFICIOS_BUSCAN_ADMINISTRADOR
+    # Edificios que buscan administración (tabla busqueda_administracion)
+    busqueda = request.GET.get('q', '').strip()
+    edificios = BusquedaAdministracion.objects.filter(activa=True)
+    if busqueda:
+        edificios = edificios.filter(Q(nombre__icontains=busqueda) | Q(zona__icontains=busqueda) | Q(direccion__icontains=busqueda))
 
+    tipos = ['album', 'foto', 'video']
     publicaciones = [
-        dict(autor=nombre, etiqueta=zona, icono=icono, tema=tema, tipo=tipo, texto=texto,
-             stats=[('bi-door-closed-fill', f'{unidades} u.'), ('bi-person-fill', postulaciones)])
-        for nombre, zona, icono, tema, tipo, texto, unidades, postulaciones in edificios
+        dict(autor=b.nombre, etiqueta=b.zona, icono=b.icono, tema=b.tema, tipo=tipos[b.pk % 3], texto=b.resumen,
+             url=reverse('marketplace_consorcio_detalle', args=[b.pk]),
+             stats=[('bi-door-closed-fill', f'{b.unidades} u.'), ('bi-person-fill', b.postulaciones)])
+        for b in edificios
     ]
 
     return render(request, 'admin/marketplace.html', {
@@ -590,6 +603,107 @@ def marketplace_consorcios(request):
         'usuario': usuario,
         'buscador_placeholder': 'Buscar edificios por nombre, barrio o ciudad',
         'publicaciones': publicaciones,
+        'busqueda': busqueda,
+    })
+
+
+def marketplace_consorcio_detalle(request, id_busqueda):
+    """Ficha de un edificio que busca administración, con su ubicación en Google Maps."""
+    usuario = _get_logged_usuario(request)
+
+    if usuario is None:
+        return redirect('login')
+
+    if not _es_admin(usuario):
+        return redirect('dashboard')
+
+    edificio = get_object_or_404(BusquedaAdministracion, pk=id_busqueda, activa=True)
+
+    if request.method == 'POST':
+        # Por ahora la postulación es solo visual
+        messages.success(request, 'Te postulaste. El edificio va a ver tu perfil del Marketplace.')
+        request.session[f'postulado_{edificio.pk}'] = True
+        return redirect('marketplace_consorcio_detalle', id_busqueda=edificio.pk)
+
+    postulado = request.session.get(f'postulado_{edificio.pk}', False)
+    antiguedad = edificio.antiguedad
+    datos = [
+        ('bi-door-closed', 'Unidades', edificio.unidades),
+        ('bi-layers', 'Pisos', edificio.pisos if edificio.pisos is not None else '—'),
+        ('bi-calendar3', 'Antigüedad', '—' if antiguedad is None else f"{antiguedad} {'año' if antiguedad == 1 else 'años'}"),
+        ('bi-person-check', 'Postulaciones', edificio.postulaciones + (1 if postulado else 0)),
+    ]
+
+    return render(request, 'admin/marketplace_consorcio.html', {
+        'page_title': edificio.nombre,
+        'page_subtitle': 'Marketplace de consorcios',
+        'usuario': usuario,
+        'edificio': edificio,
+        'datos': datos,
+        'amenities': [a.strip() for a in (edificio.amenities or '').split(',') if a.strip()],
+        'postulado': postulado,
+    })
+
+
+# Cartelera del edificio (solo visual, igual que en /app): categorías y avisos de ejemplo.
+def _hace_cuanto(momento):
+    minutos = int((timezone.now() - momento).total_seconds() // 60)
+    if minutos < 60:
+        return 'recién' if minutos < 1 else f'hace {minutos} min'
+    horas = minutos // 60
+    if horas < 24:
+        return f'hace {horas} h'
+    dias = horas // 24
+    return 'ayer' if dias == 1 else f'hace {dias} días'
+
+
+def cartelera(request):
+    """Cartelera de cada edificio (tablas publicacion_cartelera y cartelera_consorcio): la administración
+    ve los avisos de los vecinos, los fija, oculta, aprueba o elimina, y habilita o deshabilita la cartelera.
+    Las acciones van a /api/cartelera/ con la sesión de la web."""
+    from .api_modulos import notas_visibles
+    from .models import CarteleraConsorcio, CategoriaCartelera
+    from .templatetags.consora_tags import img_url
+    usuario = _get_logged_usuario(request)
+
+    if usuario is None:
+        return redirect('login')
+
+    if not _es_admin(usuario):
+        return redirect('/app/cartelera')
+
+    mis_consorcios = list(_consorcios_del_usuario(usuario).order_by('name_consorcio'))
+    elegido = next((c for c in mis_consorcios if str(c.pk) == request.GET.get('consorcio')), None)
+    if elegido is None:
+        elegido = next((c for c in mis_consorcios if c.name_consorcio == 'Edificio San Martín'), None) or (mis_consorcios[0] if mis_consorcios else None)
+
+    categorias = list(CategoriaCartelera.objects.all())
+    por_codigo = {c.codigo: c for c in categorias}
+    notas = []
+    config = CarteleraConsorcio(habilitada=True)
+    if elegido:
+        config = CarteleraConsorcio.objects.filter(consorcio=elegido).first() or config
+        for p in notas_visibles(elegido, usuario, True):
+            c = por_codigo[p.categoria.codigo]
+            notas.append(dict(id=p.pk, categoria=c.codigo, categoria_nombre=c.corto or c.nombre, icono=c.icono, color=c.color,
+                              fondo=c.fondo, autor=p.autor.name_surname, unidad=p.unidad, admin=p.es_administracion,
+                              iniciales=''.join(x[0] for x in p.autor.name_surname.split()[:2]).upper(),
+                              cuando=_hace_cuanto(p.creada_en), megusta=p.cant_megusta, fijada=p.fijada,
+                              oculta=p.estado == 'oculta', pendiente=p.estado == 'pendiente',
+                              precio=_moneda(p.precio) if p.precio else None, titulo=p.titulo, texto=p.texto,
+                              img=img_url(p.img) if p.img else None))
+
+    return render(request, 'admin/cartelera.html', {
+        'page_title': 'Cartelera',
+        'page_subtitle': 'Avisos de los vecinos y comunicados de la administración',
+        'usuario': usuario,
+        'consorcios': mis_consorcios,
+        'elegido': elegido,
+        'config': config,
+        'notas': notas,
+        'categorias': [(c.codigo, c.corto or c.nombre, c.icono) for c in categorias],
+        'motivos': ['No respeta el reglamento del edificio', 'Ya no está vigente', 'Está repetido',
+                    'Contenido ofensivo o inapropiado', 'Otro motivo'],
     })
 
 
@@ -597,7 +711,33 @@ def _guardar_archivo(archivo, carpeta):
     """Guarda un archivo subido en MEDIA_ROOT/<carpeta>/ con un nombre único y devuelve su ruta.
     Las carpetas son las mismas que usa la app mobile (img/publicaciones, docs/facturas...)."""
     extension = os.path.splitext(archivo.name)[1].lower()
+    # Las imágenes se guardan siempre con extensión de imagen (que no se pueda subir una página web como "foto")
+    if carpeta.startswith('img/') and extension not in ('.jpg', '.jpeg', '.png', '.gif', '.webp'):
+        extension = '.jpg'
     return default_storage.save(f"{carpeta}/{uuid.uuid4().hex}{extension}", archivo)
+
+
+def _perfil_visible(usuario, dueno):
+    """Quién puede ver el perfil (con mail y teléfono) de otro usuario.
+    Los proveedores son públicos para los usuarios de CONSORA; el perfil de una administración lo ven
+    los propietarios; el de un propietario o asistente, solo quien ya tiene relación con él
+    (un chat en común, el consorcio que administra o una reunión compartida)."""
+    if dueno.pk == usuario.pk:
+        return True
+    if dueno.estado_cuenta and dueno.estado_cuenta.estado != 'Activa':
+        return False
+    if dueno.rol.rol == PROVEEDOR:
+        return True
+    if _es_admin(dueno) and usuario.rol.rol == PROPIETARIO:
+        return True
+    chat_en_comun = Chat.objects.filter(miembros__usuario=usuario).filter(miembros__usuario=dueno).exists()
+    if chat_en_comun:
+        return True
+    if PropietarioConsorcio.objects.filter(usuario=dueno, consorcio__in=_consorcios_del_usuario(usuario)).exists():
+        return True
+    if getattr(dueno, 'asistente', None) is not None and dueno.asistente.admin_id == usuario.pk:
+        return True
+    return ReunionParticipante.objects.filter(usuario=dueno, reunion__in=_reuniones_visibles(usuario)).exists()
 
 
 def proveedor_perfil(request, id_user):
@@ -613,7 +753,7 @@ def proveedor_perfil(request, id_user):
     es_propio = dueno.pk == usuario.pk
 
     # El perfil de un administrador solo lo ven los propietarios de consorcios (y él mismo)
-    if _es_admin(dueno) and not es_propio and usuario.rol.rol != 'Propietario/Residente':
+    if not _perfil_visible(usuario, dueno):
         raise Http404('Perfil no disponible')
 
     if request.method == 'POST' and cuenta:
@@ -799,6 +939,8 @@ def consorcio_facturas(request, id_consorcio):
         except InvalidOperation:
             importe = None
             errores.append('El importe tiene que ser un número mayor a cero.')
+        pago, errores_pago = datos_pago(datos)
+        errores += errores_pago
 
         if errores:
             for e in errores:
@@ -809,6 +951,7 @@ def consorcio_facturas(request, id_consorcio):
                 consorcio=consorcio, deuda=deuda, usuario=usuario,
                 proveedor=proveedor, nro_comprobante=nro, fecha=fecha, importe=importe,
                 archivo=_guardar_archivo(archivo, 'docs/facturas') if archivo else None,
+                **pago,
             )
             _registrar_historial(consorcio, HistorialConsorcio.PAGO,
                                  f'Se pagó "{deuda.descripcion}" a {proveedor} ({_moneda(importe)}).', usuario)
@@ -826,6 +969,7 @@ def consorcio_facturas(request, id_consorcio):
         'pendientes': pendientes,
         'hoy': timezone.localdate(),
         'puede_cargar': puede_cargar,
+        'medios_pago': MEDIOS_PAGO,
     })
 
 
@@ -900,38 +1044,49 @@ def agenda(request):
 # TODO: por ahora son datos armados en código; más adelante saldrán de tablas en la base.
 PRECIO_ASISTENTE = Decimal('8000')
 IVA = Decimal('0.21')
-PRECIOS_ADMINISTRACION = {'Bronce': Decimal('25000'), 'Oro': Decimal('45000')}
-PRECIOS_PROVEEDOR = {'Bronce': Decimal('15000'), 'Oro': Decimal('30000')}
 MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
          'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 
 
-def _suscripcion(usuario, pagada):
-    """Lo que el usuario le paga a CONSORA este mes, o None si su rol no paga (propietarios, asistentes)."""
-    if hasattr(usuario, 'administrador'):
-        plan, precio, asistentes = 'Oro', PRECIOS_ADMINISTRACION['Oro'], usuario.asistentes_a_cargo.count()
-    elif usuario.rol.rol == 'Proveedor':
-        plan, precio, asistentes = 'Bronce', PRECIOS_PROVEEDOR['Bronce'], 0
-    else:
+def _suscripcion(usuario, pagada=None):
+    """Lo que el usuario le paga a CONSORA este mes (tablas suscripcion y pago_suscripcion),
+    o None si su rol no paga (propietarios, asistentes). [pagada] se ignora: sale de la base."""
+    from . import expensas as exp
+    from .models import PagoSuscripcion
+    s = exp.suscripcion_de(usuario)
+    if s is None:
         return None
-
-    lineas = [{'concepto': f'Plan {plan}', 'detalle': 'Mensual', 'importe': precio}]
-    if asistentes:
-        lineas.append({'concepto': 'Asistentes adicionales', 'detalle': f'{asistentes} × $ 8.000',
-                       'importe': asistentes * PRECIO_ASISTENTE})
-    subtotal = sum(l['importe'] for l in lineas)
-    lineas.append({'concepto': 'IVA', 'detalle': '21 %', 'importe': (subtotal * IVA).quantize(Decimal('0.01'))})
-
-    hoy = timezone.localdate()
-    # Vence el día 10 del mes siguiente
-    vencimiento = (hoy.replace(day=1) + timedelta(days=32)).replace(day=10)
+    pago = exp.generar_pago_suscripcion(s)
+    por_edificio = pago.precio_edificio * pago.edificios
+    # Los pagos facturados antes del modelo por edificio no guardaban el precio del plan
+    precio_plan = pago.precio_plan if pago.precio_plan is not None else pago.subtotal - s.plan.precio_asistente * pago.asistentes
+    por_asistente = pago.subtotal - precio_plan - por_edificio
+    lineas = [{'concepto': f'Plan {pago.plan_nombre}', 'detalle': 'Mensual', 'importe': precio_plan}]
+    if pago.edificios:
+        lineas.append({'concepto': 'Edificios administrados',
+                       'detalle': f'{pago.edificios} × {_moneda(pago.precio_edificio)}', 'importe': por_edificio})
+    if pago.asistentes and por_asistente:
+        lineas.append({'concepto': 'Asistentes adicionales',
+                       'detalle': f'{pago.asistentes} × {_moneda(por_asistente / pago.asistentes)}', 'importe': por_asistente})
+    lineas.append({'concepto': 'IVA', 'detalle': '21 %', 'importe': pago.iva})
+    # Lo que le toca a cada edificio (se reparte entre los propietarios en las expensas)
+    reparto = None
+    if pago.edificios:
+        por = (pago.precio_edificio + precio_plan / pago.edificios) * (1 + exp.IVA)
+        reparto = {'por_edificio': por.quantize(Decimal('0.01')), 'edificios': pago.edificios}
+    anteriores = PagoSuscripcion.objects.filter(suscripcion=s).exclude(pk=pago.pk).order_by('-periodo')[:6]
     return {
-        'plan': plan,
+        'plan': pago.plan_nombre,
         'lineas': lineas,
-        'total': sum(l['importe'] for l in lineas),
-        'vencimiento': vencimiento,
-        'periodo': f'{MESES[hoy.month - 1]} {hoy.year}',
-        'pagada': pagada,
+        'total': pago.total,
+        'vencimiento': pago.vencimiento,
+        'periodo': f'{MESES[pago.periodo.month - 1]} {pago.periodo.year}',
+        'pagada': pago.estado == PagoSuscripcion.PAGADO,
+        'pagada_en': pago.pagado_en,
+        'id_pago': pago.pk,
+        'reparto': reparto,
+        'historial': [{'periodo': f'{MESES[p.periodo.month - 1]} {p.periodo.year}', 'total': p.total,
+                       'estado': p.estado, 'pagado_en': p.pagado_en} for p in anteriores],
     }
 
 
@@ -1091,11 +1246,22 @@ def cuenta(request):
 
     # Lo usan todos los roles
 
-    # Pago simulado (Mercado Pago o MODO): queda guardado solo en la sesión, para la demo
-    periodo_actual = timezone.localdate().strftime('%Y-%m')
-    if request.method == 'POST' and request.POST.get('medio') in ('Mercado Pago', 'MODO'):
-        request.session['pago_suscripcion'] = periodo_actual
-        messages.success(request, f"Pago realizado con {request.POST['medio']}.")
+    # Pago de la suscripción del mes (tabla pago_suscripcion). Con Mercado Pago configurado
+    # (credenciales de prueba) va al checkout y se registra al volver; si no, se aprueba directamente.
+    if request.method == 'POST' and request.POST.get('medio') == 'Mercado Pago':
+        from . import expensas as exp
+        from .models import PagoSuscripcion
+        sus = _suscripcion(usuario)
+        if sus and not sus['pagada']:
+            if mercadopago.configurado():
+                volver = '/app/cuenta' if request.path.startswith('/api/') else reverse('cuenta')
+                url = _iniciar_pago_mp(request, usuario, f"Suscripción CONSORA · {sus['periodo']}", sus['total'],
+                                       f"suscripcion-{sus['id_pago']}", volver)
+                if url:
+                    return redirect(url)
+                return redirect('cuenta')
+            exp.pagar_suscripcion(PagoSuscripcion.objects.get(pk=sus['id_pago']), 'mercado_pago')
+            messages.success(request, 'Pago realizado con Mercado Pago.')
         return redirect('cuenta')
 
     # Edición del perfil (datos, foto, contraseña, Marketplace, baja)
@@ -1109,7 +1275,7 @@ def cuenta(request):
         'page_title': 'Cuenta',
         'page_subtitle': 'Tus datos y la facturación de CONSORA',
         'usuario': usuario,
-        'suscripcion': _suscripcion(usuario, request.session.get('pago_suscripcion') == periodo_actual),
+        'suscripcion': _suscripcion(usuario),
         'consorcios_a_cargo': usuario.consorcios_administrados.order_by('name_consorcio'),
         'google_cuenta': GoogleCuenta.objects.filter(usuario=usuario).first(),
         'google_disponible': google_meet.disponible(),
@@ -1894,7 +2060,87 @@ def google_conectar(request):
     return redirect(url)
 
 
+# Desde la app Android: el navegador del celular no tiene la sesión de la web, así que la app
+# pide a /api/google/conectar/ un pase firmado (vale unos minutos) y abre esta dirección con él.
+SAL_GOOGLE_APP = 'consora.google-app'
+VIGENCIA_PASE_GOOGLE_APP = 300
+
+
+def google_conectar_app(request):
+    from django.core import signing
+    try:
+        pase = signing.loads(request.GET.get('t', ''), salt=SAL_GOOGLE_APP, max_age=VIGENCIA_PASE_GOOGLE_APP)
+    except signing.BadSignature:
+        return _RedirectApp('consora://google?resultado=vencido')
+    usuario = Usuario.objects.filter(pk=pase.get('u')).first()
+    if usuario is None or not _es_admin(usuario) or not google_meet.disponible():
+        return _RedirectApp('consora://google?resultado=error')
+    url, state, code_verifier = google_meet.url_autorizacion()
+    request.session['google_oauth'] = {'state': state, 'code_verifier': code_verifier,
+                                       'modo': 'app', 'usuario_app': usuario.pk}
+    return redirect(url)
+
+
+def _google_callback_app(request, datos):
+    """Termina la vinculación iniciada desde la app y vuelve a ella con el resultado."""
+    if request.GET.get('error'):
+        return _RedirectApp('consora://google?resultado=cancelado')
+    usuario = Usuario.objects.filter(pk=datos.get('usuario_app')).first()
+    if usuario is None or request.GET.get('state') != datos.get('state'):
+        return _RedirectApp('consora://google?resultado=error')
+    try:
+        google_meet.vincular(usuario, request.build_absolute_uri(), datos['state'], datos.get('code_verifier'))
+    except google_meet.GoogleError:
+        return _RedirectApp('consora://google?resultado=error')
+    return _RedirectApp('consora://google?resultado=ok')
+
+
+def google_login(request):
+    """Inicio de sesión con Google (desde el login clásico o el de la app de React)."""
+    desde_app = request.GET.get('volver') == 'app'
+    pantalla = '/app/login' if desde_app else '/login/'
+    if not google_meet.disponible():
+        return redirect(f'{pantalla}?error=google_no_configurado')
+    # Si Google no responde, ni se intenta: se puede entrar igual con email y contraseña
+    if estado.google_caido():
+        return redirect(f'{pantalla}?error=google_caido')
+    url, state, code_verifier = google_meet.url_login()
+    request.session['google_oauth'] = {
+        'state': state, 'code_verifier': code_verifier, 'modo': 'login',
+        'volver': desde_app, 'recordar': request.GET.get('recordar') == '1',
+    }
+    return redirect(url)
+
+
+def _google_callback_login(request, datos):
+    pantalla = '/app/login' if datos.get('volver') else '/login/'
+    if request.GET.get('error'):
+        return redirect(f'{pantalla}?error=google_cancelado')
+    if request.GET.get('state') != datos.get('state'):
+        return redirect(f'{pantalla}?error=google_fallo')
+    try:
+        email = google_meet.email_login(request.build_absolute_uri(), datos['state'], datos.get('code_verifier'))
+    except google_meet.GoogleError:
+        return redirect(f'{pantalla}?error=google_fallo')
+    usuario = Usuario.objects.select_related('estado_cuenta').filter(mail__iexact=email).first()
+    if usuario is None:
+        return redirect(f'{pantalla}?error=google_sin_cuenta')
+    if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
+        return redirect(f'{pantalla}?error=cuenta_inactiva')
+    iniciar_sesion(request, usuario, datos.get('recordar'))
+    return redirect('/app/' if datos.get('volver') else 'dashboard')
+
+
 def google_callback(request):
+    # El mismo callback de Google sirve para iniciar sesión y para vincular la cuenta (Calendar/Meet)
+    datos = request.session.get('google_oauth') or {}
+    if datos.get('modo') == 'login':
+        request.session.pop('google_oauth', None)
+        return _google_callback_login(request, datos)
+    if datos.get('modo') == 'app':
+        request.session.pop('google_oauth', None)
+        return _google_callback_app(request, datos)
+
     usuario = _get_logged_usuario(request)
 
     if usuario is None:
@@ -2447,3 +2693,70 @@ def app_react(request, ruta=''):
     if not os.path.isfile(indice):
         raise Http404('Falta compilar el front: npm run build en la carpeta frontend.')
     return FileResponse(open(indice, 'rb'), content_type='text/html')
+
+
+# ---------------------------------------------------------------------------
+# Mercado Pago (Checkout Pro, modo de prueba)
+# ---------------------------------------------------------------------------
+
+class _RedirectApp(HttpResponseRedirect):
+    """Redirección a la app Android (consora://...), que Django no permite por defecto."""
+    allowed_schemes = ['consora', 'https']
+
+
+ESTADOS_MP = {'approved': 'aprobado', 'pending': 'pendiente', 'in_process': 'pendiente'}
+
+
+def _iniciar_pago_mp(request, usuario, titulo, monto, referencia, volver, origen='web'):
+    """Crea la preferencia y devuelve la URL del checkout, o None (con el error en messages).
+    origen='app': al terminar, Mercado Pago vuelve a la app Android (consora://pago)."""
+    try:
+        pref = mercadopago.crear_preferencia(titulo, monto, referencia, request.build_absolute_uri('/'),
+                                             email=usuario.mail, origen=origen)
+    except mercadopago.MercadoPagoError:
+        messages.error(request, 'No se pudo conectar con Mercado Pago. Probá de nuevo en unos minutos.')
+        return None
+    request.session['mp_volver'] = volver
+    return pref['url']
+
+
+def _pago_mp_aprobado(request, pago):
+    """Registra en la base un pago aprobado (expensa o suscripción, según su referencia)."""
+    from . import expensas as exp
+    try:
+        exp.registrar_pago_mercadopago(pago)
+    except exp.ExpensaError:
+        logger.warning('Mercado Pago: no se pudo registrar el pago %s (%s)', pago.get('id'), pago.get('referencia'))
+
+
+def mercadopago_retorno(request):
+    """Vuelta desde el checkout de Mercado Pago (pago aprobado, pendiente o rechazado)."""
+    origen = request.GET.get('origen', 'web')
+    id_pago = request.GET.get('payment_id') or request.GET.get('collection_id')
+    estado_mp = request.GET.get('status') or request.GET.get('collection_status') or ''
+    referencia = request.GET.get('external_reference', '')
+
+    # Pago hecho desde la app Android: se vuelve a la app con el resultado
+    if origen == 'app':
+        return _RedirectApp(f'consora://pago?estado={ESTADOS_MP.get(estado_mp, "rechazado")}'
+                            f'&ref={referencia}&id={id_pago or ""}')
+
+    # El estado de la URL no se toma como cierto: se consulta el pago a Mercado Pago
+    estado_final = 'rechazado'
+    if id_pago and id_pago != 'null' and mercadopago.configurado():
+        try:
+            pago = mercadopago.consultar_pago(id_pago)
+            estado_final = ESTADOS_MP.get(pago['estado'], 'rechazado')
+            if estado_final == 'aprobado':
+                _pago_mp_aprobado(request, pago)
+        except (mercadopago.MercadoPagoError, ValueError):
+            estado_final = 'pendiente'
+    volver = request.session.pop('mp_volver', None) or reverse('cuenta')
+    if not volver.startswith('/app/'):
+        texto = {'aprobado': ('success', 'Pago aprobado con Mercado Pago.'),
+                 'pendiente': ('info', 'El pago quedó pendiente de acreditación en Mercado Pago.'),
+                 'rechazado': ('error', 'El pago con Mercado Pago no se completó.')}[estado_final]
+        messages.add_message(request, getattr(messages, texto[0].upper()), texto[1])
+        return redirect(volver)
+    return redirect(f'{volver}?pago={estado_final}')
+

@@ -64,6 +64,31 @@ Para que las reuniones virtuales se creen solas en Google Calendar con su link d
 las credenciales OAuth (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) de un cliente "Aplicación web" de Google Cloud,
 con la URI de redirección `http://127.0.0.1:8000/google/callback/`. Sin ellas, el link se carga a mano.
 
+## Publicación en la nube (Vercel + Render)
+
+La interfaz en React se publica en **Vercel** y el backend Django (API, páginas clásicas y base de datos) en **Render**.
+Vercel sirve `/app/` y reenvía el resto de las rutas (`/api`, `/login`, `/static`, `/media`...) a Render, así el
+navegador ve un solo dominio y la sesión funciona igual que en la PC.
+
+1. **Cloudflare R2** (archivos subidos): crear un bucket y un token de API con permiso de lectura y escritura sobre él.
+   Anotar el nombre del bucket, el Account ID, el Access Key ID y el Secret Access Key.
+2. **Render**: *New → Blueprint* y elegir este repositorio. Render lee `render.yaml` y crea el servicio
+   `consora-web` y la base PostgreSQL `consora-db`. Completar las variables que pide:
+   - `ALLOWED_HOSTS`: el dominio de Vercel, por ejemplo `consora.vercel.app`.
+   - `CSRF_TRUSTED_ORIGINS`: `https://consora.vercel.app`.
+   - `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
+   - `GOOGLE_*` (opcional) con `GOOGLE_REDIRECT_URI=https://consora.vercel.app/google/callback/`.
+
+   Al arrancar se aplican las migraciones, se cargan los datos de ejemplo (`SEED_DEMO=true`, solo si la base
+   está vacía) y se suben a R2 las imágenes y documentos de ejemplo. Para la demostración se pueden usar los
+   planes gratuitos (ver el comentario al principio de `render.yaml`).
+3. **Vercel**: *Add New → Project*, elegir el repositorio y poner **Root Directory** `web/frontend`.
+   Si el servicio de Render no quedó en `https://consora-web.onrender.com`, cambiar esa dirección en
+   `web/frontend/vercel.json`.
+4. Entrar a `https://<tu-proyecto>.vercel.app/app/` con un usuario de ejemplo.
+
+En la PC no cambia nada: sin `DATABASE_URL` se usa MySQL y sin `R2_BUCKET` los archivos quedan en `media/`.
+
 ## Mobile
 
 Abrir la carpeta `mobile` en Android Studio y ejecutar en un emulador o dispositivo con Android 8.0 o superior.

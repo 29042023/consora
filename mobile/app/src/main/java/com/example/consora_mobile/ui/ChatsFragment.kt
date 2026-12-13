@@ -15,7 +15,6 @@ import com.example.consora_mobile.MainActivity
 import com.example.consora_mobile.R
 import com.example.consora_mobile.data.ChatRepository
 import com.example.consora_mobile.data.ChatResumen
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 /** Pestaña Chats: conversaciones del usuario, la más reciente primero. */
@@ -29,7 +28,8 @@ class ChatsFragment : Fragment() {
     private lateinit var etBuscar: EditText
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        inflateSection(inflater, container, getString(R.string.nav_chats), getString(R.string.chats_subtitulo))
+        inflateSection(inflater, container, getString(R.string.nav_chats), getString(
+            if (main.usuario?.esPropietario == true) R.string.chats_subtitulo_propietario else R.string.chats_subtitulo))
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val content = view.findViewById<LinearLayout>(R.id.sectionContent)
@@ -100,18 +100,18 @@ class ChatsFragment : Fragment() {
         val usuario = main.usuario ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             val contactos = repo.contactos(usuario.id)
-            val etiquetas = contactos.map { "${it.nombre}\n${it.subtitulo}" }.toTypedArray()
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.chats_elegir_contacto)
-                .setItems(etiquetas) { _, i ->
-                    val contacto = contactos[i]
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        val chatId = repo.obtenerOCrearIndividual(usuario.id, contacto.id)
-                        startActivity(ChatActivity.intent(requireContext(), chatId, contacto.nombre, contacto.subtitulo, contacto.img))
-                    }
+            // Lista con foto de perfil (o iniciales) y buscador, igual que el selector de contratos
+            val opciones = contactos.map { OpcionFoto(it.id, it.nombre, it.subtitulo, it.img) }
+            elegirConFoto(R.string.chats_elegir_contacto, R.string.chats_buscar_contacto, opciones, null) { o ->
+                // Si ya se cambió de pantalla mientras la lista estaba abierta, no hace nada
+                if (!isAdded) return@elegirConFoto
+                val contacto = contactos.first { it.id == o.id }
+                val ctx = requireContext()
+                lifecycleScope.launch {
+                    val chatId = repo.abrirIndividual(usuario.id, contacto.id)
+                    startActivity(ChatActivity.intent(ctx, chatId, contacto.nombre, contacto.subtitulo, contacto.img))
                 }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            }
         }
     }
 }

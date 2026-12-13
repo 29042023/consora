@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
+import com.example.consora_mobile.data.EstadoServicios
 import com.example.consora_mobile.data.SessionManager
 import com.example.consora_mobile.data.Usuario
 import com.example.consora_mobile.data.UsuarioRepository
@@ -44,12 +45,15 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.getInsetsController(window, root).isAppearanceLightStatusBars = false
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            // El BottomNavigationView ya agrega el espacio de la barra de navegación
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
+            // La barra inferior flotante queda por encima de la barra de navegación del sistema
+            findViewById<View>(R.id.navWrapper).setPadding(0, 0, 0, systemBars.bottom)
             insets
         }
 
         bottomNav = findViewById(R.id.bottomNav)
+        // Va dentro de una tarjeta flotante: no debe sumar el alto de la barra del sistema
+        ViewCompat.setOnApplyWindowInsetsListener(bottomNav) { _, insets -> insets }
         bottomNav.setOnItemSelectedListener { item ->
             showTab(item.itemId)
             true
@@ -64,13 +68,21 @@ class MainActivity : AppCompatActivity() {
         }
 
         lifecycleScope.launch {
+            // Si la base no responde, pantalla de mantenimiento
+            if (!EstadoServicios.baseDisponible(this@MainActivity)) {
+                BaseCaidaActivity.abrir(this@MainActivity)
+                finish()
+                return@launch
+            }
             val u = UsuarioRepository(this@MainActivity).getById(usuarioId)
-            if (u == null) {
+            // Si la cuenta se borró o la suspendieron, se cierra la sesión
+            if (u == null || (u.estadoCuenta != null && u.estadoCuenta != "Activa")) {
                 logout()
                 return@launch
             }
             usuario = u
             armarMenu(u)
+            avisarSiGoogleCaido()
             // Asignar la pestaña inicial no dispara el listener: hay que cargarla a mano
             if (savedInstanceState == null) bottomNav.selectedItemId = bottomNav.menu.getItem(0).itemId
             // Al recrear la actividad, se vuelve a cargar la pestaña con el usuario ya disponible
@@ -82,7 +94,7 @@ class MainActivity : AppCompatActivity() {
      * Pestañas según el rol (máximo 5, el límite del menú inferior):
      * administrador: Consorcios, Marketplace, Agenda, Chats, Asistentes;
      * asistente: Inicio, Edificios, Agenda, Chats, Marketplace;
-     * propietario: Inicio, Mi edificio, Agenda, Chats, Marketplace;
+     * propietario: Inicio, Mi edificio, Reservas, Agenda, Chats (sin acceso a los proveedores);
      * proveedor: Inicio, Reuniones, Chats, Marketplace.
      */
     private fun armarMenu(u: Usuario) {
@@ -98,10 +110,14 @@ class MainActivity : AppCompatActivity() {
         val chats = Tab(R.id.nav_chats, R.string.nav_chats, R.drawable.ic_nav_chats)
         val asistentes = Tab(R.id.nav_asistentes, R.string.nav_asistentes, R.drawable.ic_nav_asistentes)
         val reuniones = Tab(R.id.nav_reuniones, R.string.nav_reuniones, R.drawable.ic_nav_agenda)
+        val reservas = Tab(R.id.nav_reservas, R.string.nav_reservas, R.drawable.ic_nav_reservas)
+        val solicitudes = Tab(R.id.nav_solicitudes, R.string.nav_solicitudes, R.drawable.ic_nav_asistentes)
 
         val tabs = when {
             u.esProveedor -> listOf(inicio, reuniones, chats, marketplace)
-            u.esAsistente || u.esPropietario -> listOf(inicio, consorcios, agenda, chats, marketplace)
+            u.esPropietario -> listOf(inicio, consorcios, reservas, agenda, chats)
+            u.esAsistente -> listOf(inicio, consorcios, agenda, chats, marketplace)
+            u.rol == Usuario.ROL_ADMIN_SISTEMA -> listOf(solicitudes, consorcios, marketplace, chats)
             else -> listOf(consorcios, marketplace, agenda, chats, asistentes)
         }
         bottomNav.menu.clear()
@@ -116,6 +132,8 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_chats -> ChatsFragment()
             R.id.nav_asistentes -> AsistentesFragment()
             R.id.nav_reuniones -> com.example.consora_mobile.ui.ReunionesFragment()
+            R.id.nav_reservas -> com.example.consora_mobile.ui.ReservasFragment()
+            R.id.nav_solicitudes -> com.example.consora_mobile.ui.SolicitudesFragment()
             else -> ConsorciosFragment()
         }
         // Al cambiar de pestaña se cierran las pantallas abiertas encima (Cuenta, facturas...)
@@ -123,6 +141,21 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .commit()
+    }
+
+    /** Si Google no responde, un cartel avisa que Meet y Calendar pueden fallar (una vez por sesión). */
+    private fun avisarSiGoogleCaido() {
+        if (EstadoServicios.avisoGoogleMostrado) return
+        lifecycleScope.launch {
+            if (!EstadoServicios.googleCaido(this@MainActivity) || isFinishing) return@launch
+            EstadoServicios.avisoGoogleMostrado = true
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
+                .setIcon(R.drawable.ic_aviso_google)
+                .setTitle(R.string.google_caido_titulo)
+                .setMessage(R.string.google_caido_texto)
+                .setPositiveButton(R.string.google_caido_entendido, null)
+                .show()
+        }
     }
 
     /** Vuelve a leer el usuario logueado (después de editar el perfil). */
@@ -139,7 +172,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Abre una pantalla encima de la pestaña actual (Cuenta, facturas de un consorcio...). */
+    /** El propietario no tiene acceso a los proveedores (Marketplace ni perfiles). */
+    val puedeVerProveedores get() = usuario?.esPropietario != true
+
     fun showOverlay(fragment: Fragment) {
+        if (fragment is ProveedorPerfilFragment && !puedeVerProveedores) return
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .addToBackStack(null)

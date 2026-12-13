@@ -23,7 +23,7 @@ class Tarjetas(private val context: Context, private val content: LinearLayout) 
             if (titulo != null) addView(TextView(context, null, 0, R.style.ConsoraCardTitle).apply { setText(titulo) })
         }
         content.addView(MaterialCardView(context, null, com.google.android.material.R.attr.materialCardViewOutlinedStyle).apply {
-            radius = 16 * dp
+            radius = 20 * dp
             strokeColor = ContextCompat.getColor(context, R.color.consora_divider)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = (12 * dp).toInt() }

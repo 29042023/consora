@@ -4,7 +4,100 @@ import { useAccion } from '../acciones'
 import Avatar from '../componentes/Avatar'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
-import { fecha, fechaHora } from '../formatos'
+import { fecha, fechaHora, plural } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
+
+const CATEGORIAS = {
+  acceso: ['Acceso', 'bi-person-check'],
+  mensaje: ['Mensajes', 'bi-chat-dots'],
+  solicitud: ['Solicitudes', 'bi-tools'],
+  presupuesto: ['Presupuestos', 'bi-file-earmark-check'],
+  factura: ['Facturas', 'bi-receipt'],
+}
+const PERIODOS = [['', 'Todo el historial'], ['7', 'Últimos 7 días'], ['30', 'Últimos 30 días'], ['90', 'Últimos 3 meses']]
+
+function haceDias(n) {
+  const d = new Date()
+  d.setDate(d.getDate() - Number(n))
+  return d.toISOString().slice(0, 10)
+}
+
+/** Actividad del asistente con buscador y filtros por tipo y período (se filtra en el servidor). */
+function Actividad({ idAsistente }) {
+  const [q, setQ] = useState('')
+  const [buscado, setBuscado] = useState('')
+  const [categoria, setCategoria] = useState('')
+  const [periodo, setPeriodo] = useState('')
+  const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const t = setTimeout(() => setBuscado(q.trim()), 300)
+    return () => clearTimeout(t)
+  }, [q])
+
+  useEffect(() => {
+    const params = new URLSearchParams()
+    if (buscado) params.set('q', buscado)
+    if (categoria) params.set('categoria', categoria)
+    if (periodo) params.set('desde', haceDias(periodo))
+    let vigente = true
+    api.get(`/asistentes/${idAsistente}/historial/?${params}`)
+      .then(d => { if (vigente) { setDatos(d); setError('') } })
+      .catch(e => vigente && setError(e.message))
+    return () => { vigente = false }
+  }, [idAsistente, buscado, categoria, periodo])
+
+  const hayFiltros = q || categoria || periodo
+  return (
+    <>
+      <div className="d-flex align-items-center justify-content-between mt-4 mb-2">
+        <span className="small fw-semibold text-secondary">Actividad</span>
+        {datos && <small className="text-secondary">{plural(datos.total, 'movimiento')}</small>}
+      </div>
+      <div className="act-filtros">
+        <div className="act-buscar">
+          <i className="bi bi-search" />
+          <input type="search" className="form-control form-control-sm" placeholder="Buscar en la actividad" value={q} onChange={e => setQ(e.target.value)} />
+        </div>
+        <select className="form-select form-select-sm" value={periodo} onChange={e => setPeriodo(e.target.value)}>
+          {PERIODOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+        {hayFiltros && (
+          <button type="button" className="btn btn-link btn-sm p-0" onClick={() => { setQ(''); setCategoria(''); setPeriodo('') }}>Limpiar</button>
+        )}
+      </div>
+      {datos?.categorias.length > 1 && (
+        <div className="act-chips">
+          <button type="button" className={'vote-chip' + (!categoria ? ' active' : '')} onClick={() => setCategoria('')}>Todo</button>
+          {datos.categorias.map(c => (
+            <button type="button" key={c} className={'vote-chip' + (categoria === c ? ' active' : '')} onClick={() => setCategoria(c)}>
+              {CATEGORIAS[c]?.[0] || c}
+            </button>
+          ))}
+        </div>
+      )}
+      {error && <p className="small text-danger">{error}</p>}
+      {!datos && !error && <p className="small text-secondary">Cargando actividad…</p>}
+      {datos && (
+        <div className="act-lista">
+          {datos.historial.map((h, i) => (
+            <div className="act-item" key={i}>
+              <div className="act-icono"><i className={'bi ' + (CATEGORIAS[h.categoria]?.[1] || 'bi-clock-history')} /></div>
+              <div className="min-w-0">
+                <p className="act-texto">{h.descripcion} <span className={'act-tag ' + h.categoria}>{CATEGORIAS[h.categoria]?.[0] || h.categoria}</span></p>
+                <span className="act-hora">{fechaHora(h.fecha)}{h.involucrado && ` · con ${h.involucrado}`}</span>
+              </div>
+            </div>
+          ))}
+          {!datos.historial.length && (
+            <p className="small text-secondary text-center py-3 mb-0">{hayFiltros ? 'No hay actividad para este filtro.' : 'Sin actividad registrada.'}</p>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
 
 /** Un asistente del equipo: acceso general, edificios habilitados, tareas e historial de actividad. */
 function TarjetaAsistente({ a, misConsorcios, accion, ocupado }) {
@@ -43,7 +136,13 @@ function TarjetaAsistente({ a, misConsorcios, accion, ocupado }) {
             <div className="small fw-semibold text-secondary mb-2">Edificios</div>
             {a.consorcios.map(c => (
               <label className="data-row" key={c.id_asignacion} style={{ cursor: 'pointer' }}>
-                <span><i className="bi bi-building me-1" /> {c.nombre}</span>
+                <span className="sr-fila">
+                  <Avatar img={c.img} iniciales={c.nombre.slice(0, 2).toUpperCase()} clase="sr-avatar" />
+                  <span className="sr-textos">
+                    <span className="sr-titulo">{c.nombre}</span>
+                    {c.direccion && <span className="sr-sub">{c.direccion}</span>}
+                  </span>
+                </span>
                 <span className="form-check form-switch m-0">
                   <input className="form-check-input" type="checkbox" checked={c.habilitado} disabled={ocupado}
                     onChange={() => hacer({ accion: 'habilitar_consorcio', id_asignacion: c.id_asignacion })} />
@@ -53,20 +152,13 @@ function TarjetaAsistente({ a, misConsorcios, accion, ocupado }) {
             {!a.consorcios.length && <p className="small text-secondary">Todavía no tiene edificios asignados.</p>}
             {sinAsignar.length > 0 && (
               <div className="d-flex gap-2 mt-2">
-                <select className="form-select form-select-sm" value={asignar} onChange={e => setAsignar(e.target.value)}>
-                  <option value="">Asignar otro edificio…</option>
-                  {sinAsignar.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-                </select>
+                <SelectorEdificio consorcios={sinAsignar} valor={asignar} onCambiar={v => setAsignar(v)} flotante compacto />
                 <button type="button" className="btn btn-outline-primary btn-sm" disabled={!asignar || ocupado}
                   onClick={async () => { await hacer({ accion: 'asignar_consorcio', id_consorcio: asignar }); setAsignar('') }}>Asignar</button>
               </div>
             )}
 
-            <div className="small fw-semibold text-secondary mt-4 mb-2">Actividad reciente</div>
-            {a.historial.map((h, i) => (
-              <div className="data-row" key={i}><span className="small">{h.descripcion}</span><small className="text-secondary text-nowrap ms-2">{fechaHora(h.fecha)}</small></div>
-            ))}
-            {!a.historial.length && <p className="small text-secondary">Sin actividad registrada.</p>}
+            <Actividad idAsistente={a.id} />
           </div>
 
           <div className="col-md-6">

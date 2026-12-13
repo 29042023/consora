@@ -1,5 +1,6 @@
 package com.example.consora_mobile.ui
 
+import com.example.consora_mobile.data.MercadoPago
 import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
@@ -68,6 +69,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        bloquearCapturas()
         main.usuario?.let { render(view, it) }
         view.findViewById<Button>(R.id.btnLogout).setOnClickListener { confirmLogout() }
         // Tocando la foto (o las iniciales) se elige una nueva
@@ -99,7 +101,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
         cardPerfil = card
         contenedor.addView(
             com.google.android.material.card.MaterialCardView(requireContext(), null, com.google.android.material.R.attr.materialCardViewOutlinedStyle).apply {
-                radius = 16 * dp
+                radius = 20 * dp
                 strokeColor = ContextCompat.getColor(context, R.color.consora_divider)
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                     .apply { bottomMargin = (12 * dp).toInt() }
@@ -125,7 +127,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             viewLifecycleOwner.lifecycleScope.launch { perfil.cambiarFoto(u.id, null, u.img); refrescar(R.string.perfil_foto_quitada) }
         }
         accion("🔑  " + getString(R.string.perfil_cambiar_password)) { cambiarPassword(u) }
-        accion("🏪  " + getString(R.string.perfil_marketplace)) { editarMarketplace(u) }
+        if (!u.esPropietario) accion("🏪  " + getString(R.string.perfil_marketplace)) { editarMarketplace(u) }
 
         // Título del administrador: verlo (para verificarlo), subir otro o eliminarlo
         if (u.administrador != null) viewLifecycleOwner.lifecycleScope.launch {
@@ -143,6 +145,11 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             }
             accion("⬆️  " + getString(if (actual == null) R.string.perfil_subir_titulo else R.string.perfil_reemplazar_titulo)) {
                 elegirTitulo.launch(arrayOf("application/pdf"))
+            }
+            // Cuenta de Google para generar los Meet (solo con el servidor configurado para Google)
+            com.example.consora_mobile.data.GoogleVinculo.estado(requireContext())?.takeIf { it.disponible }?.let { g ->
+                if (g.email == null) accion("🎥  " + getString(R.string.google_vincular), R.color.consora_teal) { vincularGoogle() }
+                else accion("🎥  " + getString(R.string.google_vinculada, g.email)) { desvincularGoogle(g.email) }
             }
             accion("⛔  " + getString(R.string.perfil_baja), R.color.consora_error) { darDeBaja(u) }
         } else accion("⛔  " + getString(R.string.perfil_baja), R.color.consora_error) { darDeBaja(u) }
@@ -281,6 +288,22 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             .show()
     }
 
+    private fun vincularGoogle() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            com.example.consora_mobile.data.GoogleVinculo.vincular(requireContext())?.let {
+                Toast.makeText(requireContext(), it, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun desvincularGoogle(email: String) = confirmar(getString(R.string.google_desvincular_confirmar, email)) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val error = com.example.consora_mobile.data.GoogleVinculo.desvincular(requireContext())
+            if (error == null) refrescar(R.string.google_desvinculada)
+            else Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun render(view: View, u: Usuario) {
         mostrarAvatar(
             viewLifecycleOwner.lifecycleScope, view.findViewById(R.id.tvIniciales), view.findViewById(R.id.ivFotoPerfil),
@@ -319,8 +342,23 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
     }
 
     /** Tarjeta "Facturación": plan, asistentes, IVA y total a pagar a CONSORA. */
+    private var edificiosCargo = 1
+    private var asistentesCargo = 0
+    private var cantidadesCargadas = false
+
     private fun renderFacturacion(view: View, u: Usuario) {
-        val suscripcion = SuscripcionRepository.para(u)
+        // La suscripción de una administración depende de sus edificios y asistentes: se cuentan una vez
+        if (u.administrador != null && !cantidadesCargadas) {
+            cantidadesCargadas = true
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching {
+                    edificiosCargo = com.example.consora_mobile.data.ConsorcioRepository(requireContext()).listarVisibles(u).size
+                    asistentesCargo = com.example.consora_mobile.data.AsistenteRepository(requireContext()).listar(u.id).size
+                }
+                this@CuentaFragment.view?.let { renderFacturacion(it, u) }
+            }
+        }
+        val suscripcion = SuscripcionRepository.para(u, edificiosCargo, asistentesCargo)
         val card = view.findViewById<View>(R.id.cardFacturacionContainer)
         card.visibility = if (suscripcion == null) View.GONE else View.VISIBLE
         if (suscripcion == null) return
@@ -360,7 +398,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
         }
     }
 
-    /** Hoja para elegir el medio de pago (Mercado Pago o MODO). El pago es simulado. */
+    /** Hoja para elegir el medio de pago (Mercado Pago). Sin credenciales de prueba, el pago es simulado. */
     private fun confirmarPago(view: View, u: Usuario, s: Suscripcion, boton: Button) {
         val sheet = BottomSheetDialog(requireContext())
         val contenido = layoutInflater.inflate(R.layout.sheet_pago, null)
@@ -380,11 +418,60 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
         renderPerfil(view, u)
             }
         }
-        contenido.findViewById<View>(R.id.opcionMercadoPago).setOnClickListener { pagarCon(R.string.pago_mercado_pago) }
-        contenido.findViewById<View>(R.id.opcionModo).setOnClickListener { pagarCon(R.string.pago_modo) }
+        contenido.findViewById<View>(R.id.opcionMercadoPago).setOnClickListener {
+            if (MercadoPago.configurado) {
+                sheet.dismiss()
+                pagarSuscripcionConMercadoPago(u, s)
+            } else pagarCon(R.string.pago_mercado_pago)
+        }
+        // Si Mercado Pago no responde: aviso y la opción queda deshabilitada
+        viewLifecycleOwner.lifecycleScope.launch {
+            if (!com.example.consora_mobile.data.EstadoServicios.mercadoPagoCaido(requireContext())) return@launch
+            contenido.findViewById<View>(R.id.tvMpCaido).visibility = View.VISIBLE
+            contenido.findViewById<View>(R.id.opcionMercadoPago).apply { isEnabled = false; alpha = 0.5f }
+        }
 
         sheet.setContentView(contenido)
         sheet.show()
+    }
+
+    /** Abre el checkout de prueba de Mercado Pago; el resultado llega por PagoRetornoActivity. */
+    private fun pagarSuscripcionConMercadoPago(u: Usuario, s: Suscripcion) {
+        Toast.makeText(requireContext(), R.string.mp_conectando, Toast.LENGTH_SHORT).show()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val url = MercadoPago.crearPago("Suscripción CONSORA · ${s.periodo}", s.total,
+                    MercadoPago.referencia("suscripcion", u.id, s.periodo), u.mail)
+                MercadoPago.abrir(requireContext(), url)
+            } catch (err: MercadoPago.Error) {
+                Toast.makeText(requireContext(), R.string.mp_error, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Vuelta de la vinculación de Google (desde el navegador)
+        com.example.consora_mobile.data.GoogleVinculo.tomarResultado()?.let { resultado ->
+            Toast.makeText(requireContext(), when (resultado) {
+                "ok" -> R.string.google_ok
+                "cancelado" -> R.string.google_cancelado
+                "vencido" -> R.string.google_vencido
+                else -> R.string.google_error
+            }, Toast.LENGTH_LONG).show()
+            main.usuario?.let { u -> view?.let { renderPerfil(it, u) } }
+        }
+        val r = MercadoPago.tomarResultado("suscripcion-") ?: return
+        val u = (requireActivity() as? com.example.consora_mobile.MainActivity)?.usuario ?: return
+        when {
+            r.aprobado -> {
+                SuscripcionRepository.registrarPago(u)
+                Toast.makeText(requireContext(), getString(R.string.pago_ok, getString(R.string.pago_mercado_pago)), Toast.LENGTH_SHORT).show()
+                view?.let { renderFacturacion(it, u) }
+            }
+            r.pendiente -> Toast.makeText(requireContext(), R.string.mp_pendiente, Toast.LENGTH_LONG).show()
+            else -> Toast.makeText(requireContext(), R.string.mp_rechazado, Toast.LENGTH_LONG).show()
+        }
     }
 
     /** Reemplaza las filas de la tarjeta (dejando el título, que es el primer hijo). */

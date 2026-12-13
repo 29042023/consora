@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sumá tu edificio | Consora</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/legal.css' %}?v=3">
+    <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
+</head>
+<body class="legal">
+{% include 'layouts/inicio-login/header.html' %}
+<main class="legal-main">
+    <div class="container" style="max-width: 920px;">
+        {% if enviada %}
+        <div class="legal-texto text-center">
+            <div class="registro-icono"><i class="bi bi-send-check"></i></div>
+            <h1 class="h3 fw-bold mb-2">¡Recibimos la solicitud de {{ enviada.nombre }}!</h1>
+            <p class="mb-1">Cargaste {{ cantidad }} unidades. Vamos a revisar los datos y te avisamos a <strong>{{ enviada.solicitante_mail }}</strong>.</p>
+            <p class="text-secondary mb-4">Si se aprueba, a cada propietario le llega un enlace para crear su cuenta en su unidad.</p>
+            <a href="{% url 'index' %}" class="btn btn-primary px-4">Volver al inicio</a>
+        </div>
+        {% else %}
+        <div class="legal-cabecera mb-3">
+            <span class="legal-etiqueta">ALTA DE EDIFICIO</span>
+            <h1>Sumá tu edificio a CONSORA</h1>
+            <p class="legal-fecha mb-0">Completá los datos del edificio y el mail del propietario de cada unidad. Revisamos la solicitud y, si se aprueba, cada vecino recibe un enlace para crear su cuenta.</p>
+        </div>
+        {% if errores %}
+        <div class="alert alert-danger"><strong>Revisá estos datos:</strong><ul class="mb-0 mt-1">{% for e in errores %}<li>{{ e }}</li>{% endfor %}</ul></div>
+        {% endif %}
+        <form method="post" id="formEdificio" class="legal-texto" novalidate>
+            {% csrf_token %}
+            <h2 class="registro-titulo"><i class="bi bi-building"></i> El edificio</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="nombre">Nombre del edificio</label>
+                    <input class="form-control" id="nombre" name="nombre" maxlength="150" required value="{{ datos.nombre|default:'' }}" placeholder="Edificio Las Acacias">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="direccion">Dirección</label>
+                    <input class="form-control" id="direccion" name="direccion" maxlength="255" required value="{{ datos.direccion|default:'' }}" placeholder="Av. Rivadavia 4520">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="localidad">Localidad o barrio</label>
+                    <input class="form-control" id="localidad" name="localidad" maxlength="120" required value="{{ datos.localidad|default:'' }}" placeholder="Caballito, CABA">
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label fw-semibold" for="personas">Personas que viven</label>
+                    <input class="form-control" id="personas" name="personas" inputmode="numeric" required value="{{ datos.personas|default:'' }}" placeholder="Aprox.">
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label fw-semibold" for="pisos">Pisos <small class="text-secondary fw-normal">(opcional)</small></label>
+                    <input class="form-control" id="pisos" name="pisos" inputmode="numeric" value="{{ datos.pisos|default:'' }}">
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label fw-semibold" for="antiguedad">Antigüedad <small class="text-secondary fw-normal">(años, opcional)</small></label>
+                    <input class="form-control" id="antiguedad" name="antiguedad" inputmode="numeric" value="{{ datos.antiguedad|default:'' }}">
+                </div>
+                <div class="col-md-3 col-6">
+                    <label class="form-label fw-semibold" for="cuit">CUIT del consorcio <small class="text-secondary fw-normal">(opcional)</small></label>
+                    <input class="form-control" id="cuit" name="cuit" inputmode="numeric" maxlength="13" value="{{ datos.cuit|default:'' }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="mail_administracion">Mail de la administración <small class="text-secondary fw-normal">(si ya usa CONSORA)</small></label>
+                    <input type="email" class="form-control" id="mail_administracion" name="mail_administracion" maxlength="150" value="{{ datos.mail_administracion|default:'' }}" placeholder="Dejalo vacío si no tienen">
+                </div>
+                <div class="col-12">
+                    <label class="form-label fw-semibold" for="comentarios">Comentarios <small class="text-secondary fw-normal">(opcional)</small></label>
+                    <textarea class="form-control" id="comentarios" name="comentarios" rows="2" maxlength="2000" placeholder="Amenities, si buscan administración, lo que quieras contarnos">{{ datos.comentarios|default:'' }}</textarea>
+                </div>
+            </div>
+
+            <h2 class="registro-titulo mt-4"><i class="bi bi-door-closed"></i> Unidades y propietarios</h2>
+            <p class="small text-secondary">Un mail por unidad: a cada uno le llega el enlace para crear su cuenta. No se pueden repetir unidades ni mails.</p>
+            <div class="registro-generador">
+                <span class="fw-semibold small">Generar unidades:</span>
+                <label class="small">pisos del <input type="number" id="genDesde" min="0" max="200" value="1" class="form-control form-control-sm d-inline-block"></label>
+                <label class="small">al <input type="number" id="genHasta" min="0" max="200" value="5" class="form-control form-control-sm d-inline-block"></label>
+                <label class="small">letras <input type="text" id="genLetras" value="A,B" maxlength="40" class="form-control form-control-sm d-inline-block" style="width: 90px"></label>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="btnGenerar"><i class="bi bi-magic me-1"></i>Generar</button>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle registro-unidades mb-2">
+                    <thead><tr><th style="width: 22%">Unidad</th><th style="width: 22%">Tipo</th><th>Mail del propietario</th><th></th></tr></thead>
+                    <tbody id="filasUnidades">
+                        {% for f in filas %}
+                        <tr>
+                            <td><input class="form-control form-control-sm" name="unidad_nombre" maxlength="30" value="{{ f.nombre }}"></td>
+                            <td><select class="form-select form-select-sm" name="unidad_tipo">{% for v, t in tipos %}<option value="{{ v }}"{% if v == f.tipo %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></td>
+                            <td><input type="email" class="form-control form-control-sm" name="unidad_mail" maxlength="150" value="{{ f.mail }}"></td>
+                            <td><button type="button" class="btn-quitar" title="Quitar"><i class="bi bi-x-lg"></i></button></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <button type="button" class="btn btn-light btn-sm" id="btnAgregar"><i class="bi bi-plus-lg me-1"></i>Agregar unidad</button>
+                <span class="small text-secondary" id="resumenUnidades"></span>
+            </div>
+            <div id="avisoRepetidas" class="alert alert-warning py-2 small mt-2 d-none"></div>
+
+            <h2 class="registro-titulo mt-4"><i class="bi bi-person"></i> Tus datos</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="solicitante_nombre">Nombre completo</label>
+                    <input class="form-control" id="solicitante_nombre" name="solicitante_nombre" maxlength="150" required value="{{ datos.solicitante_nombre|default:'' }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="solicitante_mail">Email</label>
+                    <input type="email" class="form-control" id="solicitante_mail" name="solicitante_mail" maxlength="150" required value="{{ datos.solicitante_mail|default:'' }}">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="solicitante_telefono">Teléfono</label>
+                    <input type="tel" class="form-control" id="solicitante_telefono" name="solicitante_telefono" maxlength="30" required value="{{ datos.solicitante_telefono|default:'' }}" placeholder="11 5555-1234">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="solicitante_unidad">Tu unidad</label>
+                    <select class="form-select" id="solicitante_unidad" name="solicitante_unidad" data-valor="{{ datos.solicitante_unidad|default:'' }}" required></select>
+                </div>
+            </div>
+            <label class="d-flex gap-2 align-items-start small mt-3">
+                <input type="checkbox" class="form-check-input mt-1" name="terminos" value="1" required{% if datos.terminos %} checked{% endif %}>
+                <span>Leí y acepto los <a href="{% url 'terminos' %}" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="{% url 'privacidad' %}" target="_blank" rel="noopener">política de privacidad</a>, y confirmo que los vecinos están de acuerdo con sumar el edificio.</span>
+            </label>
+            <button type="submit" class="btn btn-primary btn-lg w-100 mt-4 fw-semibold">Enviar solicitud <i class="bi bi-arrow-right ms-1"></i></button>
+        </form>
+        {% endif %}
+    </div>
+</main>
+{% include 'layouts/inicio-login/footer.html' %}
+<template id="filaModelo">
+    <tr>
+        <td><input class="form-control form-control-sm" name="unidad_nombre" maxlength="30" placeholder="1° A"></td>
+        <td><select class="form-select form-select-sm" name="unidad_tipo">{% for v, t in tipos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></td>
+        <td><input type="email" class="form-control form-control-sm" name="unidad_mail" maxlength="150" placeholder="propietario@mail.com"></td>
+        <td><button type="button" class="btn-quitar" title="Quitar"><i class="bi bi-x-lg"></i></button></td>
+    </tr>
+</template>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/registro_edificio.js' %}?v=1"></script>
+</body>
+</html>

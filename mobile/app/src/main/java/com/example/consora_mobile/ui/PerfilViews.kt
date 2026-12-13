@@ -41,7 +41,7 @@ fun Fragment.stat(parent: ViewGroup, valor: String?, etiqueta: String) = LinearL
 fun Fragment.abrirChatCon(otroId: Long, nombre: String, subtitulo: String, img: String?) {
     val usuario = (requireActivity() as MainActivity).usuario ?: return
     viewLifecycleOwner.lifecycleScope.launch {
-        val chatId = ChatRepository(requireContext()).obtenerOCrearIndividual(usuario.id, otroId)
+        val chatId = ChatRepository(requireContext()).abrirIndividual(usuario.id, otroId)
         startActivity(ChatActivity.intent(requireContext(), chatId, nombre, subtitulo, img))
     }
 }

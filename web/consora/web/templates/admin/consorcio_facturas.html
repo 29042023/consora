@@ -12,7 +12,7 @@
     {% if puede_cargar %}
     <button type="button" class="btn btn-primary btn-sm px-3" data-bs-toggle="modal" data-bs-target="#facturaModal"
             {% if not pendientes %}disabled title="No hay deudas pendientes"{% endif %}>
-        <i class="bi bi-plus-lg me-1"></i> Cargar factura
+        <i class="bi bi-plus-lg me-1"></i> Registrar pago
     </button>
     {% endif %}
 </div>
@@ -31,7 +31,7 @@
                     <div class="invoice-title">{{ f.deuda.descripcion }}</div>
                     <div class="invoice-meta">
                         <span class="chip-soft">{{ f.deuda.tipo_deuda }}</span>
-                        {{ f.proveedor }} · N° {{ f.nro_comprobante }} · {{ f.fecha|date:"d/m/Y" }}
+                        {{ f.proveedor }} · N° {{ f.nro_comprobante }} · {{ f.fecha|date:"d/m/Y" }}{% if f.medio_pago_texto %} · {{ f.medio_pago_texto }}{% endif %}
                     </div>
                 </div>
                 <div class="text-end">
@@ -86,16 +86,28 @@
 
 
 {% block modals %}
-<!-- MODAL: CARGAR FACTURA -->
+<!-- MODAL: REGISTRAR PAGO (el comprobante se lee y completa los datos) -->
 <div class="modal fade" id="facturaModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <form method="post" enctype="multipart/form-data" class="modal-content">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <form method="post" enctype="multipart/form-data" class="modal-content" id="facturaForm">
             {% csrf_token %}
             <div class="modal-header">
-                <h5 class="modal-title fw-bold">Cargar factura</h5>
+                <h5 class="modal-title fw-bold">Registrar pago</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <!-- Comprobante: al subirlo se leen sus datos -->
+                <label class="receipt-drop" id="comprobanteDrop">
+                    <input type="file" name="archivo" accept="application/pdf,image/*" id="comprobanteArchivo">
+                    <i class="bi bi-cloud-arrow-up"></i>
+                    <span>
+                        <strong id="comprobanteNombre">Subir comprobante de pago</strong>
+                        <small id="comprobanteAyuda">PDF o captura de la transferencia: completamos los datos por vos</small>
+                    </span>
+                </label>
+                <div class="receipt-status d-none" id="comprobanteEstado"></div>
+
+                <h6 class="form-section">Qué se paga</h6>
                 <label class="form-label small fw-semibold">Deuda</label>
                 <select name="id_deuda" class="form-select mb-3" id="facturaDeuda" required>
                     <option value="">Elegí la deuda a la que corresponde</option>
@@ -105,33 +117,67 @@
                     </option>
                     {% endfor %}
                 </select>
-
                 <div class="row g-3">
                     <div class="col-sm-6">
                         <label class="form-label small fw-semibold">Proveedor</label>
                         <input type="text" name="proveedor" class="form-control" id="facturaProveedor" required>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label small fw-semibold">N° de comprobante</label>
+                        <label class="form-label small fw-semibold">Medio de pago</label>
+                        <select name="medio_pago" class="form-select">
+                            <option value="">Sin especificar</option>
+                            {% for valor, texto in medios_pago %}<option value="{{ valor }}">{{ texto }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <h6 class="form-section">Datos del comprobante</h6>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">N° de comprobante u operación</label>
                         <input type="text" name="nro_comprobante" class="form-control" placeholder="0001-00001234" required>
                     </div>
-                    <div class="col-sm-6">
+                    <div class="col-sm-3 col-6">
                         <label class="form-label small fw-semibold">Fecha</label>
                         <input type="date" name="fecha" class="form-control" value="{{ hoy|date:'Y-m-d' }}" required>
                     </div>
-                    <div class="col-sm-6">
+                    <div class="col-sm-3 col-6">
                         <label class="form-label small fw-semibold">Importe</label>
                         <input type="number" name="importe" class="form-control" step="0.01" min="0.01" id="facturaImporte" required>
                     </div>
+                </div>
+
+                <h6 class="form-section">Cuenta destino</h6>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">Titular</label>
+                        <input type="text" name="titular" class="form-control" placeholder="A nombre de quién está la cuenta">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">CUIT / CUIL</label>
+                        <input type="text" name="cuit" class="form-control" placeholder="30-12345678-9" inputmode="numeric">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">CBU / CVU</label>
+                        <input type="text" name="cbu_cvu" class="form-control" placeholder="22 números" inputmode="numeric" maxlength="26">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">Alias</label>
+                        <input type="text" name="alias" class="form-control" placeholder="NOMBRE.ALIAS.CUENTA">
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold">Banco o billetera</label>
+                        <input type="text" name="banco" class="form-control" placeholder="Ej.: Banco Nación, Mercado Pago">
+                    </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold">Archivo (PDF o imagen)</label>
-                        <input type="file" name="archivo" class="form-control" accept="application/pdf,image/*">
+                        <label class="form-label small fw-semibold">Observaciones (opcional)</label>
+                        <textarea name="observaciones" class="form-control" rows="2"></textarea>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm px-3">Guardar</button>
+                <button type="submit" class="btn btn-primary btn-sm px-3" id="facturaGuardar">Guardar</button>
             </div>
         </form>
     </div>
@@ -149,5 +195,61 @@
         if (!proveedor.value) proveedor.value = opcion.dataset.proveedor || '';
         if (!importe.value) importe.value = opcion.dataset.importe || '';
     });
+
+    // Al subir el comprobante se leen sus datos y se completan los campos (nunca la deuda ni el proveedor)
+    (function () {
+        const form = document.getElementById('facturaForm');
+        const archivo = document.getElementById('comprobanteArchivo');
+        const estado = document.getElementById('comprobanteEstado');
+        const guardar = document.getElementById('facturaGuardar');
+        const etiquetas = {
+            fecha: 'fecha', importe: 'importe', nro_comprobante: 'N° de operación', cbu_cvu: 'CBU/CVU', alias: 'alias',
+            cuit: 'CUIT', titular: 'titular', banco: 'banco', medio_pago: 'medio de pago',
+        };
+        const mostrar = (clase, html) => { estado.className = 'receipt-status ' + clase; estado.innerHTML = html; };
+
+        archivo.addEventListener('change', async function () {
+            const elegido = this.files[0];
+            const drop = document.getElementById('comprobanteDrop');
+            form.querySelectorAll('.is-autofilled').forEach(c => c.classList.remove('is-autofilled'));
+            if (!elegido) { estado.className = 'receipt-status d-none'; return; }
+            drop.classList.add('has-file');
+            drop.querySelector('i').className = 'bi bi-file-earmark-check';
+            document.getElementById('comprobanteNombre').textContent = elegido.name;
+            document.getElementById('comprobanteAyuda').textContent = 'Tocá para cambiarlo';
+            mostrar('leyendo', '<span class="spinner-border spinner-border-sm"></span> Leyendo el comprobante…');
+            guardar.disabled = true;
+
+            const datos = new FormData();
+            datos.append('archivo', elegido);
+            try {
+                const r = await fetch('/api/comprobantes/leer/', {
+                    method: 'POST', body: datos, credentials: 'same-origin',
+                    headers: { 'X-CSRFToken': form.querySelector('[name=csrfmiddlewaretoken]').value, Accept: 'application/json' },
+                });
+                const json = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error((json.errores || ['No se pudo leer el comprobante.']).join(' '));
+                const completos = [];
+                Object.entries(json.datos).forEach(([campo, valor]) => {
+                    const input = form.elements[campo];
+                    if (!valor || !input) return;
+                    input.value = valor;
+                    input.classList.add('is-autofilled');
+                    completos.push(etiquetas[campo]);
+                });
+                if (completos.length) {
+                    mostrar('ok', '<i class="bi bi-magic"></i> Completamos ' + completos.join(', ') + '. Revisalos antes de guardar.');
+                } else {
+                    mostrar('error', '<i class="bi bi-info-circle"></i> No encontramos datos en el comprobante. Completalos a mano; el archivo se adjunta igual.');
+                }
+            } catch (e) {
+                mostrar('error', '<i class="bi bi-info-circle"></i> ' + e.message + ' El archivo se adjunta igual.');
+            } finally {
+                guardar.disabled = false;
+            }
+        });
+        // Si el usuario corrige un dato leído, deja de marcarse como autocompletado
+        form.addEventListener('input', e => e.target.classList.remove('is-autofilled'));
+    })();
 </script>
 {% endblock %}

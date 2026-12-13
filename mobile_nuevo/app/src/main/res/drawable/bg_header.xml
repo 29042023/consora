@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Encabezado: degradado diagonal azul a turquesa con brillos suaves -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="@color/consora_header_mid"
+                android:endColor="@color/consora_header_end"
+                android:startColor="@color/consora_navy_deep"
+                android:type="linear" />
+        </shape>
+    </item>
+    <item android:gravity="top|end" android:top="-110dp" android:right="-90dp" android:width="280dp" android:height="280dp">
+        <shape android:shape="oval">
+            <gradient
+                android:endColor="#0014A3A3"
+                android:gradientRadius="140dp"
+                android:startColor="@color/consora_header_circulo"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item android:gravity="top|start" android:top="-60dp" android:left="-80dp" android:width="220dp" android:height="220dp">
+        <shape android:shape="oval">
+            <gradient
+                android:endColor="#0038BDF8"
+                android:gradientRadius="110dp"
+                android:startColor="@color/consora_header_brillo"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

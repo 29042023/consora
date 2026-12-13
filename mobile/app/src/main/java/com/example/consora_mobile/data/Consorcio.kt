@@ -41,8 +41,35 @@ class ConsorcioRepository(private val context: Context) {
         }
     }
 
-    /** Consorcios que ve el usuario según su rol (los que representa, los habilitados o el suyo). */
-    suspend fun listarVisibles(usuario: Usuario): List<Consorcio> = withContext(Dispatchers.IO) {
+    /**
+     * Consorcios que ve el usuario según su rol. Con sesión en el servidor salen de la API (la misma
+     * base que la web); si no hay conexión, de la base local.
+     */
+    suspend fun listarVisibles(usuario: Usuario): List<Consorcio> {
+        val locales = listarVisiblesLocal(usuario)
+        if (!ApiConsora.conSesion(context)) return locales
+        val remotos = try {
+            ApiConsora.get(context, "/api/consorcios/").optJSONArray("consorcios") ?: return locales
+        } catch (e: ApiConsora.ApiException) {
+            return locales
+        }
+        return (0 until remotos.length()).map { i ->
+            val r = remotos.getJSONObject(i)
+            val nombre = r.getString("nombre")
+            // Mientras las demás pantallas usan la base local, se vincula por nombre; si no existe acá, id negativo
+            val local = locales.firstOrNull { it.nombre.equals(nombre, ignoreCase = true) }
+            Consorcio(
+                id = local?.id ?: -r.getLong("id"),
+                nombre = nombre,
+                direccion = r.optString("direccion"),
+                descripcion = r.optString("descripcion").takeIf { it.isNotBlank() && it != "null" },
+                img = local?.img,
+                cantidadFacturas = r.optInt("cant_facturas"),
+            )
+        }
+    }
+
+    private suspend fun listarVisiblesLocal(usuario: Usuario): List<Consorcio> = withContext(Dispatchers.IO) {
         ConsoraDatabase.get(context).readableDatabase.rawQuery(
             """SELECT c.id_consorcio, c.name_consorcio, c.direccion, c.descripcion, c.img_consorcio,
                       (SELECT COUNT(*) FROM factura f WHERE f.id_consorcio = c.id_consorcio)

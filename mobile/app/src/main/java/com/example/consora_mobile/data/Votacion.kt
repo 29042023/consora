@@ -94,8 +94,7 @@ class VotacionRepository(private val context: Context) {
         getInt(7), getInt(8), getInt(9), getInt(10) == 1, getLong(11),
     )
 
-    /** Votaciones de los consorcios que ve el usuario (todas o las de un consorcio). */
-    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<Votacion> = withContext(Dispatchers.IO) {
+    private suspend fun listarLocal(usuario: Usuario, consorcioId: Long?): List<Votacion> = withContext(Dispatchers.IO) {
         val filtro = if (consorcioId != null) " AND v.id_consorcio = $consorcioId" else ""
         db.readableDatabase.rawQuery(
             "$sqlVotacion WHERE v.id_consorcio IN (${usuario.sqlConsorciosVisibles})$filtro ORDER BY v.fecha DESC",
@@ -103,10 +102,13 @@ class VotacionRepository(private val context: Context) {
         ).use { c -> buildList { while (c.moveToNext()) add(c.votacion()) } }
     }
 
-    suspend fun detalle(votacionId: Long, usuarioId: Long): DetalleVotacion? = withContext(Dispatchers.IO) {
+    private suspend fun detalleLocal(votacionId: Long, usuarioId: Long): DetalleVotacion? = withContext(Dispatchers.IO) {
         val read = db.readableDatabase
         val v = read.rawQuery("$sqlVotacion WHERE v.id_votacion = ?", arrayOf(usuarioId.toString(), votacionId.toString()))
             .use { if (it.moveToFirst()) it.votacion() else null } ?: return@withContext null
+        // Solo la gente del consorcio y los proveedores invitados a cotizar
+        val invitado = Permisos.existe(read, "SELECT 1 FROM votacion_contrato WHERE id_votacion = ? AND id_proveedor = ?", votacionId, usuarioId)
+        if (!invitado && !Permisos.veConsorcio(read, usuarioId, v.consorcioId)) return@withContext null
 
         val propuestas = read.rawQuery(
             """SELECT vc.id_votacion_contrato, u.id_user, u.name_surname, u.img, vc.propuesta_pdf, vc.aceptacion, vc.contratado
@@ -178,7 +180,7 @@ class VotacionRepository(private val context: Context) {
     }
 
     /** Crea la votación con sus documentos; en contratación invita por chat a los proveedores. */
-    suspend fun crear(
+    private suspend fun crearLocal(
         adminId: Long, consorcioId: Long, consorcio: String, tipo: String, detalle: String, fechaLimite: String,
         proveedores: List<Long>, documentos: List<ArchivoGuardado>,
     ): Long = withContext(Dispatchers.IO) {
@@ -191,12 +193,12 @@ class VotacionRepository(private val context: Context) {
             put("fecha_limite", fechaLimite)
         })
         documentos.forEach { agregarDoc(id, it) }
-        if (tipo == Votacion.CONTRATACION) proveedores.forEach { invitar(id, consorcio, detalle, adminId, it) }
+        if (tipo == Votacion.CONTRATACION) proveedores.forEach { invitarLocal(id, consorcio, detalle, adminId, it) }
         id
     }
 
     /** Invita a un proveedor: se guarda la invitación y le llega un mensaje por chat. */
-    suspend fun invitar(votacionId: Long, consorcio: String, detalle: String, adminId: Long, proveedorId: Long) =
+    private suspend fun invitarLocal(votacionId: Long, consorcio: String, detalle: String, adminId: Long, proveedorId: Long) =
         withContext(Dispatchers.IO) {
             val w = db.writableDatabase
             val invitacion = w.insertOrThrow("votacion_contrato", null, ContentValues().apply {
@@ -214,7 +216,7 @@ class VotacionRepository(private val context: Context) {
         }
 
     /** Cancela una invitación que todavía no se respondió (el mensaje queda sin la tarjeta). */
-    suspend fun cancelarInvitacion(propuestaId: Long) = withContext(Dispatchers.IO) {
+    private suspend fun cancelarInvitacionLocal(propuestaId: Long) = withContext(Dispatchers.IO) {
         db.writableDatabase.delete("votacion_contrato", "id_votacion_contrato = ? AND aceptacion IS NULL", arrayOf(propuestaId.toString()))
     }
 
@@ -237,7 +239,7 @@ class VotacionRepository(private val context: Context) {
             )
         }
 
-    suspend fun votar(votacionId: Long, usuarioId: Long, voto: String) = withContext(Dispatchers.IO) {
+    private suspend fun votarLocal(votacionId: Long, usuarioId: Long, voto: String) = withContext(Dispatchers.IO) {
         db.writableDatabase.insertWithOnConflict("votacion_user", null, ContentValues().apply {
             put("id_votacion", votacionId)
             put("id_user", usuarioId)
@@ -246,7 +248,7 @@ class VotacionRepository(private val context: Context) {
         }, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
     }
 
-    suspend fun cerrar(votacionId: Long, usuarioId: Long? = null) = withContext(Dispatchers.IO) {
+    private suspend fun cerrarLocal(votacionId: Long, usuarioId: Long?) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.update("votacion", ContentValues().apply { put("fecha_limite", Votacion.ahora()) },
             "id_votacion = ?", arrayOf(votacionId.toString()))
@@ -256,7 +258,7 @@ class VotacionRepository(private val context: Context) {
     }
 
     /** Al cerrar, el administrador marca a qué proveedor se contrata. */
-    suspend fun contratar(votacionId: Long, propuestaId: Long, usuarioId: Long? = null) = withContext(Dispatchers.IO) {
+    private suspend fun contratarLocal(votacionId: Long, propuestaId: Long, usuarioId: Long?) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.execSQL("UPDATE votacion_contrato SET contratado = (id_votacion_contrato = ?) WHERE id_votacion = ?",
             arrayOf<Any>(propuestaId, votacionId))
@@ -282,8 +284,63 @@ class VotacionRepository(private val context: Context) {
         Archivos.borrar(doc.doc)
     }
 
-    suspend fun eliminar(votacionId: Long) = withContext(Dispatchers.IO) {
+    private suspend fun eliminarLocal(votacionId: Long) = withContext(Dispatchers.IO) {
         db.writableDatabase.delete("votacion", "id_votacion = ?", arrayOf(votacionId.toString()))
+    }
+    // ---- Con sesión en el servidor, las votaciones salen de la API (id negativo = votación del servidor) ----
+
+    private val remota by lazy { VotacionRemota(context) }
+    private val conServidor get() = ApiConsora.conSesion(context)
+
+    /** Votaciones de los consorcios que ve el usuario (todas o las de un consorcio). */
+    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<Votacion> {
+        if (conServidor) try {
+            return remota.listar(usuario.id, consorcioId)
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se muestra lo que hay en la base local
+        }
+        return listarLocal(usuario, consorcioId)
+    }
+
+    suspend fun detalle(votacionId: Long, usuarioId: Long): DetalleVotacion? =
+        if (votacionId < 0) remota.detalle(votacionId, usuarioId) else detalleLocal(votacionId, usuarioId)
+
+    /** Crea la votación (en el servidor si hay sesión). Devuelve su id, o null si el servidor la rechazó. */
+    suspend fun crear(
+        adminId: Long, consorcioId: Long, consorcio: String, tipo: String, detalle: String, fechaLimite: String,
+        proveedores: List<Long>, documentos: List<ArchivoGuardado>,
+    ): Long? = if (conServidor) {
+        remota.crear(consorcio, tipo, detalle, fechaLimite, if (tipo == Votacion.CONTRATACION) proveedores.map { nombreUsuario(it) } else emptyList())
+    } else crearLocal(adminId, consorcioId, consorcio, tipo, detalle, fechaLimite, proveedores, documentos)
+
+    suspend fun invitar(votacionId: Long, consorcio: String, detalle: String, adminId: Long, proveedorId: Long) {
+        if (votacionId < 0) remota.invitar(votacionId, nombreUsuario(proveedorId))
+        else invitarLocal(votacionId, consorcio, detalle, adminId, proveedorId)
+    }
+
+    suspend fun cancelarInvitacion(propuestaId: Long, votacionId: Long) {
+        if (votacionId < 0) remota.cancelarInvitacion(votacionId, propuestaId) else cancelarInvitacionLocal(propuestaId)
+    }
+
+    suspend fun votar(votacionId: Long, usuarioId: Long, voto: String) {
+        if (votacionId < 0) remota.votar(votacionId, voto) else votarLocal(votacionId, usuarioId, voto)
+    }
+
+    suspend fun cerrar(votacionId: Long, usuarioId: Long? = null) {
+        if (votacionId < 0) remota.cerrar(votacionId) else cerrarLocal(votacionId, usuarioId)
+    }
+
+    suspend fun contratar(votacionId: Long, propuestaId: Long, usuarioId: Long? = null) {
+        if (votacionId < 0) remota.contratar(votacionId, propuestaId) else contratarLocal(votacionId, propuestaId, usuarioId)
+    }
+
+    suspend fun eliminar(votacionId: Long) {
+        if (votacionId < 0) remota.eliminar(votacionId) else eliminarLocal(votacionId)
+    }
+
+    private suspend fun nombreUsuario(id: Long): String = withContext(Dispatchers.IO) {
+        db.readableDatabase.rawQuery("SELECT name_surname FROM user WHERE id_user = ?", arrayOf(id.toString()))
+            .use { if (it.moveToFirst()) it.getString(0) else "" }
     }
 }
 

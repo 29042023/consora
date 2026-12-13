@@ -25,6 +25,14 @@ SCOPES = [
 ]
 
 
+# Para iniciar sesión con Google alcanza con saber el mail de la cuenta
+SCOPES_LOGIN = [
+    'openid',
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/userinfo.profile',
+]
+
+
 class GoogleError(Exception):
     """Error al hablar con Google (credenciales vencidas, API deshabilitada, sin internet...)."""
 
@@ -69,7 +77,7 @@ def descifrar(texto):
 
 # ---------- OAuth: vincular la cuenta ----------
 
-def _flow(state=None):
+def _flow(state=None, scopes=None):
     from google_auth_oauthlib.flow import Flow
     if settings.DEBUG:
         # En desarrollo el callback es http://127.0.0.1 (sin HTTPS)
@@ -84,7 +92,7 @@ def _flow(state=None):
             'token_uri': 'https://oauth2.googleapis.com/token',
             'redirect_uris': [settings.GOOGLE_REDIRECT_URI],
         }},
-        scopes=SCOPES, state=state, redirect_uri=settings.GOOGLE_REDIRECT_URI,
+        scopes=scopes or SCOPES, state=state, redirect_uri=settings.GOOGLE_REDIRECT_URI,
     )
 
 
@@ -94,6 +102,32 @@ def url_autorizacion():
     # access_type=offline + prompt=consent: Google devuelve el refresh_token para renovar el acceso
     url, state = flow.authorization_url(access_type='offline', prompt='consent', include_granted_scopes='true')
     return url, state, getattr(flow, 'code_verifier', None)
+
+
+def url_login():
+    """Como url_autorizacion, pero solo pide el mail (para iniciar sesión con Google)."""
+    flow = _flow(scopes=SCOPES_LOGIN)
+    url, state = flow.authorization_url(prompt='select_account')
+    return url, state, getattr(flow, 'code_verifier', None)
+
+
+def email_login(url_respuesta, state, code_verifier):
+    """Devuelve el mail verificado de la cuenta de Google con la que se inició sesión."""
+    from googleapiclient.discovery import build
+
+    flow = _flow(state, scopes=SCOPES_LOGIN)
+    if code_verifier:
+        flow.code_verifier = code_verifier
+    try:
+        flow.fetch_token(authorization_response=url_respuesta)
+        info = build('oauth2', 'v2', credentials=flow.credentials, cache_discovery=False).userinfo().get().execute()
+    except Exception as e:  # noqa: BLE001
+        logger.exception('No se pudo iniciar sesión con Google')
+        _avisar_si_no_responde(e)
+        raise GoogleError(str(e)) from e
+    if not info.get('email') or not info.get('verified_email', True):
+        raise GoogleError('La cuenta de Google no tiene un mail verificado.')
+    return info['email']
 
 
 def vincular(usuario, url_respuesta, state, code_verifier):
@@ -169,11 +203,19 @@ def _servicio(cuenta):
     return build('calendar', 'v3', credentials=cred, cache_discovery=False)
 
 
+def _avisar_si_no_responde(e):
+    """Si Google no respondió (y no fue un problema de permisos), se muestra el aviso en la app."""
+    from . import estado
+    if estado.es_falla_de_conexion(e):
+        estado.marcar_google_caido()
+
+
 def _ejecutar(peticion):
     try:
         return peticion.execute()
     except Exception as e:  # noqa: BLE001
         logger.exception('Error de Google Calendar')
+        _avisar_si_no_responde(e)
         raise GoogleError(str(e)) from e
 
 

@@ -1,6 +1,17 @@
-import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { api, DJANGO } from '../api'
 import { useSesion } from '../sesion'
+
+// Errores del inicio de sesión con Google (Django vuelve a /app/login?error=codigo)
+const ERRORES_GOOGLE = {
+  google_no_configurado: 'El inicio de sesión con Google todavía no está habilitado en el servidor.',
+  google_cancelado: 'Cancelaste el inicio de sesión con Google.',
+  google_fallo: 'No se pudo iniciar sesión con Google. Probá de nuevo.',
+  google_caido: 'Google no está respondiendo en este momento. Ingresá con tu email y contraseña.',
+  google_sin_cuenta: 'No hay una cuenta de Consora con ese mail de Google. Ingresá con tu email y contraseña.',
+  cuenta_inactiva: 'Tu cuenta no está activa. Contactá al soporte.',
+}
 
 export default function Login() {
   const { usuario, ingresar } = useSesion()
@@ -9,8 +20,20 @@ export default function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [verClave, setVerClave] = useState(false)
-  const [error, setError] = useState('')
+  const [params] = useSearchParams()
+  const [error, setError] = useState(ERRORES_GOOGLE[params.get('error')] || '')
   const [enviando, setEnviando] = useState(false)
+  const [recordar, setRecordar] = useState(false)
+  const [conGoogle, setConGoogle] = useState(false)
+  const [googleCaido, setGoogleCaido] = useState(false)
+
+  // Si Google no responde, se puede entrar igual con email y contraseña
+  useEffect(() => { api.get('/estado/').then(r => setGoogleCaido(r.google_caido)).catch(() => {}) }, [])
+
+  const entrarConGoogle = () => {
+    setConGoogle(true)
+    window.location.href = `${DJANGO}/google/login/?volver=app&recordar=${recordar ? 1 : 0}`
+  }
 
   if (usuario) return <Navigate to={location.state?.desde || '/'} replace />
 
@@ -20,7 +43,7 @@ export default function Login() {
     setEnviando(true)
     setError('')
     try {
-      await ingresar(email.trim(), password)
+      await ingresar(email.trim(), password, recordar)
       navigate(location.state?.desde || '/', { replace: true })
     } catch (err) {
       setError(err.message)
@@ -58,6 +81,20 @@ export default function Login() {
 
           {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
+          {googleCaido && (
+            <div className="google-caido-login">
+              <i className="bi bi-exclamation-triangle-fill" />
+              <span>El ingreso con Google no está disponible en este momento. <strong>Ingresá con tu email y contraseña.</strong></span>
+            </div>
+          )}
+          <button type="button" className="google-btn" onClick={entrarConGoogle} disabled={conGoogle || googleCaido}>
+            {conGoogle
+              ? <><span className="spinner-border spinner-border-sm" /><span>Conectando con Google…</span></>
+              : <><span className="google-icon">G</span><span>Continuar con Google</span></>}
+          </button>
+
+          <div className="divider"><span>o continuar con email</span></div>
+
           <form onSubmit={enviar} noValidate>
             <div className="form-group">
               <label htmlFor="email">Email</label>
@@ -77,6 +114,14 @@ export default function Login() {
                   <i className={'bi ' + (verClave ? 'bi-eye-slash' : 'bi-eye')} />
                 </button>
               </div>
+            </div>
+            <div className="login-options">
+              <label className="remember">
+                <input type="checkbox" checked={recordar} onChange={e => setRecordar(e.target.checked)} />
+                <span className="checkmark" />
+                Recordarme
+              </label>
+              <span className="secure-login"><i className="bi bi-shield-check" /> Acceso seguro</span>
             </div>
             <button type="submit" className="login-btn" disabled={enviando}>
               {enviando ? 'Ingresando…' : <>Ingresar <i className="bi bi-arrow-right" /></>}

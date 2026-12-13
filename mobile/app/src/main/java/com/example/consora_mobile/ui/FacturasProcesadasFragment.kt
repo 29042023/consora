@@ -38,6 +38,7 @@ class FacturasProcesadasFragment : Fragment() {
         inflateSection(inflater, container, getString(R.string.facturas_procesadas_titulo), getString(R.string.facturas_procesadas_subtitulo))
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        bloquearCapturas()
         val content = view.findViewById<LinearLayout>(R.id.sectionContent)
         val buscador = layoutInflater.inflate(R.layout.view_buscador, content, false)
         buscador.findViewById<View>(R.id.btnFiltros).visibility = View.GONE

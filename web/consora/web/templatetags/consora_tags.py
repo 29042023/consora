@@ -1,3 +1,4 @@
+from django.core.files.storage import default_storage
 from django import template
 from django.conf import settings
 from django.templatetags.static import static
@@ -18,14 +19,18 @@ def mensajes_sin_leer(usuario):
 def img_url(ruta):
     """Convierte una ruta de imagen guardada en la base en una URL.
 
-    Las imágenes se guardan en MEDIA_ROOT (img/usuarios, img/publicaciones, img/consorcios).
+    Las imágenes se guardan en el almacenamiento de archivos (img/usuarios, img/publicaciones, img/consorcios).
     Por compatibilidad con la app mobile, "asset:img/..." apunta a static/img/...
     """
     if not ruta:
         return ''
     if ruta.startswith('asset:'):
         return static(ruta[len('asset:'):])
-    return settings.MEDIA_URL + ruta
+    # Los documentos (facturas, contratos, títulos...) pasan por una vista que exige sesión y permiso
+    if ruta.startswith('docs/'):
+        return '/archivos/' + ruta
+    # Imágenes: en la PC /media/<ruta>; en producción con R2, enlace firmado al archivo.
+    return default_storage.url(ruta)
 
 
 @register.filter

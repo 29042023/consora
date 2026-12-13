@@ -7,6 +7,7 @@ import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fecha } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 const ICONOS = {
   contrato: 'bi-file-earmark-text', pago: 'bi-cash-coin', votacion: 'bi-check2-square',
@@ -62,10 +63,7 @@ export default function Historial() {
       </div>
 
       <div className="vote-filters">
-        <select className="form-select form-select-sm" value={consorcio} onChange={e => filtro('consorcio', e.target.value)}>
-          <option value="">Todos los edificios</option>
-          {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-        </select>
+        <SelectorEdificio consorcios={datos.mis_consorcios} valor={consorcio} onCambiar={v => filtro('consorcio', v)} vacio="Todos los edificios" flotante compacto />
         <select className="form-select form-select-sm" value={params.get('categoria') || ''} onChange={e => filtro('categoria', e.target.value)}>
           <option value="">Todo</option>
           {datos.categorias.map(c => <option key={c.valor} value={c.valor}>{c.texto}</option>)}
@@ -113,9 +111,7 @@ export default function Historial() {
         </>
       }>
         <label className="form-label small fw-semibold">Edificio</label>
-        <select className="form-select mb-3" value={form.id_consorcio || ''} onChange={e => setForm(f => ({ ...f, id_consorcio: e.target.value }))}>
-          {datos.gestionables.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-        </select>
+        <SelectorEdificio consorcios={datos.gestionables} valor={form.id_consorcio || ''} onCambiar={v => setForm(f => ({ ...f, id_consorcio: v }))} clase="mb-3" />
         <div className="row g-2 mb-3">
           <div className="col-7">
             <label className="form-label small fw-semibold">Tipo</label>

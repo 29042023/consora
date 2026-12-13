@@ -4,6 +4,7 @@ import { api } from '../api'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
 import { fecha, moneda } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 export default function FacturasProcesadas() {
   const [params, setParams] = useSearchParams()
@@ -41,10 +42,7 @@ export default function FacturasProcesadas() {
       </div>
 
       <div className="vote-filters">
-        <select className="form-select form-select-sm" value={consorcio} onChange={e => filtro('consorcio', e.target.value)}>
-          <option value="">Todos los consorcios</option>
-          {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-        </select>
+        <SelectorEdificio consorcios={datos.mis_consorcios} valor={consorcio} onCambiar={v => filtro('consorcio', v)} vacio="Todos los consorcios" flotante compacto />
         <select className="form-select form-select-sm" value={params.get('tipo') || ''} onChange={e => filtro('tipo', e.target.value)}>
           <option value="">Todos los tipos</option>
           {datos.tipos.map(t => <option key={t.id} value={t.id}>{t.nombre}</option>)}

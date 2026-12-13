@@ -1,13 +1,16 @@
 from django.contrib import admin
 from .models import (
-    Rol, EstadoCuenta, Usuario, Administrador, Asistente, Consorcio,
+    Rol, EstadoCuenta, TipoReclamo, Reclamo, DocumentoConsorcio, Usuario, Administrador, Asistente, Consorcio,
     AsistenteConsorcio, MotivoHistorial, Historial, HistorialDoc,
     TipoChat, Chat, MiembroChat, MensajeChat,
     PropietarioConsorcio, TareaAsistente, CuentaMarketplace, ImgCuentaMarketplace, Resena,
     TipoDeuda, Deuda, Factura, AgendaEvento, TituloAdministrador,
     Votacion, VotacionUser, VotacionContrato, DocVotacion,
     GoogleCuenta, Reunion, ReunionParticipante, DocReunion,
-    FormaPagoContrato, ContratoProveedor, HistorialConsorcio,
+    FormaPagoContrato, ContratoProveedor, HistorialConsorcio, EspacioComun, Reserva,
+    UnidadFuncional, CuentaBancariaConsorcio, RubroExpensa, LiquidacionExpensa, GastoLiquidacion, CargoParticular,
+    ExpensaUnidad, PagoExpensa, CarteleraConsorcio, CategoriaCartelera, PublicacionCartelera, ReaccionCartelera,
+    Notificacion, PlanSuscripcion, Suscripcion, PagoSuscripcion,
 )
 
 
@@ -205,3 +208,145 @@ class ContratoProveedorAdmin(admin.ModelAdmin):
 class HistorialConsorcioAdmin(admin.ModelAdmin):
     list_display = ('consorcio', 'categoria', 'descripcion', 'fecha', 'time', 'manual')
     list_filter = ('categoria', 'consorcio')
+
+
+@admin.register(EspacioComun)
+class EspacioComunAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'tipo', 'consorcio', 'hora_desde', 'hora_hasta', 'duracion_turno', 'costo', 'activo')
+    list_filter = ('tipo', 'activo', 'consorcio')
+
+
+@admin.register(Reserva)
+class ReservaAdmin(admin.ModelAdmin):
+    list_display = ('espacio', 'usuario', 'unidad', 'fecha', 'hora_desde', 'hora_hasta', 'invitados', 'estado')
+    list_filter = ('estado', 'espacio__consorcio')
+
+
+@admin.register(TipoReclamo)
+class TipoReclamoAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'categoria', 'prioridad', 'orden', 'activo')
+    list_filter = ('prioridad', 'categoria', 'activo')
+    list_editable = ('prioridad', 'orden', 'activo')
+
+
+@admin.register(Reclamo)
+class ReclamoAdmin(admin.ModelAdmin):
+    list_display = ('tipo', 'prioridad', 'consorcio', 'usuario', 'unidad', 'estado', 'creado_en')
+    list_filter = ('prioridad', 'estado', 'consorcio')
+
+
+@admin.register(DocumentoConsorcio)
+class DocumentoConsorcioAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'categoria', 'consorcio', 'vencimiento', 'visible_propietarios', 'subido_en')
+    list_filter = ('categoria', 'consorcio', 'visible_propietarios')
+
+
+# ---------- Expensas ----------
+
+@admin.register(UnidadFuncional)
+class UnidadFuncionalAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'consorcio', 'tipo', 'piso', 'superficie', 'coeficiente', 'activa')
+    list_filter = ('consorcio', 'tipo', 'activa')
+    search_fields = ('nombre',)
+
+
+@admin.register(CuentaBancariaConsorcio)
+class CuentaBancariaConsorcioAdmin(admin.ModelAdmin):
+    list_display = ('consorcio', 'banco', 'titular', 'alias', 'principal', 'activa')
+    list_filter = ('consorcio', 'activa')
+
+
+@admin.register(RubroExpensa)
+class RubroExpensaAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'grupo', 'icono', 'orden', 'activo')
+    list_filter = ('grupo', 'activo')
+    list_editable = ('orden', 'activo')
+
+
+class GastoLiquidacionInline(admin.TabularInline):
+    model = GastoLiquidacion
+    extra = 0
+
+
+@admin.register(LiquidacionExpensa)
+class LiquidacionExpensaAdmin(admin.ModelAdmin):
+    list_display = ('consorcio', 'periodo', 'estado', 'primer_vencimiento', 'segundo_vencimiento', 'emitida_en')
+    list_filter = ('estado', 'consorcio')
+    inlines = [GastoLiquidacionInline]
+
+
+@admin.register(CargoParticular)
+class CargoParticularAdmin(admin.ModelAdmin):
+    list_display = ('concepto', 'unidad', 'importe', 'liquidacion', 'creado_en')
+    list_filter = ('unidad__consorcio',)
+
+
+class PagoExpensaInline(admin.TabularInline):
+    model = PagoExpensa
+    extra = 0
+    fk_name = 'expensa'
+
+
+@admin.register(ExpensaUnidad)
+class ExpensaUnidadAdmin(admin.ModelAdmin):
+    list_display = ('unidad', 'liquidacion', 'coeficiente', 'ordinarias', 'extraordinarias', 'particulares',
+                    'saldo_anterior', 'intereses', 'total', 'estado')
+    list_filter = ('estado', 'liquidacion__consorcio')
+    inlines = [PagoExpensaInline]
+
+
+@admin.register(PagoExpensa)
+class PagoExpensaAdmin(admin.ModelAdmin):
+    list_display = ('expensa', 'usuario', 'medio', 'importe', 'estado', 'fecha_pago', 'revisado_por')
+    list_filter = ('estado', 'medio')
+
+
+# ---------- Cartelera ----------
+
+@admin.register(CarteleraConsorcio)
+class CarteleraConsorcioAdmin(admin.ModelAdmin):
+    list_display = ('consorcio', 'habilitada', 'requiere_aprobacion', 'permite_ventas', 'actualizada_en')
+
+
+@admin.register(CategoriaCartelera)
+class CategoriaCarteleraAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'codigo', 'solo_administracion', 'permite_precio', 'orden')
+    list_editable = ('orden',)
+
+
+@admin.register(PublicacionCartelera)
+class PublicacionCarteleraAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'consorcio', 'autor', 'categoria', 'estado', 'fijada', 'creada_en')
+    list_filter = ('estado', 'categoria', 'consorcio', 'fijada')
+    search_fields = ('titulo', 'texto')
+
+
+@admin.register(ReaccionCartelera)
+class ReaccionCarteleraAdmin(admin.ModelAdmin):
+    list_display = ('publicacion', 'usuario', 'creada_en')
+
+
+# ---------- Notificaciones y suscripciones ----------
+
+@admin.register(Notificacion)
+class NotificacionAdmin(admin.ModelAdmin):
+    list_display = ('titulo', 'usuario', 'tipo', 'consorcio', 'leida_en', 'creada_en')
+    list_filter = ('tipo',)
+
+
+@admin.register(PlanSuscripcion)
+class PlanSuscripcionAdmin(admin.ModelAdmin):
+    list_display = ('nombre', 'destinatario', 'precio_mensual', 'precio_asistente', 'activo')
+    list_filter = ('destinatario', 'activo')
+
+
+@admin.register(Suscripcion)
+class SuscripcionAdmin(admin.ModelAdmin):
+    list_display = ('usuario', 'plan', 'estado', 'desde', 'dia_vencimiento')
+    list_filter = ('estado', 'plan')
+
+
+@admin.register(PagoSuscripcion)
+class PagoSuscripcionAdmin(admin.ModelAdmin):
+    list_display = ('suscripcion', 'periodo', 'total', 'estado', 'medio', 'pagado_en')
+    list_filter = ('estado',)

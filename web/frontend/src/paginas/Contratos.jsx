@@ -6,6 +6,7 @@ import { useTitulo } from '../componentes/Layout'
 import NuevoContrato from '../componentes/NuevoContrato'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fecha, moneda } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 const ESTADOS = [['', 'Todos'], ['vigente', 'Vigentes'], ['finalizado', 'Finalizados'], ['cancelado', 'Cancelados']]
 
@@ -101,10 +102,7 @@ export default function Contratos() {
 
       <div className="vote-filters">
         {datos.mis_consorcios.length > 0 && (
-          <select className="form-select form-select-sm" value={consorcio} onChange={e => filtro('consorcio', e.target.value)}>
-            <option value="">Todos los consorcios</option>
-            {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
+          <SelectorEdificio consorcios={datos.mis_consorcios} valor={consorcio} onCambiar={v => filtro('consorcio', v)} vacio="Todos los consorcios" flotante compacto />
         )}
         <div className="vote-chips">
           {ESTADOS.map(([v, t]) => (

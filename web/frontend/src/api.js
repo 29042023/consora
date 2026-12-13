@@ -30,6 +30,10 @@ async function pedir(url, { method = 'GET', datos } = {}) {
   const r = await fetch('/api' + url, opciones)
   const json = await r.json().catch(() => ({}))
   if (!r.ok) {
+    // La base de datos no responde: toda la app muestra la pantalla de mantenimiento
+    if (r.status === 503 && json.codigo === 'base_caida') {
+      window.dispatchEvent(new CustomEvent('consora:base-caida', { detail: json.errores?.[0] }))
+    }
     const mensajes = (json.mensajes || []).filter(m => m.tipo === 'error').map(m => m.texto)
     throw new ErrorApi(r.status, json.errores || (mensajes.length ? mensajes : [json.detail || 'Ocurrió un error. Probá de nuevo.']))
   }

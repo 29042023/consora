@@ -9,7 +9,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="{% static 'css/login.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/login.css' %}?v=3">
     <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
     <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
 </head>
@@ -78,7 +78,13 @@
                 <p>Accedé a tu cuenta para continuar con la gestión de tu consorcio.</p>
             </div>
 
-            <button type="button" class="google-btn" id="googleLogin">
+            {% if google_caido %}
+            <div style="display:flex;gap:10px;align-items:flex-start;background:#fffbeb;border:1px solid #fde68a;color:#78350f;border-radius:12px;padding:10px 14px;font-size:.85rem;margin-bottom:12px;">
+                <i class="bi bi-exclamation-triangle-fill" style="color:#d97706;margin-top:2px;"></i>
+                <span>El ingreso con Google no está disponible en este momento. <strong>Ingresá con tu email y contraseña.</strong></span>
+            </div>
+            {% endif %}
+            <button type="button" class="google-btn" id="googleLogin"{% if google_caido %} disabled style="opacity:.5;cursor:not-allowed;"{% endif %}>
                 <span class="google-icon">G</span>
                 <span>Continuar con Google</span>
             </button>
@@ -133,7 +139,7 @@
 
                 <div class="login-options">
                     <label class="remember">
-                        <input type="checkbox" id="remember">
+                        <input type="checkbox" id="remember" name="remember">
                         <span class="checkmark"></span>
                         Recordarme
                     </label>
@@ -189,46 +195,79 @@
             <div class="modal-body">
                 <p class="modal-description">Completá tus datos para comenzar a utilizar Consora.</p>
 
-                <form id="registerForm" method="post">
+                <form id="registerForm" method="post" action="{% url 'registro_administracion' %}" enctype="multipart/form-data" novalidate>
                     {% csrf_token %}
 
                     <div class="mb-3">
                         <label class="form-label" for="registerName">Nombre completo</label>
-                        <input type="text" id="registerName" class="form-control modal-input" placeholder="Juan Pérez" required>
+                        <input type="text" id="registerName" name="nombre" class="form-control modal-input" placeholder="Juan Pérez" maxlength="150" required>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label" for="registerEmail">Email</label>
-                        <input type="email" id="registerEmail" class="form-control modal-input" placeholder="tu@email.com" required>
+                        <input type="email" id="registerEmail" name="mail" class="form-control modal-input" placeholder="tu@email.com" maxlength="150" required>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label" for="registerRole">Tipo de usuario</label>
                         <select id="registerRole" class="form-select modal-input" required>
                             <option value="">Seleccionar...</option>
-                            <option>Propietario / Residente</option>
-                            <option>Administración</option>
-                            <option>Proveedor</option>
+                            <option value="propietario">Propietario / Residente</option>
+                            <option value="administracion">Administración</option>
+                            <option value="proveedor">Proveedor</option>
                         </select>
+                    </div>
+
+                    <div id="registerRoleInfo" class="register-info d-none"></div>
+
+                    <!-- Administración: se verifica la matrícula antes de crear la cuenta -->
+                    <div id="registerAdminFields" class="d-none">
+                        <div class="register-info">
+                            <i class="bi bi-shield-check"></i>
+                            <span>Verificamos tu matrícula antes de habilitar la cuenta. Te avisamos por mail y ahí completás tus datos.</span>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerDni">DNI</label>
+                                <input type="text" id="registerDni" name="dni" class="form-control modal-input" inputmode="numeric" maxlength="12" placeholder="Sin puntos">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerPhone">Teléfono <small class="text-secondary">(opcional)</small></label>
+                                <input type="tel" id="registerPhone" name="telefono" class="form-control modal-input" maxlength="30" placeholder="11 5555-1234">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerMatricula">N.º de matrícula</label>
+                                <input type="text" id="registerMatricula" name="matricula" class="form-control modal-input" maxlength="50" placeholder="Ej.: 12345">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerEnte">Otorgada por</label>
+                                <input type="text" id="registerEnte" name="ente_otorgante" class="form-control modal-input" maxlength="150" placeholder="Registro Público de Administradores">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerCertificado">Certificado o matrícula de administrador</label>
+                            <input type="file" id="registerCertificado" name="certificado" class="form-control modal-input" accept=".pdf,.jpg,.jpeg,.png">
+                            <small class="text-secondary">PDF o imagen, hasta 10 MB.</small>
+                        </div>
                     </div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label" for="registerPassword">Contraseña</label>
-                            <input type="password" id="registerPassword" class="form-control modal-input" placeholder="Mínimo 6 caracteres" minlength="6" required>
+                            <input type="password" id="registerPassword" name="password" class="form-control modal-input" placeholder="8 o más, con letras y números" minlength="8" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="registerPassword2">Repetir contraseña</label>
-                            <input type="password" id="registerPassword2" class="form-control modal-input" placeholder="Repetí la contraseña" minlength="6" required>
+                            <input type="password" id="registerPassword2" name="password2" class="form-control modal-input" placeholder="Repetí la contraseña" minlength="8" required>
                         </div>
                     </div>
 
                     <label class="terms-check mt-3">
-                        <input type="checkbox" id="acceptTerms" required>
-                        <span>Acepto los términos y condiciones y la política de privacidad.</span>
+                        <input type="checkbox" id="acceptTerms" name="terminos" value="1" required>
+                        <span>Leí y acepto los <a href="{% url 'terminos' %}" target="_blank" rel="noopener">términos y condiciones</a> y la <a href="{% url 'privacidad' %}" target="_blank" rel="noopener">política de privacidad</a>.</span>
                     </label>
 
-                    <button type="submit" class="login-btn mt-4">
+                    <button type="submit" class="login-btn mt-4" id="registerSubmit">
                         <span>Crear cuenta</span>
                         <i class="bi bi-arrow-right"></i>
                     </button>
@@ -277,7 +316,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/login.js' %}?v=2"></script>
+<script src="{% static 'js/login.js' %}?v=5"></script>
 
 </body>
 </html>

@@ -36,6 +36,39 @@
 
     <string name="error_login_invalid">Email o contraseña incorrectos.</string>
     <string name="error_login_inactive">Tu cuenta no está activa. Contactá al soporte.</string>
+    <!-- Base de datos caída -->
+    <string name="base_caida_dibujo">Edificio en refacción</string>
+    <string name="base_caida_etiqueta">Base de datos fuera de servicio</string>
+    <string name="base_caida_titulo">Estamos en refacción</string>
+    <string name="base_caida_texto">No pudimos conectarnos con la base de datos. Estamos trabajando para solucionarlo; probá de nuevo en unos minutos.</string>
+    <string name="base_caida_detalle">Tus datos están a salvo: solo no podemos leerlos en este momento. Intentaremos de nuevo más tarde.</string>
+    <string name="base_caida_reintentar">Reintentar ahora</string>
+    <string name="base_caida_auto">La app se vuelve a intentar sola cada minuto.</string>
+    <string name="base_caida_probando">Probando la conexión…</string>
+    <string name="base_caida_sigue">Todavía no responde. Probá de nuevo en un rato.</string>
+    <!-- Google caído -->
+    <string name="google_caido_login">El ingreso con Google no está disponible en este momento. Ingresá con tu email y contraseña.</string>
+    <string name="google_caido_titulo">Google está funcionando mal</string>
+    <string name="google_caido_texto">En este momento Google no está respondiendo bien. Crear reuniones de Google Meet y sincronizar con Google Calendar puede no funcionar correctamente.\n\nTodas las demás funciones de CONSORA (consorcios, facturas, votaciones, chat, reservas…) andan con normalidad.</string>
+    <string name="google_caido_entendido">Entendido</string>
+    <string name="google_no_configurado_titulo">Ingreso con Google</string>
+    <string name="google_no_configurado">El ingreso con Google todavía no está habilitado en esta versión de la app. Ingresá con tu email y contraseña.</string>
+    <string name="error_google_sin_cuenta">No hay una cuenta de CONSORA con %1$s. Ingresá con tu email y contraseña.</string>
+    <string name="mp_conectando">Conectando con Mercado Pago…</string>
+    <string name="mp_error">No se pudo conectar con Mercado Pago. Probá de nuevo en unos minutos.</string>
+    <string name="mp_pendiente">El pago quedó pendiente de acreditación en Mercado Pago.</string>
+    <string name="mp_rechazado">El pago con Mercado Pago no se completó.</string>
+    <!-- Modo demostración (mantener apretado el logo del login) -->
+    <string name="demo_titulo">Modo demostración</string>
+    <string name="demo_texto">Simulá fallas para mostrar cómo responde la app.</string>
+    <string name="demo_base">Simular base de datos caída</string>
+    <string name="demo_google">Simular Google caído</string>
+    <string name="demo_aplicar">Aplicar</string>
+    <string name="consorcio_solo_servidor">Este consorcio está en el servidor. Su detalle todavía se está pasando a la app.</string>
+    <string name="demo_mp">Simular Mercado Pago caído</string>
+    <string name="mp_caido_expensa">Mercado Pago no está disponible en este momento. Podés pagar por transferencia bancaria adjuntando el comprobante, o esperar a que Mercado Pago vuelva a funcionar para pagar con ese medio.</string>
+    <string name="mp_caido_suscripcion">Mercado Pago no está disponible en este momento. Esperá unos minutos y volvé a intentar el pago.</string>
+    <string name="error_login_bloqueado">Demasiados intentos fallidos. Esperá %1$d minutos y volvé a probar.</string>
     <string name="error_session_invalid">Tu sesión ya no es válida. Volvé a iniciar sesión.</string>
 
     <!-- Menú inferior -->
@@ -102,10 +135,10 @@
     <string name="facturas_vacio_mensaje">Todavía no cargaste facturas para este consorcio.</string>
     <string name="facturas_total">Total cargado: %1$s</string>
     <plurals name="facturas_cantidad">
-        <item quantity="one">%d factura  ›</item>
-        <item quantity="other">%d facturas  ›</item>
+        <item quantity="one">%d factura</item>
+        <item quantity="other">%d facturas</item>
     </plurals>
-    <string name="factura_titulo">Cargar factura</string>
+    <string name="factura_titulo">Registrar pago</string>
     <string name="factura_consorcio">Consorcio</string>
     <string name="factura_deuda">Deuda</string>
     <string name="factura_vence">vence %1$s</string>
@@ -115,9 +148,28 @@
     <string name="factura_fecha">Fecha</string>
     <string name="factura_importe">Importe</string>
     <string name="factura_adjuntar">Adjuntar PDF o foto</string>
-    <string name="factura_info_ia">Próximamente: al adjuntar el PDF, CONSORA va a completar estos datos automáticamente para que solo los revises.</string>
-    <string name="factura_guardar">Guardar factura</string>
-    <string name="factura_guardada">Factura guardada</string>
+    <!-- Registrar pago: lectura del comprobante -->
+    <string name="pago_subir_comprobante">Subir comprobante de pago</string>
+    <string name="pago_subir_ayuda">PDF o captura de la transferencia: completamos los datos por vos</string>
+    <string name="pago_cambiar_comprobante">Tocá para cambiarlo</string>
+    <string name="pago_leyendo">Leyendo el comprobante…</string>
+    <string name="pago_completamos">Completamos %1$s. Revisalos antes de guardar.</string>
+    <string name="pago_sin_datos">No encontramos datos en el comprobante. Completalos a mano; el archivo se adjunta igual.</string>
+    <string name="pago_error_lectura">No se pudo leer el comprobante. Completá los datos a mano; el archivo se adjunta igual.</string>
+    <string name="pago_seccion_que">Qué se paga</string>
+    <string name="pago_seccion_comprobante">Datos del comprobante</string>
+    <string name="pago_seccion_destino">Cuenta destino</string>
+    <string name="pago_medio">Medio de pago</string>
+    <string name="pago_titular">Titular</string>
+    <string name="pago_cuit">CUIT / CUIL</string>
+    <string name="pago_cbu">CBU / CVU</string>
+    <string name="pago_alias">Alias</string>
+    <string name="pago_banco">Banco o billetera</string>
+    <string name="pago_observaciones">Observaciones (opcional)</string>
+    <string name="pago_error_cbu">El CBU/CVU tiene que tener 22 números</string>
+    <string name="pago_error_cuit">El CUIT/CUIL tiene que tener 11 números</string>
+    <string name="factura_guardar">Guardar pago</string>
+    <string name="factura_guardada">Pago registrado</string>
     <string name="factura_con_adjunto">Comprobante adjunto</string>
     <string name="factura_sin_consorcios">Necesitás tener un consorcio a cargo para cargar facturas.</string>
     <string name="error_requerido">Campo obligatorio</string>
@@ -127,6 +179,8 @@
     <!-- Agenda -->
     <string name="agenda_subtitulo">Visitas, trabajos y vencimientos</string>
     <string name="agenda_nuevo">Nuevo evento</string>
+    <string name="espacios_nuevo">Nuevo espacio</string>
+    <string name="notificaciones">Notificaciones</string>
     <string name="agenda_vacio_titulo">Agenda libre</string>
     <string name="agenda_vacio_mensaje">No tenés eventos próximos. Tocá «Nuevo evento» para agregar uno.</string>
     <string name="evento_titulo">Título</string>
@@ -144,6 +198,7 @@
 
     <!-- Chats -->
     <string name="chats_subtitulo">Conversaciones con propietarios y proveedores</string>
+    <string name="chats_subtitulo_propietario">Conversaciones con tu administración y tus vecinos</string>
     <string name="chats_nuevo">Nuevo chat</string>
     <string name="chats_vacio_titulo">Sin conversaciones</string>
     <string name="chats_vacio_mensaje">Tocá «Nuevo chat» para escribirle a alguien.</string>
@@ -152,6 +207,7 @@
     <string name="chats_sin_mensajes">Todavía no hay mensajes</string>
     <string name="chats_vos">Vos: %1$s</string>
     <string name="chats_elegir_contacto">¿Con quién querés hablar?</string>
+    <string name="chats_buscar_contacto">Buscar por nombre, rol o edificio</string>
     <string name="chat_escribir">Escribí un mensaje</string>
     <string name="chat_enviar">Enviar</string>
     <string name="chat_adjuntar">Adjuntar archivo</string>
@@ -226,8 +282,6 @@
     <string name="pago_resumen">Suscripción CONSORA · %1$s</string>
     <string name="pago_mercado_pago">Mercado Pago</string>
     <string name="pago_mercado_pago_detalle">Dinero en cuenta, tarjetas de crédito o débito</string>
-    <string name="pago_modo">MODO</string>
-    <string name="pago_modo_detalle">Pagá desde la app de tu banco</string>
     <string name="pago_simulacion">Pago simulado: todavía no se realiza ningún cobro real.</string>
     <string name="pago_procesando">Procesando pago con %1$s…</string>
     <string name="pago_ok">¡Pago registrado con %1$s!</string>
@@ -322,6 +376,10 @@
     <string name="votacion_votos">Votos</string>
     <string name="votacion_sin_votos">Todavía nadie votó.</string>
     <string name="votacion_documentos">Documentos</string>
+    <string name="factura_adjunto_desde_web">La factura se cargó en el servidor. El comprobante adjunto, por ahora, se sube desde la web.</string>
+    <string name="contrato_pdf_desde_web">En los contratos del servidor, por ahora, el PDF firmado se sube desde la web.</string>
+    <string name="chat_adjunto_desde_web">En las conversaciones del servidor, por ahora, los archivos se mandan desde la web.</string>
+    <string name="votacion_docs_desde_web">La votación se creó en el servidor. Los documentos, por ahora, se suben desde la web.</string>
     <string name="votacion_sin_docs">Sin documentos. Podés subir presupuestos, planos, fotos o el acta.</string>
     <string name="votacion_subir_docs">Subir documentos</string>
     <string name="votacion_borrar_doc">¿Eliminar %1$s?</string>
@@ -426,6 +484,13 @@
 
     <!-- Reuniones del consorcio (virtuales con Google Meet o presenciales) -->
     <string name="nav_reuniones">Reuniones</string>
+    <string name="nav_reservas">Reservas</string>
+    <string name="nav_solicitudes">Altas</string>
+    <string name="registro_titulo">Crear una cuenta</string>
+    <string name="registro_mensaje">Propietarios y residentes: la cuenta la crea la administración de tu edificio. Si tu edificio todavía no está en CONSORA, pedí el alta y a cada vecino le llega su acceso.\n\nAdministraciones: registrate con tu matrícula y tu certificado; lo verificamos antes de crear la cuenta.</string>
+    <string name="registro_edificio">Sumar mi edificio</string>
+    <string name="registro_administracion">Soy administración</string>
+    <string name="registro_sin_web">El registro se hace en la web de CONSORA.</string>
     <string name="reuniones_titulo">Reuniones</string>
     <string name="reuniones_subtitulo">Reuniones de tus consorcios</string>
     <string name="reuniones_link">Reuniones  ›</string>
@@ -458,7 +523,7 @@
     <string name="reunion_fecha_hora">Fecha y hora</string>
     <string name="reunion_duracion">Duración</string>
     <string name="reunion_link_campo">Link de Meet (opcional)</string>
-    <string name="reunion_link_ayuda">Desde la web, con tu cuenta de Google vinculada, el link se genera solo.</string>
+    <string name="reunion_link_ayuda">Con tu cuenta de Google vinculada (en Cuenta, con el servidor), el link se genera solo.</string>
     <string name="reunion_codigo_campo">Código (opcional)</string>
     <string name="reunion_lugar">Lugar</string>
     <string name="reunion_invitar_proveedor">Invitar proveedor</string>
@@ -497,7 +562,15 @@
     <string name="reunion_aceptaste">Confirmaste que vas a participar</string>
     <string name="reunion_rechazaste">Avisaste que no vas a participar</string>
     <string name="reunion_google_meet">Google Meet</string>
-    <string name="reunion_link_web">Podés cargar el link a mano. Desde la web, con tu cuenta de Google vinculada, se genera solo.</string>
+    <string name="reunion_link_web">Podés cargar el link a mano. Con tu cuenta de Google vinculada (en Cuenta, con el servidor), se genera solo.</string>
+    <string name="google_vincular">Vincular Google (crea los Meet de las reuniones)</string>
+    <string name="google_vinculada">Google vinculado: %1$s · Desvincular</string>
+    <string name="google_desvincular_confirmar">¿Desvincular %1$s? Las nuevas reuniones virtuales van a necesitar el link cargado a mano.</string>
+    <string name="google_desvinculada">Desvinculaste tu cuenta de Google.</string>
+    <string name="google_ok">Vinculaste tu cuenta de Google. Las reuniones virtuales se van a crear con su link de Meet.</string>
+    <string name="google_cancelado">No se vinculó la cuenta de Google: cancelaste el permiso.</string>
+    <string name="google_vencido">El pedido para vincular Google venció. Probá de nuevo.</string>
+    <string name="google_error">No se pudo vincular la cuenta de Google. Probá de nuevo.</string>
     <string name="reunion_cargar_link">Cargar link</string>
     <string name="reunion_cambiar_link">Cambiar link</string>
     <string name="reunion_proveedores_invitados">Proveedores invitados</string>
@@ -598,6 +671,11 @@
     <string name="historial_titulo">Historial</string>
     <string name="historial_subtitulo">Lo que pasó en cada edificio</string>
     <string name="historial_link">Historial  ›</string>
+    <!-- Accesos de la tarjeta del edificio -->
+    <string name="tile_votaciones">Votaciones</string>
+    <string name="tile_reuniones">Reuniones</string>
+    <string name="tile_contratos">Contratos</string>
+    <string name="tile_historial">Historial</string>
     <string name="historial_boton">Historial</string>
     <string name="historial_todo">Todo</string>
     <string name="historial_vacio_titulo">No hay movimientos</string>
@@ -658,4 +736,16 @@
     <string name="facturas_gasto_tipo">Gasto por tipo</string>
     <string name="facturas_vacio">No hay facturas con esos filtros</string>
     <string name="facturas_cargada_por">Cargada por %1$s</string>
+
+    <!-- Expensas del propietario (parte visual, pago simulado) -->
+    <string name="expensas_titulo">Expensas</string>
+    <string name="expensas_boton">Expensas</string>
+    <string name="expensa_transferencia">Transferencia bancaria</string>
+    <string name="expensa_transferencia_detalle">A la cuenta del consorcio; después adjuntás el comprobante</string>
+
+    <!-- Cartelera del edificio (parte visual) -->
+    <string name="cartelera_titulo">Cartelera</string>
+    <string name="cartelera_boton">Cartelera</string>
+    <string name="cartelera_publicar">Publicar aviso</string>
+    <string name="cartelera_nuevo_comunicado">Nuevo comunicado</string>
 </resources>

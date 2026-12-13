@@ -13,15 +13,24 @@ object ChatFormato {
 }
 
 /**
- * Consorcio, unidad y dirección de un propietario, armado en SQL.
- * Ej.: "Edificio San Martín 4° B (San Martín 850, CABA)". Null si no es propietario.
+ * Dato extra de la persona, armado en SQL:
+ * - propietario: consorcio, unidad y dirección. Ej.: "Edificio San Martín 4° B (San Martín 850, CABA)".
+ * - asistente: nombre del administrador para el que trabaja. Ej.: "Franco Russo".
+ * Null para el resto.
  */
-private const val SQL_UBICACION = """(SELECT cs.name_consorcio || COALESCE(' ' || pc.unidad, '') || ' (' || cs.direccion || ')'
-        FROM propietario_consorcio pc JOIN consorcio cs ON cs.id_consorcio = pc.id_consorcio
-        WHERE pc.id_user = u.id_user LIMIT 1)"""
+private const val SQL_UBICACION = """COALESCE(
+        (SELECT cs.name_consorcio || COALESCE(' ' || pc.unidad, '') || ' (' || cs.direccion || ')'
+         FROM propietario_consorcio pc JOIN consorcio cs ON cs.id_consorcio = pc.id_consorcio
+         WHERE pc.id_user = u.id_user LIMIT 1),
+        (SELECT ad.name_surname FROM asistente a JOIN user ad ON ad.id_user = a.id_admin
+         WHERE a.id_user = u.id_user LIMIT 1))"""
 
-/** Rol, y para los propietarios también el consorcio al que pertenecen. */
-private fun subtitulo(rol: String, ubicacion: String?) = if (ubicacion == null) rol else "$rol · $ubicacion"
+/** Rol con su dato extra: "Propietario/Residente · Edificio..." o "Asistente de Franco Russo". */
+private fun subtitulo(rol: String, ubicacion: String?) = when {
+    ubicacion == null -> rol
+    rol == Usuario.ROL_ASISTENTE -> "$rol de $ubicacion"
+    else -> "$rol · $ubicacion"
+}
 
 /** Un chat en la lista: con quién es y cuál fue el último mensaje. */
 data class ChatResumen(
@@ -104,8 +113,23 @@ class ChatRepository(private val context: Context) {
 
     private val db get() = ConsoraDatabase.get(context)
 
+    // ---- Con sesión en el servidor, los chats salen de la API (id negativo = chat del servidor) ----
+
+    private val remoto by lazy { ChatRemoto(context) }
+    private val conServidor get() = ApiConsora.conSesion(context)
+    private val miId get() = SessionManager(context).usuarioId ?: -1L
+
     /** Chats individuales del usuario, el de actividad más reciente primero. */
-    suspend fun listByUsuario(usuarioId: Long): List<ChatResumen> = withContext(Dispatchers.IO) {
+    suspend fun listByUsuario(usuarioId: Long): List<ChatResumen> {
+        if (conServidor) try {
+            return remoto.listar()
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se muestran los chats guardados en el teléfono
+        }
+        return listLocal(usuarioId)
+    }
+
+    private suspend fun listLocal(usuarioId: Long): List<ChatResumen> = withContext(Dispatchers.IO) {
         val ultimo = "FROM mensaje_chat m WHERE m.id_chat = c.id_chat ORDER BY m.enviado_en DESC, m.id_mensaje DESC LIMIT 1"
         db.readableDatabase.rawQuery(
             """SELECT c.id_chat, u.name_surname, r.rol, $SQL_UBICACION, u.img,
@@ -142,7 +166,25 @@ class ChatRepository(private val context: Context) {
     }
 
     /** La otra persona del chat (el que no es [usuarioId]). */
-    suspend fun otroMiembro(chatId: Long, usuarioId: Long): OtroMiembro? = withContext(Dispatchers.IO) {
+    suspend fun otroMiembro(chatId: Long, usuarioId: Long): OtroMiembro? {
+        if (chatId > 0) return otroMiembroLocal(chatId, usuarioId)
+        // Chat del servidor: se busca a la persona en la base local para poder abrir su perfil
+        val id = remoto.nombreDelOtro(chatId)?.let { remoto.idLocal(it) } ?: return null
+        return withContext(Dispatchers.IO) {
+            db.readableDatabase.rawQuery(
+                """SELECT u.id_user, u.name_surname, u.mail, u.img, r.rol, a.id_admin
+                   FROM user u JOIN roles r ON r.id_rol = u.role LEFT JOIN asistente a ON a.id_user = u.id_user
+                   WHERE u.id_user = ?""",
+                arrayOf(id.toString()),
+            ).use { c ->
+                if (!c.moveToFirst()) null
+                else OtroMiembro(c.getLong(0), c.getString(1), c.getString(2), if (c.isNull(3)) null else c.getString(3),
+                    c.getString(4), if (c.isNull(5)) null else c.getLong(5))
+            }
+        }
+    }
+
+    private suspend fun otroMiembroLocal(chatId: Long, usuarioId: Long): OtroMiembro? = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT u.id_user, u.name_surname, u.mail, u.img, r.rol, a.id_admin
                FROM miembros_chat m
@@ -161,7 +203,17 @@ class ChatRepository(private val context: Context) {
         }
     }
 
-    suspend fun mensajes(chatId: Long): List<Mensaje> = withContext(Dispatchers.IO) {
+    /** ¿El usuario participa de esta conversación? (si no, no puede ver sus mensajes ni archivos) */
+    suspend fun esMiembro(chatId: Long, usuarioId: Long): Boolean = withContext(Dispatchers.IO) {
+        // En los chats del servidor lo controla la API (solo devuelve los chats de los que el usuario es miembro)
+        if (chatId < 0) return@withContext true
+        Permisos.existe(db.readableDatabase, "SELECT 1 FROM miembros_chat WHERE id_chat = ? AND id_user = ?", chatId, usuarioId)
+    }
+
+    suspend fun mensajes(chatId: Long): List<Mensaje> =
+        if (chatId < 0) remoto.mensajes(chatId, miId) else mensajesLocal(chatId)
+
+    private suspend fun mensajesLocal(chatId: Long): List<Mensaje> = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT m.id_mensaje, m.id_user, m.mensaje, m.enviado_en, m.archivo, m.nombre_archivo,
                       vc.id_votacion_contrato, vc.id_votacion, vc.id_proveedor, cs.name_consorcio, v.fecha_limite,
@@ -204,8 +256,27 @@ class ChatRepository(private val context: Context) {
         }
     }
 
-    /** Envía un mensaje de texto, un archivo, o las dos cosas. */
-    suspend fun enviar(chatId: Long, usuarioId: Long, texto: String, archivo: ArchivoGuardado? = null): Mensaje =
+    /**
+     * Envía un mensaje de texto, un archivo, o las dos cosas. Devuelve null si no se pudo
+     * (en los chats del servidor, por ahora, solo textos).
+     */
+    suspend fun enviar(chatId: Long, usuarioId: Long, texto: String, archivo: ArchivoGuardado? = null): Mensaje? {
+        if (chatId > 0) return enviarLocal(chatId, usuarioId, texto, archivo)
+        if (archivo != null) {
+            withContext(Dispatchers.Main) {
+                android.widget.Toast.makeText(context, com.example.consora_mobile.R.string.chat_adjunto_desde_web, android.widget.Toast.LENGTH_LONG).show()
+            }
+            Archivos.borrar(archivo.ruta)
+            if (texto.isBlank()) return null
+        }
+        return remoto.enviar(chatId, usuarioId, texto)
+    }
+
+    /** Responde una invitación de un chat del servidor (votación de contratación o reunión). */
+    suspend fun responderInvitacion(invitacionId: Long, acepta: Boolean) = remoto.responderInvitacion(invitacionId, acepta)
+    suspend fun responderReunion(participanteId: Long, acepta: Boolean) = remoto.responderReunion(participanteId, acepta)
+
+    private suspend fun enviarLocal(chatId: Long, usuarioId: Long, texto: String, archivo: ArchivoGuardado?): Mensaje =
         withContext(Dispatchers.IO) {
             val enviadoEn = LocalDateTime.now().format(ChatFormato.FECHA_HORA)
             val id = db.writableDatabase.insertOrThrow("mensaje_chat", null, ContentValues().apply {
@@ -219,15 +290,20 @@ class ChatRepository(private val context: Context) {
             Mensaje(id, usuarioId, texto, enviadoEn, archivo?.ruta, archivo?.nombre)
         }
 
-    /** Todos los usuarios activos menos el propio, para iniciar un chat nuevo. */
+    /**
+     * Todos los usuarios activos menos el propio, para iniciar un chat nuevo.
+     * El propietario no tiene acceso a los proveedores, así que no aparecen en su lista.
+     */
     suspend fun contactos(usuarioId: Long): List<Contacto> = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT u.id_user, u.name_surname, r.rol, $SQL_UBICACION, u.img
                FROM user u JOIN roles r ON r.id_rol = u.role
                LEFT JOIN estados_cuenta e ON e.id_estado_cuenta = u.id_estado_cuenta
                WHERE u.id_user <> ? AND (e.estado IS NULL OR e.estado = 'Activa')
+                 AND NOT (r.rol = 'Proveedor' AND (SELECT r2.rol FROM user u2 JOIN roles r2 ON r2.id_rol = u2.role
+                                                   WHERE u2.id_user = ?) = 'Propietario/Residente')
                ORDER BY u.name_surname""",
-            arrayOf(usuarioId.toString()),
+            arrayOf(usuarioId.toString(), usuarioId.toString()),
         ).use { c ->
             buildList {
                 while (c.moveToNext()) {
@@ -244,7 +320,22 @@ class ChatRepository(private val context: Context) {
         }
     }
 
-    /** Devuelve el chat individual entre los dos usuarios, creándolo si no existe. */
+    /**
+     * Chat individual para abrir desde las pantallas, creándolo si no existe. Con sesión en el servidor
+     * se abre allá (por el mail de la otra persona); si esa persona no tiene cuenta en el servidor, queda en el teléfono.
+     */
+    suspend fun abrirIndividual(usuarioId: Long, otroId: Long): Long {
+        if (conServidor) {
+            val mail = withContext(Dispatchers.IO) {
+                db.readableDatabase.rawQuery("SELECT mail FROM user WHERE id_user = ?", arrayOf(otroId.toString()))
+                    .use { if (it.moveToFirst()) it.getString(0) else null }
+            }
+            mail?.let { remoto.abrirCon(it) }?.let { return it }
+        }
+        return obtenerOCrearIndividual(usuarioId, otroId)
+    }
+
+    /** Chat individual en la base local (lo usan también las invitaciones de votaciones y reuniones locales). */
     suspend fun obtenerOCrearIndividual(usuarioId: Long, otroId: Long): Long = withContext(Dispatchers.IO) {
         val read = db.readableDatabase
         val existente = read.rawQuery(

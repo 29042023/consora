@@ -29,6 +29,9 @@ object Formatos {
 
     fun moneda(importe: Double): String = NumberFormat.getCurrencyInstance(locale).format(importe)
 
+    /** 3.0 -> "3"; 2.5 -> "2,5" */
+    fun numero(valor: Double): String = NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(valor)
+
     /** "Carlos Pérez" -> "CP" */
     fun iniciales(nombre: String): String =
         nombre.split(" ").filter { it.isNotBlank() }.take(2)

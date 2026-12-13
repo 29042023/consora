@@ -45,6 +45,11 @@ export function useAccion(url, alTerminar) {
     try {
       const r = await api.post(url, datos)
       r.mensajes.forEach(m => avisar(m.texto, m.tipo))
+      // Checkout de Mercado Pago: se sale de la app hacia su página de pago
+      if (r.destino && /^https:\/\/([a-z0-9-]+\.)*(mercadopago|mercadolibre)\.com(\.ar)?\//.test(r.destino)) {
+        window.location.href = r.destino
+        return true
+      }
       const ruta = rutaReact(r.destino)
       if (!quedarse && ruta && ruta.split('?')[0] !== window.location.pathname.replace(/^\/app/, '')) navigate(ruta)
       else if (alTerminar) alTerminar()

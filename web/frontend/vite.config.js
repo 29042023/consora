@@ -18,8 +18,9 @@ export default defineConfig({
     },
   },
   build: {
-    // El build queda listo para que Django lo sirva en /app/
-    outDir: '../consora/web/static/app',
+    // En la PC el build queda listo para que Django lo sirva en /app/.
+    // En Vercel (define VERCEL=1) se publica en dist/app/ y vercel.json reenvía el resto a Django.
+    outDir: process.env.VERCEL ? 'dist/app' : '../consora/web/static/app',
     emptyOutDir: true,
   },
 })

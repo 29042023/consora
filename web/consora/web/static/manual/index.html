@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CONSORA · Manual del usuario</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm; }
+@page :first { margin: 0; }
+:root { --navy:#0B2B55; --teal:#0A7F8C; --mint:#5FD8C0; --body:#44526A; --bg:#F3F7FA; --line:#E2E8F0; }
+* { box-sizing: border-box; }
+body { font-family: Inter, "Segoe UI", Arial, sans-serif; color: #1F2A3D; font-size: 10.2pt; line-height: 1.5; margin: 0; }
+h1, h2, h3 { font-family: Montserrat, "Segoe UI", Arial, sans-serif; color: var(--navy); }
+h2 { font-size: 20pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 3px solid var(--mint); break-after: avoid; }
+h3 { font-size: 13pt; margin: 7mm 0 2.5mm; break-after: avoid; }
+p { margin: 0 0 3mm; }
+ul, ol { margin: 0 0 3mm 5mm; padding-left: 4mm; }
+li { margin: 1mm 0; }
+b { color: var(--navy); }
+.capitulo { break-before: page; }
+.eyebrow { font-family: Montserrat, Arial, sans-serif; font-weight: 700; font-size: 8.5pt; letter-spacing: 2px; text-transform: uppercase; color: var(--teal); margin-bottom: 1mm; }
+
+/* Portada */
+.portada { height: 297mm; width: 210mm; background: linear-gradient(160deg, #081F3D 0%, #0B2B55 55%, #0F4C6B 100%); color: #fff; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; padding: 0 22mm; }
+.portada .circulo { position: absolute; border-radius: 50%; background: rgba(95, 216, 192, .08); }
+.portada .logo { width: 120mm; background: #fff; border-radius: 10mm; padding: 6mm 8mm; margin-bottom: 14mm; }
+.portada .logo img { width: 100%; display: block; }
+.portada h1 { color: #fff; font-size: 38pt; line-height: 1.05; margin: 0 0 5mm; }
+.portada .sub { font-size: 14pt; color: #BFEAEA; max-width: 140mm; }
+.portada .pie { position: absolute; left: 22mm; bottom: 20mm; font-size: 10pt; color: #C9D8EA; }
+
+/* Índice */
+.indice ol { list-style: none; margin: 0; padding: 0; counter-reset: cap; }
+.indice ol[start="4"] { counter-reset: cap 3; }
+.indice .parte { font-family: Montserrat, Arial; font-weight: 800; color: var(--teal); font-size: 10pt; letter-spacing: 1px; text-transform: uppercase; margin: 6mm 0 1mm; }
+.indice > ol > li { counter-increment: cap; font-weight: 700; color: var(--navy); margin: 2.2mm 0 .5mm; font-size: 10.5pt; }
+.indice > ol > li::before { content: counter(cap) ". "; color: var(--teal); }
+.indice ol ol { margin: 1mm 0 0 7mm; }
+.indice ol ol { columns: 2; column-gap: 8mm; }
+.indice ol ol li { font-weight: 400; color: var(--body); font-size: 9.4pt; margin: .3mm 0; }
+
+/* Capturas */
+figure { margin: 3mm 0 5mm; break-inside: avoid; }
+.shot { position: relative; width: 90%; margin: 0 auto; border-radius: 3mm; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 3mm 8mm rgba(11, 43, 85, .12); }
+.shot img { width: 100%; display: block; }
+figcaption { font-size: 8.6pt; color: var(--body); margin-top: 2mm; text-align: center; }
+.num { position: absolute; transform: translate(-50%, -50%); width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #E8590C; color: #fff; font: 700 10pt Montserrat, Arial, sans-serif; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1mm rgba(255,255,255,.9), 0 1mm 3mm rgba(0,0,0,.3); }
+.leyenda { list-style: none; margin: 0 0 4mm; padding: 0; }
+.leyenda li { display: flex; gap: 3mm; align-items: flex-start; margin: 1.6mm 0; }
+.leyenda .n { min-width: 6mm; height: 6mm; border-radius: 50%; background: #E8590C; color: #fff; font: 700 8.5pt Montserrat, Arial; display: flex; align-items: center; justify-content: center; margin-top: .4mm; }
+
+/* Teléfonos */
+.telefonos { display: flex; gap: 5mm; justify-content: center; margin: 3mm 0 5mm; break-inside: avoid; }
+.telefono { width: 40mm; text-align: center; }
+.telefono .marco { border: 1.8mm solid #1E293B; border-radius: 6mm; overflow: hidden; box-shadow: 0 3mm 8mm rgba(11, 43, 85, .18); background: #1E293B; }
+.telefono img { width: 100%; display: block; }
+.telefono p { font-size: 8.4pt; color: var(--body); margin-top: 2mm; }
+
+/* Cajas */
+.nota, .tip, .importante { border-radius: 3mm; padding: 3mm 4mm; margin: 3mm 0 4mm; font-size: 9.6pt; break-inside: avoid; }
+.nota { background: #EEF4FB; border-left: 1.2mm solid #2563EB; }
+.tip { background: #ECFDF5; border-left: 1.2mm solid #10B981; }
+.importante { background: #FFF7ED; border-left: 1.2mm solid #F59E0B; }
+.nota b, .tip b, .importante b { display: block; margin-bottom: .8mm; }
+
+/* Pasos (diagramas de flujo) */
+.flujo { display: flex; align-items: stretch; gap: 0; margin: 4mm 0 6mm; break-inside: avoid; }
+.paso { flex: 1; background: var(--bg); border: 1px solid var(--line); border-radius: 3mm; padding: 3mm; text-align: center; position: relative; }
+.paso .ic { width: 11mm; height: 11mm; border-radius: 50%; background: var(--navy); color: #fff; font: 800 12pt Montserrat, Arial; display: flex; align-items: center; justify-content: center; margin: 0 auto 2mm; }
+.paso .t { font-weight: 700; color: var(--navy); font-size: 9.4pt; line-height: 1.25; }
+.paso .d { font-size: 8.3pt; color: var(--body); margin-top: 1mm; line-height: 1.35; }
+.flecha { width: 7mm; display: flex; align-items: center; justify-content: center; color: var(--teal); font-size: 14pt; font-weight: 800; }
+
+/* Roles */
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 3mm 0 5mm; }
+.rol { border: 1px solid var(--line); border-radius: 3mm; padding: 3.5mm 4mm; break-inside: avoid; border-top: 1.4mm solid var(--c); }
+.rol h4 { font-family: Montserrat, Arial; color: var(--navy); margin: 0 0 1.5mm; font-size: 11pt; }
+.rol p { font-size: 9.2pt; color: var(--body); margin: 0; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 5mm; font-size: 9.2pt; break-inside: avoid; }
+th { background: var(--navy); color: #fff; text-align: left; padding: 2mm 3mm; font-weight: 600; }
+td { padding: 2mm 3mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:nth-child(even) td { background: #FAFBFD; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.faq h4 { font-family: Montserrat, Arial; color: var(--navy); font-size: 10.5pt; margin: 4mm 0 1mm; }
+.ingreso { display: grid; grid-template-columns: 1fr 40mm; gap: 6mm; align-items: center; break-inside: avoid; }
+.ingreso .shot { width: 100%; }
+.roles-svg { width: 82%; display: block; margin: 2mm auto 4mm; }
+
+/* En pantalla (dentro de la web): cada capítulo como una hoja */
+@media screen {
+  body { background: #E9EEF4; padding: 24px 12px; }
+  section { background: #fff; max-width: 210mm; margin: 0 auto 24px; padding: 16mm 15mm; border-radius: 10px; box-shadow: 0 6px 24px rgba(11, 43, 85, .10); }
+  .portada { max-width: 210mm; width: auto; height: auto; min-height: 240mm; padding: 30mm 22mm; }
+  .portada .pie { position: static; margin-top: 18mm; }
+}
+
+/* Índice con enlaces */
+.indice a { color: inherit; text-decoration: none; }
+.indice a::after { content: '→'; display: inline-flex; align-items: center; justify-content: center; width: 4.2mm; height: 4.2mm; margin-left: 1.6mm; border-radius: 50%; background: #E6F8F4; color: var(--teal); font-size: 7.5pt; font-weight: 700; vertical-align: .2mm; }
+.indice .ayuda { display: flex; align-items: center; gap: 2mm; background: #F3F7FA; border-radius: 2.5mm; padding: 2mm 3mm; font-size: 9pt; color: var(--body); margin: 0 0 2mm; }
+.indice .ayuda .ic { display: inline-flex; align-items: center; justify-content: center; width: 5mm; height: 5mm; border-radius: 50%; background: #E6F8F4; color: var(--teal); font-weight: 700; font-size: 8.5pt; }
+.indice a:hover { color: var(--teal); text-decoration: underline; }
+#menu-manual { display: none; }
+@media screen {
+  html { scroll-behavior: smooth; }
+  section[id], h3[id] { scroll-margin-top: 16px; }
+  #menu-manual { display: block; position: fixed; left: 0; top: 0; bottom: 0; width: 250px; background: #0B2B55; color: #fff; overflow-y: auto; z-index: 10; padding: 18px 14px 30px; font-size: 13px; }
+  body { padding-left: 270px; }
+  .menu-boton { display: none; }
+  .menu-inicio, .menu-cap { display: block; color: #fff; text-decoration: none; font-family: Montserrat, Arial, sans-serif; font-weight: 700; padding: 7px 10px; border-radius: 8px; margin-top: 2px; }
+  .menu-parte { color: #5FD8C0; font-family: Montserrat, Arial, sans-serif; font-weight: 800; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; margin: 16px 10px 4px; }
+  .menu-subs a { display: block; color: #C9D8EA; text-decoration: none; padding: 4px 10px 4px 22px; border-radius: 6px; line-height: 1.3; }
+  .menu-cap:hover, .menu-inicio:hover, .menu-subs a:hover { background: rgba(255, 255, 255, .08); }
+  #menu-manual a.activo { background: #5FD8C0; color: #0B2B55; }
+}
+@media screen and (max-width: 1000px) {
+  body { padding-left: 12px; padding-top: 64px; }
+  #menu-manual { width: auto; right: 0; bottom: auto; padding: 10px 12px; }
+  .menu-boton { display: inline-flex; gap: 8px; align-items: center; background: #5FD8C0; color: #0B2B55; border: 0; border-radius: 8px; padding: 8px 14px; font: 700 14px Montserrat, Arial, sans-serif; cursor: pointer; }
+  .menu-cuerpo { display: none; max-height: 70vh; overflow-y: auto; margin-top: 8px; }
+  body.menu-abierto .menu-cuerpo { display: block; }
+}
+@media screen and (max-width: 700px) {
+  body { padding: 60px 8px 16px; font-size: 15px; }
+  section { padding: 22px 16px; border-radius: 8px; margin-bottom: 14px; overflow-wrap: break-word; }
+  .portada { min-height: 0; padding: 36px 20px; }
+  .portada .logo { width: 100%; max-width: 300px; box-sizing: border-box; padding: 14px 18px; margin-bottom: 26px; border-radius: 16px; }
+  .portada h1 { font-size: 30px; }
+  .portada .sub { font-size: 16px; max-width: none; }
+  .portada .pie { margin-top: 28px; }
+  .portada .circulo { display: none; }
+  .shot { width: 100%; }
+  .ingreso { grid-template-columns: 1fr !important; }
+  .ingreso .telefono { margin: 0 auto; }
+  .telefonos { flex-wrap: wrap; gap: 14px; }
+  .telefono { width: 42%; min-width: 130px; }
+  table { display: block; overflow-x: auto; font-size: 13px; }
+  .roles-svg { width: 100%; }
+  img, svg, video { max-width: 100%; height: auto; }
+  .flujo { flex-direction: column; }
+  .flecha { width: auto; height: 28px; transform: rotate(90deg); }
+}
+</style>
+</head>
+<body>
+<nav id="menu-manual" aria-label="Menú del manual">
+<button type="button" class="menu-boton" onclick="document.body.classList.toggle('menu-abierto')"><span>☰</span> Menú</button>
+<div class="menu-cuerpo"><a class="menu-inicio" href="#contenido">Contenido</a>
+<p class="menu-parte">Parte I · Generalidades</p>
+<a class="menu-cap" href="#general">Introducción</a>
+<div class="menu-subs"><a href="#general-que-es-consora">¿Qué es CONSORA?</a><a href="#general-quien-usa-la-plataforma">Quién usa la plataforma</a><a href="#general-web-y-aplicacion-mobile">Web y aplicación mobile</a></div>
+<a class="menu-cap" href="#primeros-pasos">Primeros pasos</a>
+<div class="menu-subs"><a href="#primeros-pasos-ingresar-a-la-plataforma">Ingresar a la plataforma</a><a href="#primeros-pasos-crear-una-cuenta">Crear una cuenta</a><a href="#primeros-pasos-recuperar-la-contrasena">Recuperar la contraseña</a><a href="#primeros-pasos-la-pantalla-principal">La pantalla principal</a><a href="#primeros-pasos-elegir-el-edificio">Elegir el edificio</a><a href="#primeros-pasos-mi-cuenta">Mi cuenta</a></div>
+<a class="menu-cap" href="#app-mobile">Aplicación mobile</a>
+<p class="menu-parte">Parte II · Guía por rol</p>
+<a class="menu-cap" href="#asistente">Asistente</a>
+<a class="menu-cap" href="#propietario">Propietario o residente</a>
+<div class="menu-subs"><a href="#propietario-inicio-y-mi-edificio">Inicio y mi edificio</a><a href="#propietario-votar">Votar</a><a href="#propietario-reservas-de-espacios-comunes">Reservas de espacios comunes</a><a href="#propietario-reclamos">Reclamos</a><a href="#propietario-documentacion">Documentación</a><a href="#propietario-expensas">Expensas</a><a href="#propietario-cartelera">Cartelera</a><a href="#propietario-en-la-aplicacion">En la aplicación</a></div>
+<a class="menu-cap" href="#proveedor">Proveedor</a>
+<div class="menu-subs"><a href="#proveedor-responder-una-invitacion">Responder una invitación</a><a href="#proveedor-mi-perfil-del-marketplace">Mi perfil del Marketplace</a><a href="#proveedor-mis-contratos-y-mis-trabajos">Mis contratos y mis trabajos</a><a href="#proveedor-en-la-aplicacion">En la aplicación</a></div>
+<a class="menu-cap" href="#administracion">Administración</a>
+<div class="menu-subs"><a href="#administracion-edificios">Edificios</a><a href="#administracion-facturacion-y-registro-de-pagos">Facturación y registro de pagos</a><a href="#administracion-expensas-y-cobranza">Expensas y cobranza</a><a href="#administracion-gastos-fijos-del-edificio">Gastos fijos del edificio</a><a href="#administracion-fondo-de-reserva">Fondo de reserva</a><a href="#administracion-contratos-y-cuotas">Contratos y cuotas</a><a href="#administracion-trabajos-en-proceso-y-terminados">Trabajos en proceso y terminados</a><a href="#administracion-facturas-procesadas">Facturas procesadas</a><a href="#administracion-votaciones">Votaciones</a><a href="#administracion-reuniones-con-google-meet">Reuniones con Google Meet</a><a href="#administracion-agenda-e-historial">Agenda e historial</a><a href="#administracion-chat">Chat</a><a href="#administracion-cartelera">Cartelera</a><a href="#administracion-marketplace">Marketplace</a><a href="#administracion-asistentes">Asistentes</a><a href="#administracion-espacios-y-reservas">Espacios y reservas</a><a href="#administracion-reclamos-y-notificaciones">Reclamos y notificaciones</a><a href="#administracion-resumen-del-mes">Resumen del mes</a><a href="#administracion-documentacion">Documentación</a><a href="#administracion-suscripcion-y-cobro-de-consora">Suscripción y cobro de CONSORA</a><a href="#administracion-altas-de-administraciones">Solicitudes de alta</a><a href="#administracion-en-la-aplicacion">En la aplicación</a><a href="#administracion-registrar-un-pago-desde-el-telefono">Registrar un pago desde el teléfono</a></div>
+<a class="menu-cap" href="#preguntas">Preguntas frecuentes</a>
+</div></nav>
+
+<!-- ======================= PORTADA ======================= -->
+<section class="portada">
+  <div class="circulo" style="width:150mm;height:150mm;right:-50mm;top:-40mm"></div>
+  <div class="circulo" style="width:90mm;height:90mm;right:20mm;bottom:-30mm"></div>
+  <div class="logo"><img src="img/logo_consora_full.jpg" alt="CONSORA"></div>
+  <div class="eyebrow" style="color:#5FD8C0">Gestión inteligente de consorcios</div>
+  <h1>Manual del usuario</h1>
+  <p class="sub">Guía paso a paso de la plataforma web y de la aplicación mobile para administraciones, asistentes, propietarios y proveedores.</p>
+  <p class="pie">Versión 1.6 · Diciembre de 2026 · Franco Tomás Russo</p>
+</section>
+
+<!-- ======================= ÍNDICE ======================= -->
+<section id="contenido" class="indice capitulo">
+  <h2>Contenido</h2>
+  <p class="ayuda"><span class="ic">→</span> Tocá cualquier título del índice para ir directo a esa página.</p>
+  <p class="parte">Parte I · Generalidades</p>
+  <ol>
+    <li><a href="#general">Introducción</a><ol><li><a href="#general-que-es-consora">¿Qué es CONSORA?</a></li><li><a href="#general-quien-usa-la-plataforma">Quién usa la plataforma</a></li><li><a href="#general-web-y-aplicacion-mobile">Web y aplicación mobile</a></li></ol></li>
+    <li><a href="#primeros-pasos">Primeros pasos</a><ol><li><a href="#primeros-pasos-ingresar-a-la-plataforma">Ingresar a la plataforma</a></li><li><a href="#primeros-pasos-crear-una-cuenta">Crear una cuenta</a></li><li><a href="#primeros-pasos-recuperar-la-contrasena">Recuperar la contraseña</a></li><li><a href="#primeros-pasos-la-pantalla-principal">La pantalla principal</a></li><li><a href="#primeros-pasos-elegir-el-edificio">Elegir el edificio</a></li><li><a href="#primeros-pasos-mi-cuenta">Mi cuenta</a></li></ol></li>
+    <li><a href="#app-mobile">Aplicación mobile</a></li>
+  </ol>
+  <p class="parte">Parte II · Guía por rol</p>
+  <ol start="4">
+    <li><a href="#asistente">Asistente</a><ol><li><a href="#asistente">Inicio, edificios habilitados, expensas y cartelera</a></li></ol></li>
+    <li><a href="#propietario">Propietario o residente</a><ol><li><a href="#propietario-inicio-y-mi-edificio">Inicio y mi edificio</a></li><li><a href="#propietario-votar">Votar</a></li><li><a href="#propietario-reservas-de-espacios-comunes">Reservas de espacios comunes</a></li><li><a href="#propietario-reclamos">Reclamos</a></li><li><a href="#propietario-documentacion">Documentación</a></li><li><a href="#propietario-expensas">Expensas</a></li><li><a href="#propietario-cartelera">Cartelera</a></li><li><a href="#propietario-en-la-aplicacion">En la aplicación</a></li></ol></li>
+    <li><a href="#proveedor">Proveedor</a><ol><li><a href="#proveedor-responder-una-invitacion">Responder una invitación</a></li><li><a href="#proveedor-mi-perfil-del-marketplace">Mi perfil del Marketplace</a></li><li><a href="#proveedor-mis-contratos-y-mis-trabajos">Mis contratos y mis trabajos</a></li><li><a href="#proveedor-en-la-aplicacion">En la aplicación</a></li></ol></li>
+    <li><a href="#administracion">Administración</a><ol><li><a href="#administracion-edificios">Edificios</a></li><li><a href="#administracion-facturacion-y-registro-de-pagos">Facturación y registro de pagos</a></li><li><a href="#administracion-expensas-y-cobranza">Expensas y cobranza</a></li><li><a href="#administracion-gastos-fijos-del-edificio">Gastos fijos del edificio</a></li><li><a href="#administracion-fondo-de-reserva">Fondo de reserva</a></li><li><a href="#administracion-contratos-y-cuotas">Contratos y cuotas</a></li><li><a href="#administracion-trabajos-en-proceso-y-terminados">Trabajos en proceso y terminados</a></li><li><a href="#administracion-facturas-procesadas">Facturas procesadas</a></li><li><a href="#administracion-votaciones">Votaciones</a></li><li><a href="#administracion-reuniones-con-google-meet">Reuniones con Google Meet</a></li><li><a href="#administracion-agenda-e-historial">Agenda e historial</a></li><li><a href="#administracion-chat">Chat</a></li><li><a href="#administracion-cartelera">Cartelera</a></li><li><a href="#administracion-marketplace">Marketplace</a></li><li><a href="#administracion-asistentes">Asistentes</a></li><li><a href="#administracion-espacios-y-reservas">Espacios y reservas</a></li><li><a href="#administracion-reclamos-y-notificaciones">Reclamos y notificaciones</a></li><li><a href="#administracion-resumen-del-mes">Resumen del mes</a></li><li><a href="#administracion-documentacion">Documentación</a></li><li><a href="#administracion-suscripcion-y-cobro-de-consora">Suscripción y cobro de CONSORA</a></li><li><a href="#administracion-altas-de-administraciones">Solicitudes de alta</a></li><li><a href="#administracion-en-la-aplicacion">En la aplicación</a></li></ol></li>
+    <li><a href="#preguntas">Preguntas frecuentes</a></li>
+  </ol>
+</section>
+
+<!-- ======================= 1. INTRODUCCIÓN ======================= -->
+<section id="general" class="capitulo">
+  <div class="eyebrow">Parte I · Generalidades · Capítulo 1</div>
+  <h2>Introducción</h2>
+  <h3 id="general-que-es-consora">¿Qué es CONSORA?</h3>
+  <p>CONSORA es una plataforma para administrar consorcios de propiedad horizontal. Reúne en un solo lugar la gestión de los edificios, los gastos y pagos, las votaciones, las reuniones, la comunicación y la contratación de proveedores, reemplazando los mensajes dispersos, las planillas y las llamadas.</p>
+
+  <h3 id="general-quien-usa-la-plataforma">Quién usa la plataforma</h3>
+  <p>Cada persona ingresa con su propio usuario y ve un menú adaptado a su rol:</p>
+  <svg class="roles-svg" viewBox="0 0 700 300" role="img" aria-label="Diagrama de los roles conectados a CONSORA">
+    <defs><marker id="pt" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0A7F8C"/></marker></defs>
+    <g stroke="#0A7F8C" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#pt)" fill="none">
+      <line x1="200" y1="70" x2="285" y2="125"/><line x1="500" y1="70" x2="415" y2="125"/>
+      <line x1="200" y1="230" x2="285" y2="175"/><line x1="500" y1="230" x2="415" y2="175"/>
+    </g>
+    <circle cx="350" cy="150" r="72" fill="#0B2B55"/>
+    <text x="350" y="145" text-anchor="middle" font-family="Montserrat, Arial" font-weight="800" font-size="22" fill="#fff">CONSORA</text>
+    <text x="350" y="168" text-anchor="middle" font-family="Inter, Arial" font-size="12" fill="#5FD8C0">web y mobile</text>
+    <g font-family="Montserrat, Arial" font-weight="700" font-size="15" fill="#0B2B55" text-anchor="middle">
+      <rect x="40" y="35" width="170" height="60" rx="14" fill="#E6F2FF"/><text x="125" y="62">Administración</text><text x="125" y="82" font-family="Inter, Arial" font-weight="400" font-size="11" fill="#44526A">gestiona los edificios</text>
+      <rect x="490" y="35" width="170" height="60" rx="14" fill="#E6F8F4"/><text x="575" y="62">Asistente</text><text x="575" y="82" font-family="Inter, Arial" font-weight="400" font-size="11" fill="#44526A">ayuda a la administración</text>
+      <rect x="40" y="205" width="170" height="60" rx="14" fill="#FFF4E5"/><text x="125" y="232">Propietario</text><text x="125" y="252" font-family="Inter, Arial" font-weight="400" font-size="11" fill="#44526A">vota, reserva y reclama</text>
+      <rect x="490" y="205" width="170" height="60" rx="14" fill="#F3E8FF"/><text x="575" y="232">Proveedor</text><text x="575" y="252" font-family="Inter, Arial" font-weight="400" font-size="11" fill="#44526A">ofrece y presupuesta</text>
+    </g>
+  </svg>
+  <div class="roles">
+    <div class="rol" style="--c:#2563EB"><h4>Administración</h4><p>Gestiona los consorcios: gastos y pagos, la liquidación y cobranza de las expensas, la cartelera, contratos con proveedores, votaciones, reuniones, espacios comunes, los reclamos de los vecinos, el equipo de asistentes y la comunicación con propietarios y proveedores.</p></div>
+    <div class="rol" style="--c:#10B981"><h4>Asistente</h4><p>Cuenta creada por una administración para colaborar en el día a día. Solo opera sobre los edificios que la administración le habilita.</p></div>
+    <div class="rol" style="--c:#F59E0B"><h4>Propietario o residente</h4><p>Consulta la información y los gastos de su edificio, paga sus expensas, publica en la cartelera, participa de las votaciones y reuniones, reserva espacios comunes, envía reclamos y se comunica con la administración.</p></div>
+    <div class="rol" style="--c:#8B5CF6"><h4>Proveedor</h4><p>Publica su perfil y sus trabajos en el Marketplace, recibe invitaciones a votaciones de contratación, presenta propuestas y sigue sus contratos y trabajos.</p></div>
+  </div>
+
+  <h3 id="general-web-y-aplicacion-mobile">Web y aplicación mobile</h3>
+  <p>CONSORA puede usarse desde el navegador de una computadora o desde la aplicación para Android. Las funciones principales están en las dos; la aplicación agrega, por ejemplo, la lectura del comprobante de pago con la cámara o desde una captura guardada en el teléfono.</p>
+</section>
+
+<!-- ======================= 2. PRIMEROS PASOS ======================= -->
+<section id="primeros-pasos" class="capitulo">
+  <div class="eyebrow">Capítulo 2</div>
+  <h2>Primeros pasos</h2>
+  <h3 id="primeros-pasos-ingresar-a-la-plataforma">Ingresar a la plataforma</h3>
+  <ol>
+    <li>Abrí la dirección de CONSORA en el navegador o la aplicación en el teléfono.</li>
+    <li>Escribí tu <b>correo electrónico</b> y tu <b>contraseña</b>.</li>
+    <li>Si querés que la sesión quede abierta en esa computadora, marcá <b>Recordarme</b>.</li>
+    <li>Tocá <b>Ingresar</b>. Vas a llegar a la pantalla de inicio de tu rol.</li>
+  </ol>
+  <p>También podés tocar <b>Continuar con Google</b> y elegir tu cuenta de Google. Se ingresa directamente si el correo de esa cuenta es el mismo con el que estás registrado en CONSORA.</p>
+  <div class="ingreso">
+    <figure style="margin:0"><div class="shot"><img src="img/web/login.jpg" alt="Pantalla de inicio de sesión de la web"></div><figcaption>En la web.</figcaption></figure>
+    <div class="telefono"><div class="marco"><img src="img/mobile/login.jpg" alt="Inicio de sesión en la aplicación"></div><p>En la aplicación.</p></div>
+  </div>
+  <div class="nota"><b>Recordarme</b>Con Recordarme marcado, la sesión se mantiene abierta durante 30 días aunque cierres el navegador. Si no lo marcás, la sesión se cierra al cerrar el navegador. En una computadora compartida conviene dejarlo sin marcar.</div>
+
+  <h3 id="primeros-pasos-crear-una-cuenta">Crear una cuenta</h3>
+  <p>Cómo se crea la cuenta depende del rol:</p>
+  <ul>
+    <li><b>Propietario o residente:</b> lo da de alta la administración de su edificio, con su correo. Si el edificio todavía no está en CONSORA, cualquier vecino puede pedir el alta del edificio (ver más abajo).</li>
+    <li><b>Asistente:</b> lo crea la administración desde la sección Asistentes.</li>
+    <li><b>Administración:</b> se registra en la web y pasa por una verificación de su matrícula antes de que se cree la cuenta.</li>
+  </ul>
+  <p><b>Registrarse como administración</b></p>
+  <ol>
+    <li>En la pantalla de ingreso tocá <b>Registrarme</b> y elegí <b>Administración</b> en Tipo de usuario.</li>
+    <li>Completá tu nombre, correo, DNI, el número de matrícula y el organismo que la otorgó, y adjuntá el <b>certificado o la matrícula</b> en PDF o imagen (hasta 10 MB).</li>
+    <li>Elegí una contraseña de 8 caracteres o más, con letras y números, y aceptá los <b>términos y condiciones</b> y la <b>política de privacidad</b>. Los dos textos se abren desde el formulario y desde el pie de la web.</li>
+    <li>Tocá <b>Enviar solicitud</b>. Te llega un correo confirmando que la recibimos.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/registro_administracion.jpg" alt="Registro de una administración"></div><figcaption>Registro de una administración con su matrícula y su certificado.</figcaption></figure>
+  <p>El equipo de CONSORA revisa que los datos coincidan con el certificado. Si la solicitud se aprueba, te llega un correo con un enlace (vale 7 días) para <b>completar tu cuenta</b>: teléfono, fecha de nacimiento y, si querés, la fecha de alta de la matrícula y una foto. Al tocar <b>Crear mi cuenta</b> la cuenta queda lista y entrás directamente.</p>
+  <figure><div class="shot"><img src="img/web/registro_completar.jpg" alt="Completar la cuenta"></div><figcaption>Último paso: completar los datos con el enlace del correo.</figcaption></figure>
+  <div class="nota"><b>Si la solicitud no se acepta</b>Te llega un correo con el motivo (por ejemplo, que la matrícula no coincide con el certificado). Corregí los datos y enviá una nueva solicitud desde Registrarme.</div>
+  <p><b>Sumar tu edificio</b></p>
+  <p>Si tu edificio todavía no usa CONSORA, podés pedir el alta desde <b>Sumá tu edificio</b>, en el pie de la web, o desde Registrarme eligiendo Propietario o residente.</p>
+  <ol>
+    <li>Completá los datos del edificio: nombre, dirección, localidad, cuántas personas viven y, si querés, los pisos, la antigüedad, el CUIT y el correo de la administración si ya usa CONSORA.</li>
+    <li>Cargá las <b>unidades y el correo del propietario de cada una</b>. El botón <b>Generar</b> arma la lista por pisos y letras (por ejemplo, del 1 al 5 con A y B). No se pueden repetir unidades («1° A» y «1A» son la misma) ni correos: si pasa, se marcan en rojo.</li>
+    <li>Completá tus datos, elegí tu unidad entre las cargadas, aceptá los términos y tocá <b>Enviar solicitud</b>.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/registro_edificio.jpg" alt="Sumar un edificio"></div><figcaption>Solicitud de alta de un edificio con el correo de cada propietario.</figcaption></figure>
+  <p>El equipo de CONSORA revisa la solicitud. Si se aprueba, se crean el edificio y sus unidades y a cada correo le llega un enlace (vale 30 días) para <b>crear su cuenta</b>: nombre, DNI, contraseña y su unidad, que ya viene elegida y solo muestra las que nadie registró. Si un propietario ya tenía cuenta, la unidad se le suma directamente. Si se rechaza, te llega un correo con el motivo para que la corrijas y la envíes de nuevo.</p>
+  <figure><div class="shot"><img src="img/web/registro_propietario.jpg" alt="Crear la cuenta de propietario"></div><figcaption>Cada propietario crea su cuenta con el enlace del correo.</figcaption></figure>
+
+  <h3 id="primeros-pasos-recuperar-la-contrasena">Recuperar la contraseña</h3>
+  <p>Si no recordás tu contraseña, tocá <b>¿Olvidaste tu contraseña?</b> en la pantalla de ingreso e ingresá tu correo. Vas a recibir las instrucciones para crear una nueva.</p>
+
+  <h3 id="primeros-pasos-la-pantalla-principal">La pantalla principal</h3>
+  <p>Después de ingresar, la pantalla se organiza siempre de la misma forma:</p>
+  <figure>
+    <div class="shot"><img src="img/web/admin_inicio.jpg" alt="Panel de inicio de la administración">
+      <span class="num" style="left:17.2%;top:44%">1</span>
+      <span class="num" style="left:39.8%;top:12%">2</span>
+      <span class="num" style="left:20%;top:30.5%">3</span>
+      <span class="num" style="left:66.6%;top:30.5%">4</span>
+      <span class="num" style="left:78.6%;top:4.6%">5</span>
+      <span class="num" style="left:98.5%;top:5%">6</span>
+    </div>
+    <figcaption>Panel de inicio de una administración.</figcaption>
+  </figure>
+  <ul class="leyenda">
+    <li><span class="n">1</span><span><b>Menú lateral:</b> las secciones disponibles para tu rol, agrupadas por tema.</span></li>
+    <li><span class="n">2</span><span><b>Indicadores:</b> cantidad de consorcios, deudas pendientes, facturas del mes y trabajos en proceso.</span></li>
+    <li><span class="n">3</span><span><b>Próximos vencimientos:</b> los gastos que vencen primero, con su edificio y su importe.</span></li>
+    <li><span class="n">4</span><span><b>Próximas reuniones y agenda:</b> lo que viene en los próximos días.</span></li>
+    <li><span class="n">5</span><span><b>Notificaciones y chat:</b> la campana muestra tus avisos (una expensa nueva, un pago aprobado, una votación, una reserva) y, para la administración y los asistentes, también los reclamos abiertos de los vecinos. El globo abre tus conversaciones; un número indica lo que está pendiente.</span></li>
+    <li><span class="n">6</span><span><b>Tu perfil:</b> nombre y correo de la cuenta con la que ingresaste.</span></li>
+  </ul>
+  <div class="nota"><b>Menú según el rol</b>Cada rol ve solo las secciones que le corresponden. La opción Solicitudes del menú de la administración corresponde a un módulo que se incorpora en una próxima versión.</div>
+
+  <h3 id="primeros-pasos-elegir-el-edificio">Elegir el edificio</h3>
+  <p>En las secciones que trabajan sobre un edificio (Expensas, Cartelera, Votaciones, Reuniones, Reservas, Contratos, Documentación, entre otras) arriba a la derecha aparece el <b>selector de edificio</b>. Cada opción muestra la foto y la dirección del edificio, así se distinguen fácilmente dos consorcios con nombres parecidos.</p>
+  <figure><div class="shot"><img src="img/web/admin_selector_edificio.jpg" alt="Selector de edificio abierto"></div><figcaption>Selector de edificio con la foto y la dirección de cada consorcio.</figcaption></figure>
+  <ul>
+    <li>Tocá el selector y elegí el edificio. La pantalla se actualiza con los datos de ese consorcio.</li>
+    <li>También se maneja con el teclado: las flechas recorren la lista, <b>Enter</b> elige y <b>Esc</b> la cierra. Si administrás muchos edificios, aparece un buscador arriba de la lista.</li>
+    <li>En algunas secciones (Historial, Documentación, Agenda) la primera opción es <b>Todos los edificios</b>.</li>
+  </ul>
+
+  <h3 id="primeros-pasos-mi-cuenta">Mi cuenta</h3>
+  <p>Desde <b>Mi cuenta</b> podés editar tus datos y tu foto de perfil, cambiar la contraseña y, si sos administración, cargar tu título habilitante (Ley 941), consultar y pagar la suscripción de CONSORA (se explica en el capítulo 7, <a href="#administracion-suscripcion-y-cobro-de-consora">Suscripción y cobro de CONSORA</a>) y vincular tu cuenta de Google para crear reuniones con Meet.</p>
+  <figure><div class="shot"><img src="img/web/admin_cuenta.jpg" alt="Pantalla Mi cuenta"></div><figcaption>Mi cuenta: datos personales, título, suscripción y cuenta de Google.</figcaption></figure>
+</section>
+
+<!-- ======================= 3. APLICACIÓN MOBILE ======================= -->
+<section id="app-mobile" class="capitulo">
+  <div class="eyebrow">Capítulo 3</div>
+  <h2>Aplicación mobile</h2>
+  <p>La aplicación para Android ofrece las mismas funciones que la web, con un menú inferior adaptado a cada rol. Las pantallas de la aplicación se muestran en el capítulo de cada rol.</p>
+  <table>
+    <tr><th>Rol</th><th>Pestañas del menú inferior</th></tr>
+    <tr><td>Administración</td><td>Consorcios · Marketplace · Agenda · Chats · Asistentes</td></tr>
+    <tr><td>Asistente</td><td>Inicio · Edificios · Agenda · Chats · Marketplace</td></tr>
+    <tr><td>Propietario</td><td>Inicio · Mi edificio · Reservas · Agenda · Chats</td></tr>
+    <tr><td>Proveedor</td><td>Inicio · Reuniones · Chats · Marketplace</td></tr>
+    <tr><td>Administrador del sistema</td><td>Altas · Consorcios · Marketplace · Chats</td></tr>
+  </table>
+  <p>Tocando tu foto, arriba a la derecha, se abre <b>Mi cuenta</b>. Al lado está la <b>campana</b>: el propietario la usa para enviar y consultar sus reclamos, y la administración y los asistentes para ver los reclamos de los vecinos.</p>
+  <p>Las expensas, la cartelera y la suscripción muestran los mismos datos que la web: un pago o un aviso hecho desde el teléfono aparece en la web al instante, y al revés.</p>
+  <div class="ingreso" style="grid-template-columns: 1fr 40mm">
+    <div><p><b>Crear una cuenta.</b> En la pantalla de ingreso, <b>Registrate</b> explica cómo se crea cada cuenta y ofrece dos caminos:</p>
+    <ul>
+      <li><b>Sumar mi edificio</b>: para el vecino cuyo edificio todavía no está en CONSORA. Abre el formulario de alta del edificio.</li>
+      <li><b>Soy administración</b>: abre el registro de administraciones, con la matrícula y el certificado.</li>
+    </ul>
+    <p>Los propietarios y residentes de un edificio que ya está en CONSORA no se registran: la administración les crea la cuenta y les llega el acceso por correo.</p></div>
+    <div class="telefono"><div class="marco"><img src="img/mobile/registro_app.jpg" alt="Crear una cuenta desde la app"></div><p>Crear una cuenta.</p></div>
+  </div>
+</section>
+
+<!-- ======================= 4. ASISTENTE ======================= -->
+<section id="asistente" class="capitulo">
+  <div class="eyebrow">Parte II · Guía por rol · Capítulo 4</div>
+  <h2>Asistente</h2>
+  <p>El asistente ingresa con la cuenta que le creó la administración. En su inicio ve las tareas asignadas, los edificios habilitados, las votaciones abiertas y los próximos eventos.</p>
+  <figure><div class="shot"><img src="img/web/asistente_inicio.jpg" alt="Inicio del asistente"></div><figcaption>Inicio del asistente.</figcaption></figure>
+  <p>En <b>Edificios habilitados</b> opera sobre esos consorcios igual que la administración: registra pagos, gestiona votaciones, reuniones y espacios comunes, atiende los reclamos de los vecinos y consulta el historial. Cada una de esas tareas se explica paso a paso en el capítulo 7, Administración.</p>
+  <figure><div class="shot"><img src="img/web/asistente_edificios.jpg" alt="Edificios habilitados del asistente"></div><figcaption>Edificios habilitados.</figcaption></figure>
+  <p>En su menú también tiene <b>Resumen del mes</b>, <b>Documentación</b>, <b>Expensas y cobranza</b> y <b>Cartelera</b>, que funcionan igual que para la administración pero solo con los edificios que tiene habilitados. En Expensas puede armar y emitir liquidaciones y aprobar transferencias; los gastos fijos del edificio (sueldo y uso de la plataforma) los define solo la administración.</p>
+  <p>Lo que hace el asistente queda registrado en el historial y la administración lo ve en la actividad de cada asistente.</p>
+  <div class="nota"><b>Accesos</b>Si la administración suspende al asistente o le quita un edificio, deja de verlo de inmediato.</div>
+</section>
+
+<!-- ======================= 5. PROPIETARIO ======================= -->
+<section id="propietario" class="capitulo">
+  <div class="eyebrow">Capítulo 5</div>
+  <h2>Propietario o residente</h2>
+  <h3 id="propietario-inicio-y-mi-edificio">Inicio y mi edificio</h3>
+  <p>El inicio resume tu unidad y tu edificio, las votaciones abiertas (con un aviso si todavía no votaste), los gastos del consorcio y los próximos eventos. Desde ahí podés escribirle directamente a la administración.</p>
+  <figure><div class="shot"><img src="img/web/propietario_inicio.jpg" alt="Inicio del propietario"></div><figcaption>Inicio del propietario.</figcaption></figure>
+  <figure><div class="shot"><img src="img/web/propietario_mi_edificio.jpg" alt="Mi edificio"></div><figcaption>Mi edificio: acceso a la facturación, las votaciones, las reuniones, los contratos y el historial.</figcaption></figure>
+  <p>Los gastos y las facturas del edificio se consultan en modo lectura. En los contratos y votaciones vas a ver el nombre de los proveedores; la relación con ellos queda a cargo de la administración.</p>
+
+  <h3 id="propietario-votar">Votar</h3>
+  <ol>
+    <li>Entrá a <b>Votaciones</b> y abrí una votación abierta.</li>
+    <li>Leé el detalle y los documentos adjuntos; en las de contratación, revisá la propuesta en PDF de cada proveedor.</li>
+    <li>Elegí tu opción y tocá <b>Votar</b>. Los resultados se actualizan en el momento.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/propietario_votar.jpg" alt="Votación abierta"></div><figcaption>Votación abierta: opciones, resultados parciales y votos emitidos.</figcaption></figure>
+
+  <h3 id="propietario-reservas-de-espacios-comunes">Reservas de espacios comunes</h3>
+  <p>En <b>Reservas</b> aparecen los espacios comunes que la administración habilitó en tu edificio (por ejemplo, la pileta, el SUM, la parrilla o el gimnasio). Cada tarjeta muestra el horario, la capacidad y si tiene costo.</p>
+  <figure><div class="shot"><img src="img/web/propietario_reservas.jpg" alt="Espacios comunes para reservar"></div><figcaption>Espacios comunes del edificio.</figcaption></figure>
+  <ol>
+    <li>Elegí un <b>espacio</b>.</li>
+    <li>Elegí el <b>día</b>: podés reservar para hoy y los 13 días siguientes.</li>
+    <li>Elegí un <b>turno</b>: los libres se ven en verde; los ocupados o ya pasados no se pueden elegir.</li>
+    <li>En <b>Tu reserva</b> indicá la cantidad de invitados, revisá el costo y confirmá.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/propietario_reservas_turnos.jpg" alt="Turnos de un espacio"></div><figcaption>Turnos del espacio elegido, normas del espacio y tus próximas reservas.</figcaption></figure>
+  <p>Debajo de los turnos se muestran las <b>normas del espacio</b> que definió la administración. En <b>Mis próximas reservas</b> podés cancelar una reserva antes de que empiece.</p>
+  <div class="importante"><b>Reglas de las reservas</b>Cada espacio tiene un límite de reservas activas por vecino y una capacidad máxima de invitados, que define la administración. Si el espacio tiene costo, el importe se suma a tus expensas del mes siguiente.</div>
+
+  <h3 id="propietario-reclamos" style="break-before: page">Reclamos</h3>
+  <p>En <b>Reclamos</b> le avisás a la administración lo que pasa en el edificio. No tenés que elegir la prioridad: elegís qué está pasando y CONSORA le asigna la prioridad según el tipo de problema.</p>
+  <figure><div class="shot"><img src="img/web/propietario_reclamos.jpg" alt="Tipos de reclamo y Mis reclamos"></div><figcaption>Tipos de reclamo agrupados por tema y, a la derecha, Mis reclamos.</figcaption></figure>
+  <ol>
+    <li>Tocá el tipo de problema que más se parezca a lo que pasa (gas, electricidad, agua, seguridad, ascensor, convivencia, limpieza, mantenimiento, servicios u otro).</li>
+    <li>Debajo de <b>Mis reclamos</b> se abre el formulario: indicá <b>dónde</b> ocurre y <b>contá qué pasa</b>.</li>
+    <li>Tocá <b>Enviar aviso al administrador</b>. La administración lo recibe en el momento.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/propietario_reclamo_nuevo.jpg" alt="Formulario de un reclamo"></div><figcaption>Formulario del reclamo elegido.</figcaption></figure>
+  <p>En <b>Mis reclamos</b> seguís el estado de cada uno: <b>Pendiente</b>, <b>En curso</b> (la administración ya lo tomó) o <b>Resuelto</b>, con la respuesta de la administración.</p>
+  <table>
+    <tr><th>Prioridad</th><th>Ejemplos</th></tr>
+    <tr><td><b style="color:#DC2626">Alta (rojo)</b></td><td>Olor o pérdida de gas, problema eléctrico, pérdida de agua grande, humo o principio de incendio, persona atrapada en el ascensor.</td></tr>
+    <tr><td><b style="color:#EA580C">Media (naranja)</b></td><td>Sin luz en espacios comunes, ascensor fuera de servicio, filtración o humedad, puerta o portón de entrada roto.</td></tr>
+    <tr><td><b style="color:#CA8A04">Baja (amarillo)</b></td><td>Queja de pasillo o espacios comunes, ruidos molestos, limpieza, mantenimiento general, servicio básico y otros.</td></tr>
+  </table>
+  <div class="importante"><b>Ante una emergencia</b>Si hay riesgo para las personas (gas, fuego, electricidad o alguien atrapado), además de enviar el reclamo llamá a los servicios de emergencia.</div>
+
+  <h3 id="propietario-documentacion">Documentación</h3>
+  <p>En <b>Documentación</b> encontrás en un solo lugar los archivos de tu edificio: el reglamento, las actas de asamblea, la póliza del seguro, los planos y los certificados que publicó la administración, junto con los documentos de las votaciones, las propuestas de los proveedores, los contratos y los documentos de las reuniones.</p>
+  <figure><div class="shot"><img src="img/web/propietario_documentacion.jpg" alt="Documentación del propietario"></div><figcaption>Documentación del edificio, filtrada por tipo.</figcaption></figure>
+  <ul>
+    <li>Usá los <b>filtros</b> (Del edificio, Contratos, Propuestas, Votaciones, Reuniones) o el <b>buscador</b> para encontrar un archivo por su nombre o título.</li>
+    <li>Con <b>Ver o descargar</b> abrís el archivo; con <b>Ir a donde se subió</b> vas a la votación, la reunión o el contrato de origen.</li>
+  </ul>
+  <p>Los documentos se consultan en modo lectura. Solo ves los que la administración dejó visibles para los propietarios; los comprobantes de pago quedan reservados para la administración.</p>
+  <p><b>Avisos.</b> La campana de la barra superior junta tus avisos: la expensa nueva, un pago aprobado o rechazado, una votación abierta, la confirmación de una reserva. Los que no leíste tienen un punto rojo y el número de la campana los cuenta. Tocá un aviso para ir a la sección que corresponde, o <b>Marcar todas como leídas</b>.</p>
+  <figure><div class="shot" style="max-width: 125mm; margin: 0 auto"><img src="img/web/propietario_campana.jpg" alt="Avisos en la campana"></div><figcaption>Avisos del propietario en la campana.</figcaption></figure>
+
+  <h3 id="propietario-expensas" style="break-before: page">Expensas</h3>
+  <p>En <b>Expensas</b> ves cuánto pagás este mes por tu unidad, cómo se compone ese importe y todo lo que pagaste antes. Arriba se muestran el edificio, la unidad y su <b>coeficiente</b>, que es la parte de los gastos comunes que le corresponde.</p>
+  <figure><div class="shot"><img src="img/web/propietario_expensas.jpg" alt="Expensas del propietario"></div><figcaption>Expensa del mes, con sus vencimientos e indicadores.</figcaption></figure>
+  <ul>
+    <li>La tarjeta azul muestra el importe del mes y los dos vencimientos. Pasado el <b>primer vencimiento</b> se suma un recargo; al <b>segundo vencimiento</b> el importe se informa con ese recargo incluido.</li>
+    <li>Los indicadores muestran el saldo a pagar, cuánto cambió respecto del mes anterior, tu último pago y el promedio de los últimos tres meses.</li>
+    <li>Con <b>Imprimir liquidación</b> obtenés el detalle listo para imprimir o guardar en PDF. En la aplicación, <b>Descargar liquidación</b> genera el PDF en el teléfono.</li>
+  </ul>
+  <p>En <b>Detalle del mes</b> cada rubro muestra el total del edificio y tu parte. Los gastos se agrupan en ordinarios, extraordinarios (por ejemplo, el fondo de reserva o la cuota de una obra) y los <b>cargos de tu unidad</b>, como una reserva del SUM. Si quedó un saldo impago del mes anterior, se suma con sus intereses. Entre los gastos ordinarios puede aparecer <b>Uso de la plataforma CONSORA</b> y el <b>sueldo de la administración</b>, que la administración fija para todos los meses.</p>
+  <figure><div class="shot"><img src="img/web/propietario_expensas_2.jpg" alt="Detalle de la expensa e historial"></div><figcaption>Detalle por rubro, historial de expensas y cuenta del consorcio.</figcaption></figure>
+  <p>En <b>Historial de expensas</b> están los meses anteriores con su estado. Tocá el ícono del ojo para ver el pago: fecha, medio, número de operación, recargo y el comprobante.</p>
+  <p><b>Pagar la expensa</b></p>
+  <ol>
+    <li>Tocá <b>Pagar expensa</b>. Se muestra el importe a pagar hoy, con el recargo si ya pasó el primer vencimiento.</li>
+    <li>Elegí <b>Mercado Pago</b> para pagar con dinero en cuenta, tarjeta de débito o de crédito. Al terminar, el pago se acredita solo.</li>
+    <li>O elegí <b>Transferencia bancaria</b>: transferí el importe exacto a la cuenta del consorcio (el CBU y el alias se copian con un toque), adjuntá el comprobante o escribí el número de operación y tocá <b>Informar pago</b>.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/propietario_pagar_expensa.jpg" alt="Pagar expensa"></div><figcaption>Elegir cómo pagar la expensa.</figcaption></figure>
+  <div class="nota"><b>Transferencias</b>Una transferencia queda en revisión hasta que la administración la aprueba. Si la rechaza, vas a ver el motivo en Expensas y podés informar el pago de nuevo.</div>
+  <p><b>Fondo de reserva del edificio</b></p>
+  <p>Debajo del historial, la tarjeta <b>Fondo de reserva del edificio</b> muestra el saldo del fondo, cuánto se aportó y cuánto se usó en los últimos 12 meses, y sus últimos movimientos: los aportes de cada expensa y los usos, con la factura cuando la administración la adjunta. Cada vez que la administración usa el fondo te llega una notificación con el concepto y el importe.</p>
+
+  <h3 id="propietario-cartelera" style="break-before: page">Cartelera</h3>
+  <p>La <b>Cartelera</b> es el tablero del edificio: ahí están los comunicados de la administración y los avisos de los vecinos. Los comunicados fijados aparecen primero.</p>
+  <figure><div class="shot"><img src="img/web/propietario_cartelera.jpg" alt="Cartelera del edificio"></div><figcaption>Cartelera con comunicados y avisos de los vecinos.</figcaption></figure>
+  <ul>
+    <li>Filtrá por tipo (<b>Comunicados</b>, <b>Avisos</b>, <b>Compra y venta</b>, <b>Perdidos</b> y <b>Eventos</b>) o usá el buscador.</li>
+    <li>Tocá <b>Me sirve</b> en un aviso para marcar que te resultó útil.</li>
+    <li>Podés eliminar tus propios avisos desde el ícono de la papelera.</li>
+  </ul>
+  <ol>
+    <li>Tocá <b>Publicar aviso</b>.</li>
+    <li>Elegí el tipo: aviso de vecinos, compra y venta (con un precio opcional), perdidos y encontrados o eventos.</li>
+    <li>Escribí un título y el texto (hasta 500 caracteres) y, si querés, agregá una foto.</li>
+    <li>Tocá <b>Publicar</b>.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/propietario_cartelera_publicar.jpg" alt="Publicar en la cartelera"></div><figcaption>Publicar un aviso en la cartelera.</figcaption></figure>
+  <div class="nota"><b>Moderación</b>Si la administración revisa los avisos antes de publicarlos, el tuyo se marca como «Pendiente de aprobación» y lo ven los vecinos cuando lo aprueba. La administración puede eliminar los avisos que no respeten el reglamento; en ese caso te avisa el motivo.</div>
+
+<h3 id="propietario-en-la-aplicacion">En la aplicación</h3>
+  <p>En la aplicación, <b>Expensas</b> muestra la misma expensa, el detalle, el historial y el fondo de reserva que la web. Desde ahí pagás con Mercado Pago o informás una transferencia adjuntando el comprobante guardado en el teléfono. Por seguridad, la pantalla de Expensas no permite capturas.</p>
+  <div class="telefonos"><div class="telefono"><div class="marco"><img src="img/mobile/propietario_inicio.jpg" alt="Inicio del propietario en la app"></div><p>Inicio del propietario.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/propietario_mi_edificio.jpg" alt="Mi edificio en la app"></div><p>Mi edificio.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/propietario_nuevo_chat.jpg" alt="Nuevo chat en la app"></div><p>Nuevo chat con foto y buscador.</p></div></div>
+  <div class="telefonos"><div class="telefono"><div class="marco"><img src="img/mobile/propietario_reclamos.jpg" alt="Reclamos en la app"></div><p>Reclamos: se abren desde la campana.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/propietario_reclamo_form.jpg" alt="Formulario de reclamo en la app"></div><p>Formulario del reclamo y Mis reclamos.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/propietario_liquidacion_pdf.jpg" alt="Liquidación en PDF desde la app"></div><p>Liquidación descargada en PDF.</p></div></div>
+</section>
+
+<!-- ======================= 6. PROVEEDOR ======================= -->
+<section id="proveedor" class="capitulo">
+  <div class="eyebrow">Capítulo 6</div>
+  <h2>Proveedor</h2>
+  <p>El inicio del proveedor muestra el resumen de su perfil en el Marketplace, sus contratos, las invitaciones por responder y las propuestas presentadas.</p>
+  <figure><div class="shot"><img src="img/web/proveedor_inicio.jpg" alt="Inicio del proveedor"></div><figcaption>Inicio del proveedor.</figcaption></figure>
+  <h3 id="proveedor-responder-una-invitacion">Responder una invitación</h3>
+  <p>Las invitaciones a votaciones de contratación y a reuniones llegan por el <b>chat</b>, como una tarjeta. Desde la tarjeta podés <b>aceptar</b> (en las votaciones, adjuntando tu propuesta en PDF) o <b>rechazar</b>.</p>
+  <figure><div class="shot"><img src="img/web/proveedor_chat_invitacion.jpg" alt="Invitaciones en el chat del proveedor"></div><figcaption>Invitaciones a una votación de contratación y a una reunión, ya aceptadas.</figcaption></figure>
+  <h3 id="proveedor-mi-perfil-del-marketplace">Mi perfil del Marketplace</h3>
+  <p>Completá la descripción de tus servicios, tu sitio web y publicá fotos de trabajos realizados. Las administraciones que te contrataron pueden dejarte una reseña, que suma a tu calificación.</p>
+  <h3 id="proveedor-mis-contratos-y-mis-trabajos">Mis contratos y mis trabajos</h3>
+  <p>Cuando un consorcio te contrata, el contrato aparece en <b>Mis contratos</b> con el avance de los pagos. En <b>Mis trabajos</b> podés marcar un trabajo como terminado indicando la fecha.</p>
+<h3 id="proveedor-en-la-aplicacion">En la aplicación</h3>
+  <div class="ingreso">
+    <div><p>En la aplicación, el proveedor ve en el inicio el mismo resumen que en la web: su perfil del Marketplace, sus contratos, las invitaciones por responder y sus propuestas. Las invitaciones se aceptan o rechazan desde la pestaña <b>Chats</b>.</p></div>
+    <div class="telefono"><div class="marco"><img src="img/mobile/proveedor_inicio.jpg" alt="Inicio del proveedor en la app"></div><p>Inicio del proveedor.</p></div>
+  </div>
+</section>
+
+<!-- ======================= 7. ADMINISTRACIÓN ======================= -->
+<section id="administracion" class="capitulo">
+  <div class="eyebrow">Capítulo 7</div>
+  <h2>Administración</h2>
+  <p>Este capítulo describe las tareas de la administración del consorcio. Los asistentes realizan las mismas tareas sobre los edificios que tienen habilitados.</p>
+
+  <h3 id="administracion-edificios">Edificios</h3>
+  <p>En <b>Edificios</b> se listan los consorcios que administrás, con su foto, su dirección, la cantidad de facturas y deudas pendientes y los reclamos abiertos de cada prioridad. Desde cada tarjeta se accede a las secciones del edificio: Facturación, Contratos, Votaciones, Reuniones, Historial y Reclamos.</p>
+  <figure><div class="shot"><img src="img/web/admin_consorcios.jpg" alt="Listado de edificios"></div><figcaption>Edificios administrados, con sus reclamos abiertos por prioridad.</figcaption></figure>
+  <div class="tip"><b>Foto del edificio</b>Tocá el ícono de la cámara sobre la imagen de un edificio para cargar o cambiar su foto.</div>
+
+  <h3 id="administracion-facturacion-y-registro-de-pagos">Facturación y registro de pagos</h3>
+  <p>La sección <b>Facturación</b> de cada edificio muestra las facturas ya pagadas y las deudas pendientes (servicios, impuestos, mantenimiento y las cuotas de los contratos con proveedores).</p>
+  <figure><div class="shot"><img src="img/web/admin_facturacion.jpg" alt="Facturación de un edificio"></div><figcaption>Facturación del edificio: facturas pagadas y deudas pendientes.</figcaption></figure>
+
+  <p>Para registrar el pago de una deuda, tocá <b>Registrar pago</b>. Lo más rápido es subir el comprobante: CONSORA lo lee y completa el formulario por vos.</p>
+  <div class="flujo">
+    <div class="paso"><div class="ic">1</div><div class="t">Subí el comprobante</div><div class="d">PDF o captura de la transferencia.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">2</div><div class="t">CONSORA lo lee</div><div class="d">Completa fecha, importe, N° de operación y la cuenta destino.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">3</div><div class="t">Elegí la deuda</div><div class="d">Indicá qué se paga y el proveedor.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">4</div><div class="t">Revisá y guardá</div><div class="d">Los campos leídos se marcan en verde.</div></div>
+  </div>
+  <figure>
+    <div class="shot"><img src="img/web/admin_registrar_pago.jpg" alt="Formulario Registrar pago">
+      <span class="num" style="left:21%;top:16.5%">1</span>
+      <span class="num" style="left:21%;top:27.5%">2</span>
+      <span class="num" style="left:21%;top:46%">3</span>
+      <span class="num" style="left:21%;top:58.8%">4</span>
+      <span class="num" style="left:79.5%;top:93.3%">5</span>
+    </div>
+    <figcaption>Formulario para registrar un pago.</figcaption>
+  </figure>
+  <ul class="leyenda">
+    <li><span class="n">1</span><span><b>Subir comprobante de pago:</b> al elegir el archivo, el sistema lee sus datos y avisa qué campos completó.</span></li>
+    <li><span class="n">2</span><span><b>Qué se paga:</b> la deuda (al elegirla se completan el proveedor y el importe), el proveedor y el medio de pago.</span></li>
+    <li><span class="n">3</span><span><b>Datos del comprobante:</b> número de comprobante u operación, fecha e importe.</span></li>
+    <li><span class="n">4</span><span><b>Cuenta destino:</b> titular, CUIT/CUIL, CBU/CVU, alias y banco o billetera.</span></li>
+    <li><span class="n">5</span><span><b>Guardar:</b> registra el pago, cancela la deuda y lo deja asentado en el historial del edificio.</span></li>
+  </ul>
+  <div class="importante"><b>Revisá siempre los datos leídos</b>La lectura automática ahorra tiempo, pero cada banco arma el comprobante de forma distinta. Verificá los campos marcados en verde antes de guardar. El CBU/CVU debe tener 22 números y el CUIT/CUIL 11.</div>
+
+  <h3 id="administracion-expensas-y-cobranza" style="break-before: page">Expensas y cobranza</h3>
+  <p>En <b>Expensas y cobranza</b> armás la liquidación mensual de cada edificio, la emitís a los vecinos y seguís quién pagó. Elegí el edificio con el selector de arriba.</p>
+  <figure><div class="shot"><img src="img/web/admin_expensas.jpg" alt="Expensas y cobranza"></div><figcaption>Expensas y cobranza de un edificio, con las transferencias para revisar.</figcaption></figure>
+  <p><b>Armar y emitir la liquidación</b></p>
+  <ol>
+    <li>Elegí el mes y tocá <b>Nueva liquidación</b>. Se crea un <b>borrador</b> con las facturas cargadas en ese mes y los gastos fijos del edificio.</li>
+    <li>Revisá los gastos. Con <b>Agregar gasto</b> sumás uno a mano: elegí el rubro, escribí la descripción y el importe e indicá si se reparte según el coeficiente de cada unidad o en partes iguales. Con la cruz quitás un gasto.</li>
+    <li>Tocá <b>Emitir</b>. Se calcula la expensa de cada unidad, con los saldos del mes anterior, y se avisa a los vecinos.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/admin_expensas_liquidacion.jpg" alt="Liquidación emitida"></div><figcaption>Indicadores de la liquidación, gastos del mes y cobranza por unidad.</figcaption></figure>
+  <p>Los indicadores muestran el total de gastos, el total a cobrar con los saldos, lo cobrado y cuántas unidades están al día. En <b>Cobranza por unidad</b> ves el importe y el estado de cada unidad. Un borrador se puede eliminar mientras no se haya emitido.</p>
+  <p><b>Transferencias para revisar</b></p>
+  <p>Cuando un vecino informa una transferencia, aparece arriba con su unidad, el número de operación y el comprobante. Tocá <b>Aprobar</b> para darla por cobrada o <b>Rechazar</b> y escribí el motivo, que se le avisa al vecino. Los pagos con Mercado Pago se acreditan solos.</p>
+
+  <h3 id="administracion-gastos-fijos-del-edificio">Gastos fijos del edificio</h3>
+  <p>En la tarjeta <b>Gastos fijos del edificio</b> definís, una sola vez, los gastos que se suman solos en cada liquidación nueva. En la lista de gastos se marcan como «se suma solo cada mes».</p>
+  <figure><div class="shot"><img src="img/web/admin_expensas_gastos_fijos.jpg" alt="Gastos fijos del edificio"></div><figcaption>Uso de la plataforma CONSORA y sueldo fijo de la administración.</figcaption></figure>
+  <ul>
+    <li><b>Uso de la plataforma CONSORA:</b> el cargo mensual del edificio más la parte de tu plan que le corresponde, con IVA. Con <b>Repartirlo entre los propietarios</b> activado se suma a las expensas; si lo desactivás, queda a cargo de la administración.</li>
+    <li><b>Sueldo fijo:</b> escribí el concepto (por ejemplo, «Sueldo de la administración») y el importe mensual. Se reparte según el coeficiente de cada unidad. Dejalo en 0 para no sumarlo.</li>
+  </ul>
+  <p>Tocá <b>Guardar gastos fijos</b>. Los cambios se aplican a los borradores abiertos y a las liquidaciones que crees después; las ya emitidas no cambian. Solo la administración del edificio puede modificarlos; los asistentes los ven en modo lectura.</p>
+
+  <h3 id="administracion-fondo-de-reserva">Fondo de reserva</h3>
+  <p>Cada edificio tiene su <b>fondo de reserva</b>. La tarjeta muestra el saldo, lo aportado y lo usado en los últimos 12 meses y todos los movimientos.</p>
+  <figure><div class="shot"><img src="img/web/admin_fondo_reserva.jpg" alt="Fondo de reserva del edificio"></div><figcaption>Saldo, aporte mensual y movimientos del fondo de reserva.</figcaption></figure>
+  <ul>
+    <li><b>Aporte de cada mes:</b> elegí <b>Importe fijo por mes</b> o <b>% de los gastos ordinarios del mes</b> y tocá <b>Guardar aporte</b>. El aporte se suma solo en cada liquidación, en el rubro Fondo de reserva, y se reparte según el coeficiente. Al emitir la liquidación, el importe pasa al fondo.</li>
+    <li><b>Cargar saldo inicial:</b> si el edificio ya tenía un fondo antes de usar CONSORA, cargá su saldo una sola vez, antes de registrar usos.</li>
+    <li><b>Registrar un uso:</b> escribí en qué se usa, el importe y la fecha, y adjuntá la factura si la tenés. El uso no puede superar el saldo. A los propietarios les llega un aviso con el concepto y el importe.</li>
+  </ul>
+  <figure><div class="shot"><img src="img/web/admin_fondo_registrar_uso.jpg" alt="Registrar un uso del fondo"></div><figcaption>Registrar un uso del fondo de reserva.</figcaption></figure>
+  <p>Solo la administración del edificio configura el aporte y registra los movimientos; los asistentes los ven en modo lectura.</p>
+
+  <p><b>Unidades y coeficientes</b></p>
+  <p>Debajo del fondo, la tarjeta <b>Unidades y coeficientes</b> lista cada unidad con su coeficiente y su propietario. Se abre con <b>Ver unidades</b>.</p>
+  <figure><div class="shot"><img src="img/web/admin_unidades_coeficientes.jpg" alt="Unidades y coeficientes"></div><figcaption>Coeficientes editables y propietarios de cada unidad.</figcaption></figure>
+  <ul>
+    <li><b>Ajustar los coeficientes:</b> cambiá los porcentajes (con coma decimal) y tocá <b>Guardar coeficientes</b>. La suma tiene que dar exactamente 100 %; mientras no dé, la tarjeta muestra la diferencia y no deja guardar. <b>Repartir en partes iguales</b> asigna a todas lo mismo. Los coeficientes nuevos se usan desde la próxima liquidación que emitas.</li>
+    <li><b>Invitar a un propietario:</b> en una unidad sin cuenta, tocá <b>Invitar</b> y escribí su correo. Si ya tiene cuenta de propietario en CONSORA, la unidad se le asigna en el momento; si no, le llega un enlace para crear la cuenta, válido por 30 días.</li>
+    <li><b>Reenviar invitación:</b> si el propietario no la usó o el enlace venció, tocá <b>Reenviar invitación</b>; podés corregir el correo antes de mandarla.</li>
+  </ul>
+  <p>Los edificios que se suman a pedido de un vecino arrancan con coeficientes iguales: conviene ajustarlos antes de la primera liquidación.</p>
+
+  <h3 id="administracion-contratos-y-cuotas">Contratos y cuotas</h3>
+  <p>Cuando se contrata a un proveedor (por ejemplo, después de una votación), se registra un <b>contrato</b> al contado o en cuotas. Cada cuota se convierte en una deuda del consorcio con su vencimiento, y el contrato muestra el avance de los pagos.</p>
+  <figure><div class="shot"><img src="img/web/admin_contratos.jpg" alt="Contratos con proveedores"></div><figcaption>Contratos con proveedores y su avance de pagos.</figcaption></figure>
+  <figure><div class="shot"><img src="img/web/admin_contrato_detalle.jpg" alt="Detalle de un contrato"></div><figcaption>Detalle de un contrato: cuotas, resumen, contrato formal en PDF y estado del trabajo.</figcaption></figure>
+  <p>En el detalle del contrato podés subir el <b>contrato formal en PDF</b>, marcar el trabajo como <b>terminado</b> y, si hace falta, cancelar el contrato: las cuotas sin pagar dejan de ser deuda.</p>
+
+  <h3 id="administracion-trabajos-en-proceso-y-terminados">Trabajos en proceso y terminados</h3>
+  <p>Reúne los trabajos contratados de todos los edificios, separados en <b>en proceso</b> y <b>terminados</b>, con los días que lleva cada uno. Tocando el nombre del proveedor se abre su perfil.</p>
+  <figure><div class="shot"><img src="img/web/admin_trabajos.jpg" alt="Trabajos en proceso y terminados"></div><figcaption>Trabajos en proceso y terminados.</figcaption></figure>
+
+  <h3 id="administracion-facturas-procesadas">Facturas procesadas</h3>
+  <p>Listado unificado de los pagos registrados en todos tus consorcios, con filtros por edificio, tipo de gasto, proveedor o comprobante, el importe total y el gasto por tipo.</p>
+  <figure><div class="shot"><img src="img/web/admin_facturas_procesadas.jpg" alt="Facturas procesadas"></div><figcaption>Facturas procesadas de todos los consorcios.</figcaption></figure>
+
+  <h3 id="administracion-votaciones">Votaciones</h3>
+  <p>Las votaciones permiten que los propietarios decidan sobre temas del edificio. Hay dos tipos:</p>
+  <ul>
+    <li><b>Común:</b> una pregunta con las opciones Sí, No y Abstención.</li>
+    <li><b>De contratación:</b> los propietarios eligen entre las propuestas de varios proveedores.</li>
+  </ul>
+  <figure><div class="shot"><img src="img/web/admin_votaciones.jpg" alt="Listado de votaciones"></div><figcaption>Votaciones abiertas y cerradas de los consorcios.</figcaption></figure>
+  <figure><div class="shot"><img src="img/web/admin_nueva_votacion.jpg" alt="Formulario de nueva votación"></div><figcaption>Creación de una votación: consorcio, tipo, detalle, fecha de cierre y proveedores invitados.</figcaption></figure>
+  <p>Flujo de una <b>votación de contratación</b>:</p>
+  <div class="flujo">
+    <div class="paso"><div class="ic">1</div><div class="t">La administración la crea</div><div class="d">Elige los proveedores a invitar.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">2</div><div class="t">Invitación por chat</div><div class="d">Cada proveedor recibe una tarjeta en el chat.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">3</div><div class="t">El proveedor acepta</div><div class="d">Y adjunta su propuesta en PDF.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">4</div><div class="t">Votan los propietarios</div><div class="d">Un voto por propietario hasta la fecha de cierre.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">5</div><div class="t">Contrato</div><div class="d">Con el ganador se registra el contrato y sus cuotas.</div></div>
+  </div>
+  <figure><div class="shot"><img src="img/web/admin_votacion_detalle.jpg" alt="Detalle de una votación"></div><figcaption>Detalle de una votación con sus resultados y los votos emitidos.</figcaption></figure>
+
+  <h3 id="administracion-reuniones-con-google-meet">Reuniones con Google Meet</h3>
+  <p>Desde <b>Reuniones</b> podés programar reuniones <b>virtuales</b> (con enlace de Google Meet) o <b>presenciales</b>. Si vinculaste tu cuenta de Google en Mi cuenta, la reunión se crea sola en tu Google Calendar con su enlace de Meet y los participantes reciben la invitación por correo.</p>
+  <figure><div class="shot"><img src="img/web/admin_crear_meet.jpg" alt="Formulario de nueva reunión"></div><figcaption>Nueva reunión: modalidad, fecha, duración, proveedores invitados y documentos.</figcaption></figure>
+  <p>También podés <b>invitar proveedores</b>: reciben la invitación por chat y recién al aceptarla ven el enlace de la reunión.</p>
+  <figure><div class="shot"><img src="img/web/admin_reunion_detalle.jpg" alt="Detalle de una reunión"></div><figcaption>Detalle de una reunión: participantes, confirmaciones, documentos y asistencia.</figcaption></figure>
+
+  <h3 id="administracion-agenda-e-historial">Agenda e historial</h3>
+  <p>La <b>Agenda</b> muestra los eventos de tus consorcios (reuniones, visitas de proveedores y vencimientos) y permite cargar eventos propios. El <b>Historial</b> registra automáticamente los hechos importantes de cada edificio: contratos, pagos, votaciones, reuniones y trabajos. También podés cargar a mano obras o mantenimientos.</p>
+  <figure><div class="shot"><img src="img/web/admin_historial.jpg" alt="Historial de los edificios"></div><figcaption>Historial de los edificios, con filtros por edificio, categoría y fechas.</figcaption></figure>
+
+  <h3 id="administracion-chat">Chat</h3>
+  <p>El chat permite conversar con propietarios, proveedores y tu equipo. Admite archivos (PDF, Word, Excel e imágenes de hasta 15 MB) y muestra como tarjetas las invitaciones a votaciones y reuniones, que el proveedor acepta o rechaza desde el mismo mensaje.</p>
+  <figure><div class="shot"><img src="img/web/admin_chat_conversacion.jpg" alt="Conversación del chat"></div><figcaption>Conversación con un proveedor, con invitaciones interactivas.</figcaption></figure>
+
+  <h3 id="administracion-cartelera">Cartelera</h3>
+  <p>En <b>Cartelera</b> publicás comunicados para todos los vecinos de un edificio y moderás los avisos que publican ellos.</p>
+  <figure><div class="shot"><img src="img/web/admin_cartelera.jpg" alt="Cartelera de la administración"></div><figcaption>Cartelera de un edificio con su configuración y los avisos.</figcaption></figure>
+  <ul>
+    <li>Con <b>Nuevo comunicado</b> escribís un aviso de la administración. Marcá <b>Fijar arriba de todo</b> para que quede primero.</li>
+    <li>El interruptor <b>Habilitada</b> activa o desactiva la cartelera del edificio. Además podés elegir <b>Aprobar los avisos antes de publicarlos</b> y <b>Permitir compra y venta</b>.</li>
+    <li>En cada aviso podés <b>fijarlo</b>, <b>ocultarlo</b> o <b>eliminarlo</b>. Al eliminar el aviso de un vecino, escribí el motivo: se le avisa.</li>
+    <li>Si la aprobación previa está activa, los avisos nuevos aparecen como <b>Espera tu aprobación</b> hasta que los aprobás. El filtro <b>Ocultas</b> muestra los avisos que ocultaste.</li>
+  </ul>
+
+  <h3 id="administracion-marketplace">Marketplace</h3>
+  <p>El Marketplace tiene dos secciones:</p>
+  <ul>
+    <li><b>Proveedores:</b> catálogo de proveedores con sus servicios, calificaciones y trabajos publicados. Desde cada perfil podés iniciar un chat.</li>
+    <li><b>Consorcios:</b> edificios que buscan una administración.</li>
+  </ul>
+  <figure><div class="shot"><img src="img/web/admin_marketplace.jpg" alt="Marketplace de proveedores"></div><figcaption>Marketplace de proveedores.</figcaption></figure>
+  <figure><div class="shot"><img src="img/web/admin_perfil_proveedor.jpg" alt="Perfil de un proveedor"></div><figcaption>Perfil de un proveedor con sus publicaciones y reseñas.</figcaption></figure>
+  <figure><div class="shot"><img src="img/web/admin_marketplace_consorcios.jpg" alt="Marketplace de consorcios"></div><figcaption>Marketplace de consorcios que buscan una administración.</figcaption></figure>
+
+  <h3 id="administracion-asistentes">Asistentes</h3>
+  <p>En <b>Asistentes</b> creás las cuentas de tu equipo y elegís qué edificios puede gestionar cada uno. Podés activar o suspender a un asistente, asignarle tareas y quitarle accesos en cualquier momento.</p>
+  <figure><div class="shot"><img src="img/web/admin_asistentes.jpg" alt="Gestión de asistentes"></div><figcaption>Asistente abierto: edificios habilitados, tareas y actividad.</figcaption></figure>
+  <p>Al abrir un asistente ves sus edificios (con su foto y dirección) y, con el interruptor de cada uno, le das o le quitás el acceso. En <b>Tareas</b> le asignás pendientes y en <b>Actividad</b> ves todo lo que hizo:</p>
+  <ul>
+    <li>Escribí en <b>Buscar en la actividad</b> para encontrar un movimiento por su texto o por la persona involucrada.</li>
+    <li>Elegí el período: últimos 7 días, últimos 30 días, últimos 3 meses o todo el historial.</li>
+    <li>Filtrá por tipo de movimiento: accesos, facturas, mensajes, presupuestos, solicitudes, entre otros. <b>Limpiar</b> quita los filtros.</li>
+  </ul>
+  <p>Cada asistente adicional tiene un costo mensual que se suma a tu suscripción (ver <a href="#administracion-suscripcion-y-cobro-de-consora">Suscripción y cobro de CONSORA</a>).</p>
+<h3 id="administracion-espacios-y-reservas">Espacios y reservas</h3>
+  <p>En <b>Reservas</b> definís qué espacios comunes y actividades se pueden reservar en cada edificio y ves quién reservó. Arriba se resumen los espacios habilitados, las próximas reservas, las de hoy y el importe que se sumará a las expensas.</p>
+  <figure><div class="shot"><img src="img/web/admin_reservas.jpg" alt="Gestión de espacios comunes"></div><figcaption>Espacios de un edificio, con sus acciones de editar, pausar y eliminar.</figcaption></figure>
+  <ul>
+    <li><b>Nuevo espacio:</b> indicá el tipo, el nombre, la descripción, el horario, la duración de cada turno, la capacidad, las reservas activas permitidas por vecino, el costo y las normas del espacio.</li>
+    <li><b>Editar, pausar o eliminar:</b> un espacio pausado deja de mostrarse a los propietarios hasta que lo vuelvas a activar.</li>
+    <li><b>Próximas reservas:</b> lista con el vecino, la unidad, el día, el horario y los invitados; desde ahí podés cancelar una reserva.</li>
+  </ul>
+
+  <h3 id="administracion-reclamos-y-notificaciones">Reclamos y notificaciones</h3>
+  <p>Los reclamos que envían los propietarios llegan a la administración y a los asistentes del edificio, ordenados por prioridad con tres colores: <b style="color:#DC2626">rojo</b> para la alta, <b style="color:#EA580C">naranja</b> para la media y <b style="color:#CA8A04">amarillo</b> para la baja.</p>
+  <p><b>Campana.</b> En la barra superior, la campana suma tus avisos sin leer y los reclamos abiertos, con el color de la prioridad más alta que haya. Al tocarla se abren dos pestañas: <b>Avisos</b>, con las novedades de tus edificios (una transferencia informada, un aviso de la cartelera para aprobar), y <b>Reclamos abiertos</b>, con la cantidad de cada prioridad y los últimos reclamos; los que todavía no viste tienen un punto rojo.</p>
+  <p><b>Aviso de reclamo urgente.</b> Cuando entra un reclamo de prioridad alta que todavía no viste, aparece un aviso en la esquina de la pantalla con el tipo, el vecino, el edificio, la unidad y el lugar. Con <b>Ver reclamo</b> vas directo a la bandeja.</p>
+  <figure><div class="shot"><img src="img/web/admin_aviso_urgente.jpg" alt="Aviso de reclamo urgente"></div><figcaption>Aviso de un reclamo urgente.</figcaption></figure>
+  <p><b>Bandeja de notificaciones.</b> Desde <b>Notificaciones</b> en el menú (o <b>Ver todas</b> en la campana) se abre la bandeja: tarjetas con la cantidad de reclamos abiertos de cada prioridad, filtros por edificio y estado (abiertos, resueltos o todos) y el detalle de cada reclamo. Tocando una tarjeta de prioridad se filtran solo esos reclamos.</p>
+  <figure><div class="shot"><img src="img/web/admin_notificaciones.jpg" alt="Bandeja de notificaciones"></div><figcaption>Bandeja de reclamos ordenada por prioridad.</figcaption></figure>
+  <div class="flujo">
+    <div class="paso"><div class="ic">1</div><div class="t">El vecino reclama</div><div class="d">Elige el tipo; la prioridad se asigna sola.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">2</div><div class="t">Llega el aviso</div><div class="d">Campana y, si es urgente, aviso en pantalla.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">3</div><div class="t">Tomar</div><div class="d">El reclamo pasa a En curso.</div></div>
+    <div class="flecha">→</div>
+    <div class="paso"><div class="ic">4</div><div class="t">Resolver</div><div class="d">Con una respuesta que ve el vecino.</div></div>
+  </div>
+  <p>Si un reclamo resuelto vuelve a ocurrir, podés <b>reabrirlo</b> desde la lista de resueltos. Desde el botón <b>Reclamos</b> de la tarjeta de cada edificio se abre la bandeja filtrada por ese edificio.</p>
+
+  <h3 id="administracion-resumen-del-mes" style="break-before: page">Resumen del mes</h3>
+  <p>En <b>Resumen</b> ves cómo estuvo el mes en tus edificios, sin tener que recorrer cada sección. Arriba elegís el <b>edificio</b> (o todos) y el <b>mes</b>, entre los últimos doce.</p>
+  <figure><div class="shot"><img src="img/web/admin_resumen.jpg" alt="Resumen del mes"></div><figcaption>Indicadores del mes, evolución de los gastos y deudas sin pagar.</figcaption></figure>
+  <ul>
+    <li><b>Indicadores:</b> lo gastado en el mes y la variación contra el mes anterior, las deudas vencidas, los reclamos recibidos y resueltos, y las reservas con el importe que se suma a las expensas.</li>
+    <li><b>Gastos:</b> la evolución de los últimos seis meses y el detalle por tipo de gasto, con su porcentaje del total.</li>
+    <li><b>Deudas sin pagar:</b> el total pendiente, lo que vence en los próximos 30 días y las deudas ya vencidas.</li>
+  </ul>
+  <figure><div class="shot"><img src="img/web/admin_resumen_2.jpg" alt="Reclamos, contratos y participación del mes"></div><figcaption>Reclamos por prioridad, contratos y trabajos, y participación.</figcaption></figure>
+  <ul>
+    <li><b>Reclamos:</b> los recibidos en el mes por prioridad, los resueltos, el tiempo promedio de resolución, los que siguen abiertos y los tipos más reclamados.</li>
+    <li><b>Contratos y trabajos:</b> contratos vigentes, saldo por pagar en cuotas, trabajos en proceso y terminados en el mes.</li>
+    <li><b>Participación:</b> el porcentaje de propietarios que votó en las votaciones cerradas del mes y las reuniones realizadas, presenciales o virtuales.</li>
+    <li><b>Reservas y hechos del mes:</b> las reservas por espacio común y los movimientos registrados en el historial de los edificios.</li>
+  </ul>
+  <p>Cada bloque tiene un enlace a su sección para ver el detalle. Con <b>Descargar PDF</b> se genera una versión para imprimir o compartir con el consejo de propietarios.</p>
+
+  <h3 id="administracion-documentacion" style="break-before: page">Documentación</h3>
+  <p>En <b>Documentación</b> se reúnen todos los archivos de tus edificios: los documentos propios del edificio que subís desde esta sección y los que se cargaron en otras (contratos, propuestas de proveedores, documentos de votaciones y reuniones, y comprobantes de pago).</p>
+  <figure><div class="shot"><img src="img/web/admin_documentacion.jpg" alt="Documentación de la administración"></div><figcaption>Todos los documentos de los edificios, con filtros por tipo y buscador.</figcaption></figure>
+  <ol>
+    <li>Tocá <b>Subir documento</b>.</li>
+    <li>Elegí qué documento es: <b>Reglamento</b>, <b>Acta de asamblea</b>, <b>Seguro</b>, <b>Plano</b>, <b>Certificado</b> u <b>Otro</b>.</li>
+    <li>Elegí el edificio, escribí un título y adjuntá el archivo (PDF, Word, Excel o imagen, de hasta 15 MB).</li>
+    <li>Si tiene <b>vencimiento</b> (por ejemplo, una póliza o un certificado), cargá la fecha.</li>
+    <li>Indicá si lo pueden ver los propietarios y tocá <b>Subir documento</b>.</li>
+  </ol>
+  <figure><div class="shot"><img src="img/web/admin_documentacion_subir.jpg" alt="Subir documento del edificio"></div><figcaption>Subir un documento del edificio.</figcaption></figure>
+  <p>Los documentos con vencimiento muestran cuántos días faltan, y los que vencen en los próximos 30 días aparecen en un aviso arriba de la lista. En cada documento propio podés <b>mostrarlo u ocultarlo</b> a los propietarios (los ocultos se marcan como <b>Solo administración</b>) o <b>eliminarlo</b>. Cada documento que se sube queda registrado en el historial del edificio.</p>
+
+  <h3 id="administracion-suscripcion-y-cobro-de-consora" style="break-before: page">Suscripción y cobro de CONSORA</h3>
+  <p>La administración paga una suscripción mensual que se compone de tres partes, todas por mes y más IVA:</p>
+  <table>
+    <tr><th>Concepto</th><th>Importe</th><th>Quién lo paga</th></tr>
+    <tr><td>Plan Base</td><td>$ 35.000</td><td rowspan="2">La administración; la parte de cada edificio se reparte en sus expensas</td></tr>
+    <tr><td>Plan Oro</td><td>$ 55.000</td></tr>
+    <tr><td>Cargo por edificio administrado</td><td>$ 85.000 por edificio</td><td>Se reparte entre los propietarios de ese edificio</td></tr>
+    <tr><td>Asistente adicional</td><td>$ 8.000 por asistente</td><td>La administración</td></tr>
+  </table>
+  <p>El Plan Oro incluye todo el Plan Base, contacto directo ante un problema y prioridad cuando un consorcio busca contratar una administración.</p>
+  <p>En <b>Mi cuenta</b>, la tarjeta <b>Facturación</b> muestra el detalle del mes (plan, edificios, asistentes e IVA), el total y el vencimiento. Tocá <b>Pagar con Mercado Pago</b> para pagarla. Debajo están los meses anteriores con su fecha de pago. En la aplicación, <b>Mi cuenta</b> muestra el mismo detalle.</p>
+  <figure><div class="shot"><img src="img/web/admin_cuenta_suscripcion.jpg" alt="Facturación de la suscripción"></div><figcaption>Facturación del mes y aviso de lo que se reparte en las expensas.</figcaption></figure>
+  <p><b>Cómo se reparte en las expensas</b>: a cada edificio se le asigna su cargo de $ 85.000 más una parte igual del plan (el precio del plan dividido por la cantidad de edificios), con IVA. Por ejemplo, con el Plan Oro y dos edificios: $ 85.000 + $ 27.500 = $ 112.500, más IVA, son $ 136.125 por edificio. Ese importe se suma como gasto ordinario «Uso de la plataforma CONSORA» y cada unidad paga según su coeficiente. Los asistentes no se reparten.</p>
+  <div class="nota"><b>Cambios en el mes</b>Si sumás un edificio o un asistente antes de pagar, la suscripción pendiente se recalcula. Los meses ya pagados conservan el importe con el que se cobraron.</div>
+
+  <h3 id="administracion-altas-de-administraciones">Solicitudes de alta</h3>
+  <p>Esta sección es del <b>administrador del sistema</b> (el equipo de CONSORA). En el menú, <b>Sistema › Solicitudes de alta</b> tiene dos pestañas: <b>Administraciones</b>, con las administraciones que se registraron, y <b>Edificios</b>, con los edificios que pidieron sus vecinos. Cada una se separa en pendientes, aprobadas y rechazadas. Cuando llega una nueva, se avisa con una notificación y por correo.</p>
+  <figure><div class="shot"><img src="img/web/sistema_solicitudes.jpg" alt="Altas de administraciones"></div><figcaption>Solicitudes de administraciones para verificar.</figcaption></figure>
+  <ol>
+    <li>Abrí el certificado con <b>Ver archivo</b> y comprobá que el nombre, el DNI y la matrícula coincidan.</li>
+    <li>Tocá <b>Aprobar</b>: la administración recibe un correo con el enlace para completar sus datos. La cuenta se crea cuando los completa.</li>
+    <li>O tocá <b>Rechazar</b> y escribí el motivo: se lo mandamos por correo para que corrija los datos y lo intente de nuevo.</li>
+  </ol>
+  <p>Si el enlace de una solicitud aprobada venció sin que se completen los datos, tocá <b>Reenviar enlace</b>. Las solicitudes rechazadas se borran a los 90 días.</p>
+  <p><b>Edificios</b></p>
+  <figure><div class="shot"><img src="img/web/sistema_solicitudes_edificios.jpg" alt="Solicitudes de edificios"></div><figcaption>Edificios que pidieron sumarse.</figcaption></figure>
+  <ol>
+    <li>Revisá que la dirección exista y que la lista de unidades sea razonable con <b>Ver las unidades</b>.</li>
+    <li>Tocá <b>Aprobar</b> y elegí la administración del edificio. Si todavía no tiene, dejá la primera opción: el edificio se publica en el Marketplace para que las administraciones se postulen.</li>
+    <li>Al aprobar se crean el edificio y sus unidades con coeficientes iguales, que la administración ajusta antes de la primera liquidación, y se manda el enlace a cada propietario.</li>
+    <li>O tocá <b>Rechazar</b> con el motivo: el vecino que lo pidió lo recibe por correo.</li>
+  </ol>
+  <div class="ingreso" style="grid-template-columns: 1fr 40mm">
+    <div><p><b>Desde la aplicación.</b> El administrador del sistema tiene la pestaña <b>Altas</b>, con las solicitudes pendientes de administraciones y de edificios. Cada tarjeta muestra los mismos datos que la web, y <b>Aprobar</b> y <b>Rechazar</b> funcionan igual: al aprobar un edificio se elige su administración y al rechazar se escribe el motivo.</p></div>
+    <div class="telefono"><div class="marco"><img src="img/mobile/sistema_altas.jpg" alt="Solicitudes de alta en la app"></div><p>Altas.</p></div>
+  </div>
+
+<h3 id="administracion-en-la-aplicacion">En la aplicación</h3>
+  <div class="telefonos"><div class="telefono"><div class="marco"><img src="img/mobile/admin_consorcios.jpg" alt="Consorcios en la app"></div><p>Consorcios, con accesos a cada sección.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/admin_agenda.jpg" alt="Agenda en la app"></div><p>Agenda de eventos.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/admin_chats.jpg" alt="Chats en la app"></div><p>Chats con propietarios, proveedores y el equipo.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/admin_marketplace.jpg" alt="Marketplace en la app"></div><p>Marketplace de proveedores.</p></div></div>
+  <div class="telefonos"><div class="telefono"><div class="marco"><img src="img/mobile/admin_asistentes.jpg" alt="Asistentes en la app"></div><p>Equipo de asistentes.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/admin_cuenta.jpg" alt="Mi cuenta en la app"></div><p>Mi cuenta.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/admin_notificaciones.jpg" alt="Notificaciones en la app"></div><p>Notificaciones: se abren desde la campana.</p></div><div class="telefono"><div class="marco"><img src="img/mobile/admin_espacios.jpg" alt="Espacios y reservas en la app"></div><p>Espacios y reservas de un edificio.</p></div></div>
+  <h3 id="administracion-registrar-un-pago-desde-el-telefono">Registrar un pago desde el teléfono</h3>
+  <div class="ingreso" style="grid-template-columns: 1fr 40mm">
+    <div><p>Tocá el botón <b>+</b> en Consorcios y elegí <b>Subir comprobante de pago</b>. La aplicación lee el comprobante en el mismo teléfono, sin necesidad de conexión a internet, y completa los datos igual que en la web.</p>
+    <p>Podés elegir un PDF o una captura guardada en el teléfono. Los campos completados se marcan en verde hasta que los revises.</p></div>
+    <div class="telefono"><div class="marco"><img src="img/mobile/admin_registrar_pago.jpg" alt="Registrar pago en la app"></div><p>Registrar pago.</p></div>
+  </div>
+</section>
+
+<!-- ======================= 8. PREGUNTAS FRECUENTES ======================= -->
+<section id="preguntas" class="capitulo faq">
+  <div class="eyebrow">Capítulo 8</div>
+  <h2>Preguntas frecuentes</h2>
+  <h4>¿Por qué no veo algunas secciones del menú?</h4>
+  <p>Cada rol ve solo lo que le corresponde. Por ejemplo, el propietario no ve el Marketplace de proveedores ni la gestión de asistentes, y el asistente solo ve los edificios que le habilitó la administración.</p>
+  <h4>La lectura del comprobante no completó todos los campos. ¿Qué hago?</h4>
+  <p>Completá a mano los que falten. El archivo se adjunta igual al pago. Si el PDF es escaneado (una foto dentro de un PDF), en la web conviene subir una captura de pantalla; la aplicación mobile puede leer ambos.</p>
+  <h4>¿Por qué no se generó el enlace de Google Meet?</h4>
+  <p>La reunión se crea en Google Calendar solo si la administración vinculó su cuenta de Google en Mi cuenta. Si no está vinculada, podés pegar un enlace propio al crear la reunión.</p>
+  <h4>Un proveedor no ve el enlace de la reunión.</h4>
+  <p>Los proveedores invitados ven el enlace recién cuando aceptan la invitación desde el chat.</p>
+  <h4>¿Puedo cambiar mi voto?</h4>
+  <p>No. Cada propietario vota una sola vez por votación; revisá bien la opción antes de tocar Votar.</p>
+  <h4>¿Cómo cancelo una reserva?</h4>
+  <p>En Reservas, en la lista Mis próximas reservas, tocá el ícono de cancelar. Solo se pueden cancelar las reservas propias y antes de que empiece el turno.</p>
+  <h4>¿Quién decide la prioridad de un reclamo?</h4>
+  <p>Nadie la elige a mano: sale del tipo de reclamo. Por ejemplo, un olor a gas siempre es prioridad alta y un ruido molesto, baja.</p>
+  <h4>¿Cómo sé si la administración vio mi reclamo?</h4>
+  <p>En Mis reclamos, el estado pasa de Pendiente a En curso cuando la administración lo toma, y a Resuelto cuando lo cierra con una respuesta.</p>
+  <h4>No encuentro un documento del edificio.</h4>
+  <p>En Documentación probá con el filtro Todos y buscá por una parte del nombre o del título; el buscador no distingue tildes. Si sos propietario, puede ser un documento que la administración todavía no dejó visible: consultalo por el chat.</p>
+  <h4>No puedo ingresar con Google.</h4>
+  <p>El correo de tu cuenta de Google tiene que ser el mismo con el que estás registrado en CONSORA. Si es distinto, ingresá con tu correo y contraseña.</p>
+  <h4>¿Qué pasa si se cancela un contrato?</h4>
+  <p>Las cuotas que ya se pagaron quedan registradas y las que estaban pendientes dejan de ser deuda del consorcio. Un contrato sin pagos también puede eliminarse.</p>
+  <h4>Pagué la expensa por transferencia y sigue pendiente.</h4>
+  <p>Las transferencias quedan en revisión hasta que la administración las aprueba. Si la rechaza, en Expensas vas a ver el motivo y podés informarla de nuevo. Los pagos con Mercado Pago se acreditan solos.</p>
+  <h4>¿Qué es «Uso de la plataforma CONSORA» en mis expensas?</h4>
+  <p>Es la parte del costo de CONSORA que le corresponde a tu edificio: el cargo mensual del edificio y una parte del plan de la administración, con IVA. Se reparte según el coeficiente de cada unidad, igual que los demás gastos ordinarios.</p>
+  <h4>Cambié el sueldo fijo y no aparece en la expensa del mes.</h4>
+  <p>Los gastos fijos se aplican a los borradores y a las liquidaciones nuevas. Una liquidación ya emitida no cambia.</p>
+  <h4>Mi aviso de la cartelera no aparece.</h4>
+  <p>Si la administración revisa los avisos antes de publicarlos, el tuyo queda pendiente de aprobación. Si lo eliminó, te avisa el motivo.</p>
+  <h4>Me registré como administración. ¿Cuándo puedo entrar?</h4>
+  <p>Cuando el equipo de CONSORA verifica tu matrícula te llega un correo con un enlace para completar tus datos; al completarlos se crea la cuenta y entrás. Si no lo ves, revisá la carpeta de correo no deseado. Si la solicitud no se acepta, el correo explica el motivo y podés enviar una nueva.</p>
+  <h4>¿Dónde leo los términos y la política de privacidad?</h4>
+  <p>En los enlaces <b>Términos</b> y <b>Privacidad</b> del pie de la web, y en el formulario de registro, donde se aceptan antes de crear la cuenta.</p>
+  <h4>¿Cómo sé en qué se usa el fondo de reserva?</h4>
+  <p>En Expensas, la tarjeta Fondo de reserva del edificio muestra el saldo y cada movimiento. Cuando la administración registra un uso te llega una notificación.</p>
+  <h4>Mi edificio no está en CONSORA. ¿Cómo lo sumo?</h4>
+  <p>Desde <b>Sumá tu edificio</b>, en el pie de la web, cargá los datos del edificio y el correo del propietario de cada unidad. Si se aprueba, a cada uno le llega un enlace para crear su cuenta.</p>
+  <h4>Me llegó un enlace para crear mi cuenta pero mi unidad no aparece.</h4>
+  <p>Solo aparecen las unidades que nadie registró. Si la tuya no está, otra persona la eligió: avisale a la administración o a quien pidió el alta del edificio para que lo corrija.</p>
+  <h4>Olvidé mi contraseña.</h4>
+  <p>En la pantalla de ingreso, tocá ¿Olvidaste tu contraseña? y seguí las instrucciones que llegan a tu correo.</p>
+</section>
+
+
+<script>
+// Marca en el menú la sección que se está leyendo y cierra el menú desplegable al elegir una opción
+(function () {
+  const links = [...document.querySelectorAll('#menu-manual a')];
+  const porId = Object.fromEntries(links.map(a => [a.getAttribute('href').slice(1), a]));
+  const destinos = [...document.querySelectorAll('section[id], h3[id]')];
+  function marcar() {
+    let actual = destinos[0];
+    for (const d of destinos) { if (d.getBoundingClientRect().top < 120) actual = d; }
+    links.forEach(a => a.classList.remove('activo'));
+    const a = actual && porId[actual.id];
+    if (a) { a.classList.add('activo'); a.scrollIntoView({ block: 'nearest' }); }
+  }
+  addEventListener('scroll', marcar, { passive: true });
+  links.forEach(a => a.addEventListener('click', () => document.body.classList.remove('menu-abierto')));
+  marcar();
+  // Al abrir con un ancla (ej. #propietario), ir ahí cuando terminan de cargar las imágenes
+  addEventListener('load', () => {
+    const destino = location.hash && document.getElementById(location.hash.slice(1));
+    if (destino) { destino.scrollIntoView({ behavior: 'instant', block: 'start' }); marcar(); }
+  });
+})();
+</script>
+</body>
+</html>

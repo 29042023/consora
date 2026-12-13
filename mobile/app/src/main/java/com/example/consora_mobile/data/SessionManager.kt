@@ -3,7 +3,7 @@ package com.example.consora_mobile.data
 import android.content.Context
 
 /** Recuerda en el dispositivo qué usuario inició sesión. */
-class SessionManager(context: Context) {
+class SessionManager(private val context: Context) {
 
     private val prefs = context.getSharedPreferences("consora_session", Context.MODE_PRIVATE)
 
@@ -19,6 +19,7 @@ class SessionManager(context: Context) {
 
     fun clear() {
         prefs.edit().clear().apply()
+        ApiConsora.cerrarSesion(context)
     }
 
     private companion object {

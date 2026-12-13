@@ -1,0 +1,44 @@
+/* Términos y condiciones y política de privacidad */
+.legal { background: #f6f8fb; }
+.legal-main { padding: 48px 0 72px; }
+.legal-cabecera { margin-bottom: 32px; }
+.legal-etiqueta { display: inline-block; font-size: .75rem; font-weight: 700; letter-spacing: .08em; color: #2563eb; background: #e8f0fe; border-radius: 999px; padding: 4px 12px; margin-bottom: 12px; }
+.legal-cabecera h1 { font-weight: 800; color: #0b1f3a; font-size: clamp(1.8rem, 3vw, 2.5rem); margin-bottom: 6px; }
+.legal-fecha { color: #64748b; font-size: .9rem; margin-bottom: 20px; }
+.legal-pestanas { display: flex; gap: 8px; flex-wrap: wrap; }
+.legal-pestanas a { text-decoration: none; color: #334155; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 7px 16px; font-size: .9rem; font-weight: 600; }
+.legal-pestanas a.activa { background: #0b1f3a; border-color: #0b1f3a; color: #fff; }
+.legal-indice { position: sticky; top: 96px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; font-size: .88rem; }
+.legal-indice strong { display: block; color: #0b1f3a; margin-bottom: 10px; }
+.legal-indice a { display: block; color: #475569; text-decoration: none; padding: 4px 0; }
+.legal-indice a:hover { color: #2563eb; }
+.legal-texto { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: clamp(22px, 4vw, 44px); color: #334155; line-height: 1.7; }
+.legal-texto h2 { font-size: 1.2rem; font-weight: 700; color: #0b1f3a; margin: 32px 0 10px; scroll-margin-top: 96px; }
+.legal-texto h2:first-child { margin-top: 0; }
+.legal-texto ul { padding-left: 1.2rem; }
+.legal-texto li { margin-bottom: 4px; }
+.legal-resumen { background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; border-radius: 12px; padding: 14px 16px; margin-bottom: 28px; font-size: .95rem; }
+.legal-tabla { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 8px 0 16px; }
+.legal-tabla th, .legal-tabla td { border: 1px solid #e2e8f0; padding: 8px 10px; vertical-align: top; }
+.legal-tabla th { background: #f8fafc; color: #0b1f3a; }
+
+/* Completar la cuenta de una administración aprobada */
+.registro-pasos { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 20px; font-size: .88rem; font-weight: 600; }
+.registro-pasos .hecho { color: #059669; }
+.registro-pasos .actual { color: #2563eb; }
+.registro-resumen { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 22px; }
+.registro-resumen span { display: block; font-size: .75rem; color: #64748b; text-transform: uppercase; letter-spacing: .04em; }
+.registro-resumen strong { color: #0b1f3a; font-size: .95rem; word-break: break-word; }
+.registro-icono { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 16px; font-size: 1.8rem; background: #e8f0fe; color: #2563eb; }
+.registro-icono.error { background: #fef2f2; color: #dc2626; }
+
+/* Alta de edificio */
+.registro-titulo { font-size: 1.05rem !important; font-weight: 700; color: #0b1f3a; display: flex; align-items: center; gap: 8px; margin: 0 0 14px !important; }
+.registro-titulo.mt-4 { margin-top: 2rem !important; padding-top: 1.25rem; border-top: 1px solid #eef2f7; }
+.registro-titulo .bi { color: #2563eb; }
+.registro-generador { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; }
+.registro-generador input[type=number] { width: 70px; }
+.registro-unidades th { font-size: .78rem; color: #64748b; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.registro-unidades td { padding: 4px 6px; }
+.btn-quitar { border: 0; background: transparent; color: #94a3b8; padding: 4px 8px; border-radius: 8px; }
+.btn-quitar:hover { background: #fef2f2; color: #dc2626; }

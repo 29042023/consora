@@ -1,6 +1,7 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
+from django.core.management import call_command
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
@@ -12,8 +13,10 @@ from web.models import (
     PropietarioConsorcio, TareaAsistente, CuentaMarketplace, ImgCuentaMarketplace, Resena,
     TipoDeuda, Deuda, Factura, AgendaEvento, TituloAdministrador,
     Votacion, VotacionUser, VotacionContrato,
-    Reunion, ReunionParticipante,
+    Reunion, ReunionParticipante, EspacioComun, Reserva, TipoReclamo, Reclamo,
 )
+from web.reclamos import cargar_tipos
+from web.reservas import ESPACIOS_EJEMPLO
 
 
 class Command(BaseCommand):
@@ -889,6 +892,71 @@ class Command(BaseCommand):
         )
         self.stdout.write(self.style.SUCCESS(f"Mensajes de chat de Franco cargados: {n5 + n6 + n7 + n8}"))
 
+
+        # --- Espacios comunes (los define cada administrador) y algunas reservas ---
+        espacios_por_consorcio = {
+            'Edificio Norte': ['Pileta', 'SUM', 'Parrilla', 'Gimnasio', 'Laundry'],
+            'Edificio San Martín': ['SUM', 'Parrilla', 'Laundry'],
+        }
+        espacios = {}
+        for nombre_consorcio, nombres in espacios_por_consorcio.items():
+            for datos in ESPACIOS_EJEMPLO:
+                if datos['nombre'] in nombres:
+                    e, _ = EspacioComun.objects.get_or_create(
+                        consorcio=consorcios[nombre_consorcio], nombre=datos['nombre'],
+                        defaults={k: v for k, v in datos.items() if k != 'nombre'},
+                    )
+                    espacios[(nombre_consorcio, datos['nombre'])] = e
+        hoy = timezone.localdate()
+        for mail, nombre_consorcio, espacio, dias, desde, invitados in [
+            ('ana.fernandez@mail.com', 'Edificio Norte', 'SUM', 4, 18, 20),
+            ('ana.fernandez@mail.com', 'Edificio Norte', 'Gimnasio', 1, 8, 0),
+            ('franco.russo.dev@gmail.com', 'Edificio Norte', 'Parrilla', 3, 20, 8),
+            ('franco.russo.dev@gmail.com', 'Edificio Norte', 'Pileta', 2, 14, 2),
+            ('carlos.perez@mail.com', 'Edificio San Martín', 'SUM', 6, 14, 15),
+            ('carlos.perez@mail.com', 'Edificio San Martín', 'Laundry', 1, 10, 0),
+        ]:
+            e = espacios[(nombre_consorcio, espacio)]
+            unidad = PropietarioConsorcio.objects.filter(usuario=usuarios[mail], consorcio=e.consorcio).first()
+            Reserva.objects.get_or_create(
+                espacio=e, fecha=hoy + timedelta(days=dias), hora_desde=desde, estado=Reserva.CONFIRMADA,
+                defaults={'usuario': usuarios[mail], 'unidad': unidad.unidad if unidad else None,
+                          'hora_hasta': desde + e.duracion_turno, 'invitados': invitados, 'costo': e.costo},
+            )
+        self.stdout.write(self.style.SUCCESS(f"Espacios comunes cargados: {len(espacios)}"))
+
+        # --- Reclamos de vecinos (la prioridad sale del tipo) ---
+        cargar_tipos(TipoReclamo)
+        tipos = {t.codigo: t for t in TipoReclamo.objects.all()}
+        for mail, nombre_consorcio, codigo, ubicacion, descripcion, estado, horas in [
+            ('ana.fernandez@mail.com', 'Edificio Norte', 'gas', 'Palier del 2° piso',
+             'Se siente olor a gas cerca del medidor del segundo piso desde hace un rato.', Reclamo.PENDIENTE, 1),
+            ('franco.russo.dev@gmail.com', 'Edificio Norte', 'luz_comun', 'Escalera, 3° al 5° piso',
+             'Las luces de la escalera no prenden entre el tercer y el quinto piso.', Reclamo.EN_CURSO, 20),
+            ('ana.fernandez@mail.com', 'Edificio Norte', 'pasillo', 'Pasillo del 2° piso',
+             'Dejaron dos bicicletas en el pasillo y no se puede pasar con el carrito.', Reclamo.PENDIENTE, 30),
+            ('franco.russo.dev@gmail.com', 'Edificio Norte', 'mantenimiento', 'Hall de entrada',
+             'Hay una lámpara quemada en el hall y el picaporte de la puerta está flojo.', Reclamo.PENDIENTE, 50),
+            ('carlos.perez@mail.com', 'Edificio San Martín', 'filtracion', 'Baño, unidad 4° B',
+             'Aparece una mancha de humedad en el techo del baño que viene del piso de arriba.', Reclamo.PENDIENTE, 6),
+            ('carlos.perez@mail.com', 'Edificio San Martín', 'ruidos', 'Unidad 5° A',
+             'Música fuerte todas las noches después de las 23.', Reclamo.RESUELTO, 96),
+        ]:
+            unidad = PropietarioConsorcio.objects.filter(usuario=usuarios[mail], consorcio=consorcios[nombre_consorcio]).first()
+            r, creado = Reclamo.objects.get_or_create(
+                consorcio=consorcios[nombre_consorcio], usuario=usuarios[mail], tipo=tipos[codigo],
+                defaults={'prioridad': tipos[codigo].prioridad, 'unidad': unidad.unidad if unidad else None,
+                          'ubicacion': ubicacion, 'descripcion': descripcion, 'estado': estado,
+                          'visto': estado != Reclamo.PENDIENTE,
+                          'respuesta': 'Hablamos con el vecino y se comprometió a bajar el volumen.'
+                          if estado == Reclamo.RESUELTO else None},
+            )
+            if creado:
+                Reclamo.objects.filter(pk=r.pk).update(creado_en=timezone.now() - timedelta(hours=horas))
+        self.stdout.write(self.style.SUCCESS(f"Reclamos cargados: {Reclamo.objects.count()}"))
+
+        # --- Expensas, cartelera, notificaciones y suscripciones ---
+        call_command('seed_modulos', stdout=self.stdout)
         self.stdout.write(self.style.SUCCESS(
             f"\nListo. Todos los usuarios de ejemplo tienen la contraseña: {PASSWORD_PRUEBA}"
         ))

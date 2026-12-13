@@ -298,7 +298,7 @@ class ContratosFragment : Fragment() {
                         }
                         val id = ContratoRepository(ctx).crear(
                             adminId, consorcio.id, elegido!!.id, elegido.nombre, descripcion, p!!, forma, fecha, propuestaId, pdf,
-                        )
+                        ) ?: return@launch // el servidor lo rechazó (ya se mostró el motivo)
                         Toast.makeText(ctx,
                             if (forma.esContado) ctx.getString(R.string.contrato_creado_contado)
                             else ctx.getString(R.string.contrato_creado_cuotas, forma.cuotas),

@@ -163,18 +163,20 @@ class ContratoRepository(private val context: Context) {
         }
 
     /** El proveedor ve sus contratos; el resto, los de los consorcios que ve (o los de uno). */
-    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<Contrato> = withContext(Dispatchers.IO) {
+    private suspend fun listarLocal(usuario: Usuario, consorcioId: Long?): List<Contrato> = withContext(Dispatchers.IO) {
         val (filtro, args) = if (usuario.esProveedor) "k.id_proveedor = ?" to mutableListOf(usuario.id.toString())
             else "k.id_consorcio IN (${usuario.sqlConsorciosVisibles})" to mutableListOf(usuario.id.toString())
         val porConsorcio = if (consorcioId != null) { args.add(consorcioId.toString()); " AND k.id_consorcio = ?" } else ""
         leer("$select WHERE $filtro$porConsorcio ORDER BY k.fecha DESC, k.id_contrato_proveedor DESC", args.toTypedArray())
     }
 
-    suspend fun detalle(id: Long): Contrato? = withContext(Dispatchers.IO) {
+    /** Contrato, solo si el usuario es el proveedor o ve el consorcio. */
+    private suspend fun detalleLocal(id: Long, usuarioId: Long): Contrato? = withContext(Dispatchers.IO) {
         leer("$select WHERE k.id_contrato_proveedor = ?", arrayOf(id.toString())).firstOrNull()
+            ?.takeIf { it.proveedorId == usuarioId || Permisos.veConsorcio(db.readableDatabase, usuarioId, it.consorcioId) }
     }
 
-    suspend fun cuotas(contratoId: Long): List<Cuota> = withContext(Dispatchers.IO) {
+    private suspend fun cuotasLocal(contratoId: Long): List<Cuota> = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT d.id_deuda, d.nro_cuota, d.importe, d.vencimiento, f.fecha, f.nro_comprobante
                FROM deuda d LEFT JOIN factura f ON f.id_deuda = d.id_deuda
@@ -206,7 +208,7 @@ class ContratoRepository(private val context: Context) {
     }
 
     /** Contrato cargado desde una votación, si existe. */
-    suspend fun deVotacion(votacionId: Long): Long? = withContext(Dispatchers.IO) {
+    private suspend fun deVotacionLocal(votacionId: Long): Long? = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT k.id_contrato_proveedor FROM contratos_proveedores k
                JOIN votacion_contrato vc ON vc.id_votacion_contrato = k.id_votacion_contrato WHERE vc.id_votacion = ?""",
@@ -215,10 +217,10 @@ class ContratoRepository(private val context: Context) {
     }
 
     /** Crea el contrato y una deuda por cuota (una sola al contado), que aparecen en Facturación. */
-    suspend fun crear(
+    private suspend fun crearLocal(
         adminId: Long, consorcioId: Long, proveedorId: Long, proveedor: String, descripcion: String,
-        precio: Double, forma: FormaPago, primerPago: LocalDate, propuestaId: Long? = null,
-        pdf: ArchivoGuardado? = null,
+        precio: Double, forma: FormaPago, primerPago: LocalDate, propuestaId: Long?,
+        pdf: ArchivoGuardado?,
     ): Long = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.beginTransaction()
@@ -262,7 +264,7 @@ class ContratoRepository(private val context: Context) {
     }
 
     /** Marca el trabajo como terminado (lo hacen el administrador o el mismo proveedor). */
-    suspend fun terminarTrabajo(c: Contrato, fecha: LocalDate, usuarioId: Long) = withContext(Dispatchers.IO) {
+    private suspend fun terminarTrabajoLocal(c: Contrato, fecha: LocalDate, usuarioId: Long) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.update("contratos_proveedores", ContentValues().apply { put("trabajo_terminado_en", fecha.toString()) },
             "id_contrato_proveedor = ?", arrayOf(c.id.toString()))
@@ -270,13 +272,13 @@ class ContratoRepository(private val context: Context) {
     }
 
     /** Vuelve el trabajo a "en proceso" (solo el administrador). */
-    suspend fun reabrirTrabajo(c: Contrato) = withContext(Dispatchers.IO) {
+    private suspend fun reabrirTrabajoLocal(c: Contrato) = withContext(Dispatchers.IO) {
         db.writableDatabase.update("contratos_proveedores", ContentValues().apply { putNull("trabajo_terminado_en") },
             "id_contrato_proveedor = ?", arrayOf(c.id.toString()))
     }
 
     /** Guarda (o reemplaza) el contrato formal en PDF. */
-    suspend fun guardarPdf(c: Contrato, pdf: ArchivoGuardado, usuarioId: Long) = withContext(Dispatchers.IO) {
+    private suspend fun guardarPdfLocal(c: Contrato, pdf: ArchivoGuardado, usuarioId: Long) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.update("contratos_proveedores", ContentValues().apply { put("contrato_pdf", pdf.ruta) },
             "id_contrato_proveedor = ?", arrayOf(c.id.toString()))
@@ -284,7 +286,7 @@ class ContratoRepository(private val context: Context) {
         w.registrarHistorial(c.consorcioId, "contrato", "Se cargó el contrato firmado con ${c.proveedor}: ${c.descripcion}.", usuarioId)
     }
 
-    suspend fun quitarPdf(c: Contrato) = withContext(Dispatchers.IO) {
+    private suspend fun quitarPdfLocal(c: Contrato) = withContext(Dispatchers.IO) {
         db.writableDatabase.update("contratos_proveedores", ContentValues().apply { putNull("contrato_pdf") },
             "id_contrato_proveedor = ?", arrayOf(c.id.toString()))
         Archivos.borrar(c.contratoPdf)
@@ -313,7 +315,7 @@ class ContratoRepository(private val context: Context) {
     }
 
     /** Cancela el contrato: las cuotas sin pagar dejan de ser deuda. Devuelve cuántas se quitaron. */
-    suspend fun cancelar(c: Contrato, usuarioId: Long): Int = withContext(Dispatchers.IO) {
+    private suspend fun cancelarLocal(c: Contrato, usuarioId: Long): Int = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.beginTransaction()
         try {
@@ -331,7 +333,7 @@ class ContratoRepository(private val context: Context) {
     }
 
     /** Elimina un contrato sin cuotas pagas, junto con sus cuotas. */
-    suspend fun eliminar(c: Contrato) = withContext(Dispatchers.IO) {
+    private suspend fun eliminarLocal(c: Contrato) = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.beginTransaction()
         try {
@@ -341,6 +343,92 @@ class ContratoRepository(private val context: Context) {
         } finally {
             w.endTransaction()
         }
+    }
+
+    // ---- Con sesión en el servidor, los contratos salen de la API (id negativo = contrato del servidor) ----
+
+    private val remoto by lazy { ContratoRemoto(context) }
+    private val conServidor get() = ApiConsora.conSesion(context)
+
+    /** El proveedor ve sus contratos; el resto, los de los consorcios que ve (o los de uno). */
+    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<Contrato> {
+        if (conServidor) try {
+            return remoto.listar(usuario.id, consorcioId)
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return listarLocal(usuario, consorcioId)
+    }
+
+    /** Contrato, solo si el usuario es el proveedor o ve el consorcio. */
+    suspend fun detalle(id: Long, usuarioId: Long): Contrato? =
+        if (id < 0) remoto.detalle(id, usuarioId)?.first else detalleLocal(id, usuarioId)
+
+    suspend fun cuotas(contratoId: Long): List<Cuota> =
+        if (contratoId < 0) remoto.detalle(contratoId, 0L)?.second.orEmpty() else cuotasLocal(contratoId)
+
+    /** Contrato cargado desde una votación, si existe. */
+    suspend fun deVotacion(votacionId: Long): Long? =
+        if (votacionId < 0) remoto.deVotacion(votacionId) else deVotacionLocal(votacionId)
+
+    /**
+     * Crea el contrato y una deuda por cuota (una sola al contado), que aparecen en Facturación.
+     * Con sesión en el servidor se crea allá (el PDF, por ahora, desde la web). Devuelve null si se rechazó.
+     */
+    suspend fun crear(
+        adminId: Long, consorcioId: Long, proveedorId: Long, proveedor: String, descripcion: String,
+        precio: Double, forma: FormaPago, primerPago: LocalDate, propuestaId: Long? = null,
+        pdf: ArchivoGuardado? = null,
+    ): Long? {
+        if (!conServidor) return crearLocal(adminId, consorcioId, proveedorId, proveedor, descripcion, precio, forma, primerPago, propuestaId, pdf)
+        val id = remoto.crear(consorcioId, proveedor, descripcion, precio, forma.cuotas, primerPago, propuestaId)
+        if (pdf != null) {
+            if (id != null) IdsServidor.avisar(context, context.getString(com.example.consora_mobile.R.string.contrato_pdf_desde_web))
+            Archivos.borrar(pdf.ruta)
+        }
+        return id
+    }
+
+    /** Marca el trabajo como terminado (lo hacen el administrador o el mismo proveedor). Devuelve false si no se pudo. */
+    suspend fun terminarTrabajo(c: Contrato, fecha: LocalDate, usuarioId: Long): Boolean {
+        if (c.id < 0) return remoto.accion(c.id, "terminar_trabajo", fecha) != null
+        terminarTrabajoLocal(c, fecha, usuarioId)
+        return true
+    }
+
+    /** Vuelve el trabajo a "en proceso" (solo el administrador). */
+    suspend fun reabrirTrabajo(c: Contrato) {
+        if (c.id < 0) remoto.accion(c.id, "reabrir_trabajo") else reabrirTrabajoLocal(c)
+    }
+
+    /** Guarda (o reemplaza) el contrato formal en PDF. En los contratos del servidor, por ahora, desde la web. */
+    suspend fun guardarPdf(c: Contrato, pdf: ArchivoGuardado, usuarioId: Long): Boolean {
+        if (c.id > 0) {
+            guardarPdfLocal(c, pdf, usuarioId)
+            return true
+        }
+        Archivos.borrar(pdf.ruta)
+        IdsServidor.avisar(context, context.getString(com.example.consora_mobile.R.string.contrato_pdf_desde_web))
+        return false
+    }
+
+    suspend fun quitarPdf(c: Contrato) {
+        if (c.id < 0) remoto.accion(c.id, "quitar_pdf") else quitarPdfLocal(c)
+    }
+
+    /** Cancela el contrato: las cuotas sin pagar dejan de ser deuda. Devuelve cuántas se quitaron (null si no se pudo). */
+    suspend fun cancelar(c: Contrato, usuarioId: Long): Int? {
+        if (c.id > 0) return cancelarLocal(c, usuarioId)
+        val r = remoto.accion(c.id, "cancelar") ?: return null
+        // El servidor lo informa en el mensaje: «… Se quitaron N cuotas sin pagar.»
+        return Regex("""quitaron (\d+)""").find(r.optString("mensaje"))?.groupValues?.get(1)?.toInt() ?: 0
+    }
+
+    /** Elimina un contrato sin cuotas pagas, junto con sus cuotas. Devuelve false si no se pudo. */
+    suspend fun eliminar(c: Contrato): Boolean {
+        if (c.id < 0) return remoto.accion(c.id, "eliminar") != null
+        eliminarLocal(c)
+        return true
     }
 
     companion object {
@@ -371,7 +459,7 @@ class HistorialRepository(private val context: Context) {
     private val db get() = ConsoraDatabase.get(context)
 
     /** Historial de los edificios que ve el usuario (o de uno), del más nuevo al más viejo. */
-    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<EventoHistorial> = withContext(Dispatchers.IO) {
+    private suspend fun listarLocal(usuario: Usuario, consorcioId: Long?): List<EventoHistorial> = withContext(Dispatchers.IO) {
         val args = mutableListOf(usuario.id.toString())
         val porConsorcio = if (consorcioId != null) { args.add(consorcioId.toString()); " AND h.id_consorcio = ?" } else ""
         db.readableDatabase.rawQuery(
@@ -395,7 +483,7 @@ class HistorialRepository(private val context: Context) {
         }
     }
 
-    suspend fun agregar(consorcioId: Long, categoria: String, descripcion: String, fecha: LocalDate, usuarioId: Long) =
+    private suspend fun agregarLocal(consorcioId: Long, categoria: String, descripcion: String, fecha: LocalDate, usuarioId: Long) =
         withContext(Dispatchers.IO) {
             db.writableDatabase.insertOrThrow("historial_consorcio", null, ContentValues().apply {
                 put("id_consorcio", consorcioId)
@@ -408,7 +496,29 @@ class HistorialRepository(private val context: Context) {
             })
         }
 
-    suspend fun borrar(id: Long) = withContext(Dispatchers.IO) {
+    private suspend fun borrarLocal(id: Long) = withContext(Dispatchers.IO) {
         db.writableDatabase.delete("historial_consorcio", "id_historial_consorcio = ? AND manual = 1", arrayOf(id.toString()))
+    }
+
+    // ---- Con sesión en el servidor, el historial sale de la API (id negativo = evento del servidor) ----
+
+    private val remoto by lazy { HistorialRemoto(context) }
+
+    suspend fun listar(usuario: Usuario, consorcioId: Long? = null): List<EventoHistorial> {
+        if (ApiConsora.conSesion(context)) try {
+            return remoto.listar(usuario.id, consorcioId)
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return listarLocal(usuario, consorcioId)
+    }
+
+    suspend fun agregar(consorcioId: Long, categoria: String, descripcion: String, fecha: LocalDate, usuarioId: Long) {
+        if (ApiConsora.conSesion(context)) remoto.agregar(consorcioId, categoria, descripcion, fecha)
+        else agregarLocal(consorcioId, categoria, descripcion, fecha, usuarioId)
+    }
+
+    suspend fun borrar(id: Long) {
+        if (id < 0) remoto.borrar(id) else borrarLocal(id)
     }
 }

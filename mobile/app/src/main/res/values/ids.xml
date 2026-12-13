@@ -4,4 +4,8 @@
     <item name="nav_inicio" type="id" />
     <!-- Pestaña "Reuniones" (proveedor: las reuniones a las que lo invitaron) -->
     <item name="nav_reuniones" type="id" />
+    <!-- Pestaña "Reservas" (propietario: turnos de los espacios comunes) -->
+    <item name="nav_reservas" type="id" />
+    <!-- Pestaña "Altas" (administrador del sistema: solicitudes de administraciones y edificios) -->
+    <item name="nav_solicitudes" type="id" />
 </resources>

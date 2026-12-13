@@ -243,7 +243,7 @@ class ReunionesFragment : Fragment() {
                     val id = repo.crear(
                         adminId, consorcio.id, consorcio.nombre, titulo, descripcion,
                         if (esVirtual()) Reunion.VIRTUAL else Reunion.PRESENCIAL, lugar, inicio, minutos, link, invitados,
-                    )
+                    ) ?: return@launch // el servidor la rechazó (ya se mostró el motivo)
                     Toast.makeText(
                         requireContext(),
                         if (invitados.isEmpty()) getString(R.string.reunion_creada)
@@ -251,7 +251,7 @@ class ReunionesFragment : Fragment() {
                         Toast.LENGTH_LONG,
                     ).show()
                     dialog.dismiss()
-                    main.showOverlay(ReunionDetalleFragment.newInstance(id))
+                    if (id != 0L) main.showOverlay(ReunionDetalleFragment.newInstance(id)) else cargar()
                 }
             }
         }

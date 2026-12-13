@@ -147,7 +147,7 @@ class ReunionDetalleFragment : Fragment() {
                 addView(texto(getString(estado), color, bold = true, sp = 13f))
                 if (r.activa && p.respuesta == Reunion.PENDIENTE) addView(boton(R.string.votacion_cancelar_invitacion, outlined = true) {
                     confirmar(getString(R.string.votacion_cancelar_invitacion)) {
-                        viewLifecycleOwner.lifecycleScope.launch { repo.cancelarInvitacion(p.id); cargar() }
+                        viewLifecycleOwner.lifecycleScope.launch { repo.cancelarInvitacion(p.id, reunionId); cargar() }
                     }
                 })
             }
@@ -181,7 +181,7 @@ class ReunionDetalleFragment : Fragment() {
             d.documentos.forEach { doc ->
                 addView(texto("📄  ${doc.nombre}  ·  ${getString(tipoDocTexto(doc.tipo))}", R.color.consora_teal, bold = true).conMargen(top = 6).apply {
                     setOnClickListener { viewLifecycleOwner.lifecycleScope.launch { Archivos.abrir(requireContext(), doc.doc, doc.nombre) } }
-                    if (gestiona) setOnLongClickListener {
+                    if (gestiona && reunionId > 0) setOnLongClickListener {
                         confirmar(getString(R.string.votacion_borrar_doc, doc.nombre)) {
                             viewLifecycleOwner.lifecycleScope.launch { repo.borrarDoc(doc); cargar() }
                         }
@@ -189,7 +189,8 @@ class ReunionDetalleFragment : Fragment() {
                     }
                 })
             }
-            if (gestiona) addView(boton(R.string.votacion_subir_docs, outlined = true) { elegirTipoYSubir(r) })
+            // Los documentos de las reuniones del servidor todavía se suben desde la web
+            if (gestiona && reunionId > 0) addView(boton(R.string.votacion_subir_docs, outlined = true) { elegirTipoYSubir(r) })
         }
 
         // Acciones (organizador / administrador del consorcio)
@@ -227,7 +228,7 @@ class ReunionDetalleFragment : Fragment() {
 
     private fun responder(yo: Participante, acepta: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch {
-            repo.responder(yo.id, yo.usuarioId, acepta)
+            repo.responder(yo.id, yo.usuarioId, acepta, reunionId)
             Toast.makeText(requireContext(), if (acepta) R.string.reunion_aceptaste else R.string.reunion_rechazaste, Toast.LENGTH_SHORT).show()
             cargar()
         }
@@ -337,7 +338,7 @@ class ReunionDetalleFragment : Fragment() {
             if (titulo != null) addView(TextView(context, null, 0, R.style.ConsoraCardTitle).apply { setText(titulo) })
         }
         content.addView(MaterialCardView(requireContext(), null, com.google.android.material.R.attr.materialCardViewOutlinedStyle).apply {
-            radius = 16 * dp
+            radius = 20 * dp
             strokeColor = ContextCompat.getColor(context, R.color.consora_divider)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = (12 * dp).toInt() }

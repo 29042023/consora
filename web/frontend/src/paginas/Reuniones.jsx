@@ -8,6 +8,7 @@ import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fechaHora, hora } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 export const LOGO_MEET = '/static/img/google_meet.svg'
 
@@ -58,9 +59,7 @@ function NuevaReunion({ datos, consorcioInicial, abierto, onCerrar }) {
       </>
     }>
       <label className="form-label small fw-semibold">Consorcio</label>
-      <select className="form-select mb-3" value={form.id_consorcio || ''} onChange={e => set('id_consorcio', e.target.value)}>
-        {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-      </select>
+      <SelectorEdificio consorcios={datos.mis_consorcios} valor={form.id_consorcio || ''} onCambiar={v => set('id_consorcio', v)} clase="mb-3" />
 
       <label className="form-label small fw-semibold">Modalidad</label>
       <div className="vote-type-picker mb-3">
@@ -182,10 +181,7 @@ export default function Reuniones() {
 
       <div className="vote-filters">
         {datos.mis_consorcios.length > 0 && (
-          <select className="form-select form-select-sm" value={consorcio} onChange={e => filtro('consorcio', e.target.value)}>
-            <option value="">Todos los consorcios</option>
-            {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
+          <SelectorEdificio consorcios={datos.mis_consorcios} valor={consorcio} onCambiar={v => filtro('consorcio', v)} vacio="Todos los consorcios" flotante compacto />
         )}
         <div className="vote-chips">
           <button type="button" className={'vote-chip' + (estado !== 'pasadas' ? ' active' : '')} onClick={() => filtro('estado', '')}>Próximas</button>

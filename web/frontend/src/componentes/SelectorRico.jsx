@@ -19,7 +19,7 @@ function Fila({ opcion, redondo }) {
  * Selector con buscador, foto e información (consorcios y proveedores).
  * opciones: [{ id, titulo, sub, img, iniciales, extra }]
  */
-export default function SelectorRico({ opciones, valor, onCambiar, placeholder, buscar, redondo, invalido }) {
+export default function SelectorRico({ opciones, valor, onCambiar, placeholder, buscar, redondo, invalido, clase = '' }) {
   const [abierto, setAbierto] = useState(false)
   const [q, setQ] = useState('')
   const [activo, setActivo] = useState(0)
@@ -39,6 +39,10 @@ export default function SelectorRico({ opciones, valor, onCambiar, placeholder, 
   }, [abierto])
 
   const elegir = o => { onCambiar(o.id); setAbierto(false); setQ('') }
+  const abrir = () => {
+    setActivo(Math.max(0, opciones.findIndex(o => String(o.id) === String(valor))))
+    setAbierto(a => !a)
+  }
 
   const teclas = e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setActivo(a => Math.min(a + 1, visibles.length - 1)) }
@@ -48,16 +52,17 @@ export default function SelectorRico({ opciones, valor, onCambiar, placeholder, 
   }
 
   return (
-    <div className={'selector-rico-caja' + (abierto ? ' abierto' : '')} ref={caja}>
-      <button type="button" className={'sr-boton form-select' + (invalido ? ' is-invalid' : '')} onClick={() => setAbierto(a => !a)}>
+    <div className={'selector-rico-caja' + (abierto ? ' abierto' : '') + (clase ? ' ' + clase : '')} ref={caja}
+      onKeyDown={e => { if (abierto && !buscar) teclas(e) }}>
+      <button type="button" className={'sr-boton form-select' + (invalido ? ' is-invalid' : '')} onClick={abrir}>
         {elegida ? <Fila opcion={elegida} redondo={redondo} /> : <span className="sr-placeholder">{placeholder}</span>}
       </button>
       {abierto && (
         <div className="sr-panel">
-          <input
+          {buscar && <input
             type="search" className="form-control form-control-sm sr-buscar" placeholder={buscar} autoFocus
             value={q} onChange={e => { setQ(e.target.value); setActivo(0) }} onKeyDown={teclas}
-          />
+          />}
           <div className="sr-lista">
             {visibles.map((o, i) => (
               <button type="button" key={o.id} onClick={() => elegir(o)}

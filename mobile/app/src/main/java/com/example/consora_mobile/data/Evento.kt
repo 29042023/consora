@@ -24,11 +24,23 @@ class AgendaRepository(private val context: Context) {
 
     private val db get() = ConsoraDatabase.get(context)
 
+    // Con sesión en el servidor, la agenda sale de la API (id negativo = evento del servidor)
+    private val remota by lazy { AgendaRemota(context) }
+
     /**
      * Eventos desde hoy en adelante, ordenados por fecha y hora. El administrador ve los suyos;
      * el asistente, los suyos y los de sus edificios; el propietario, los de su consorcio.
      */
-    suspend fun proximos(usuario: Usuario): List<Evento> = withContext(Dispatchers.IO) {
+    suspend fun proximos(usuario: Usuario): List<Evento> {
+        if (ApiConsora.conSesion(context)) try {
+            return remota.proximos()
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se muestra la agenda guardada en el teléfono
+        }
+        return proximosLocal(usuario)
+    }
+
+    private suspend fun proximosLocal(usuario: Usuario): List<Evento> = withContext(Dispatchers.IO) {
         val id = usuario.id.toString()
         val (filtro, args) = when {
             usuario.esAdmin -> "e.id_user = ?" to arrayOf(id)
@@ -60,7 +72,21 @@ class AgendaRepository(private val context: Context) {
         }
     }
 
+    /** Guarda el evento (en el servidor si hay sesión). Devuelve false si el servidor lo rechazó. */
     suspend fun insert(
+        idUsuario: Long,
+        idConsorcio: Long?,
+        titulo: String,
+        descripcion: String?,
+        fecha: String,
+        hora: String?,
+    ): Boolean {
+        if (ApiConsora.conSesion(context)) return remota.insert(idConsorcio, titulo, descripcion, fecha, hora)
+        insertLocal(idUsuario, idConsorcio, titulo, descripcion, fecha, hora)
+        return true
+    }
+
+    private suspend fun insertLocal(
         idUsuario: Long,
         idConsorcio: Long?,
         titulo: String,
@@ -78,7 +104,11 @@ class AgendaRepository(private val context: Context) {
         })
     }
 
-    suspend fun delete(idEvento: Long) = withContext(Dispatchers.IO) {
+    suspend fun delete(idEvento: Long) {
+        if (idEvento < 0) remota.delete(idEvento) else deleteLocal(idEvento)
+    }
+
+    private suspend fun deleteLocal(idEvento: Long) = withContext(Dispatchers.IO) {
         db.writableDatabase.delete("agenda_evento", "id_evento = ?", arrayOf(idEvento.toString()))
     }
 }

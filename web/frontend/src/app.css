@@ -2,9 +2,203 @@
 .app-cargando { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
 .app-sidebar-fondo { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 1035; }
 .sidebar-link { cursor: pointer; }
+.manual-frame { width: 100%; height: calc(100vh - 250px); min-height: 520px; border: 0; border-radius: 16px; background: #E9EEF4; }
 .page-messages { position: sticky; top: 8px; z-index: 20; }
 .modal { background: transparent; }
 .app-tarjeta-link { cursor: pointer; }
 
 /* Chat dentro del contenido: ocupa el alto disponible, con bordes redondeados */
 .app-chat { height: calc(100vh - 150px); min-height: 420px; border: 1px solid #e5e7eb; border-radius: 16px; overflow: hidden; background: white; }
+
+/* chat.css (de la web en Django) bloquea el scroll de la página y fija el alto a la pantalla:
+   en la app de React la página scrollea normalmente y el chat tiene su propio alto (.app-chat). */
+body { overflow: auto; }
+#root .admin-shell { height: auto; min-height: 100vh; }
+#root .admin-main { height: auto; display: block; }
+body.modal-open { overflow: hidden; }
+
+/* Expensas (propietario) */
+.expensa-hero {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 20px; padding: 26px 28px; border-radius: 20px; color: white;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%); box-shadow: 0 12px 30px rgba(37, 99, 235, .22);
+}
+.expensa-hero.al-dia { background: linear-gradient(135deg, #047857 0%, #059669 55%, #10b981 100%); box-shadow: 0 12px 30px rgba(5, 150, 105, .22); }
+.expensa-hero-etiqueta { font-size: .85rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .85; }
+.expensa-hero-importe { font-size: 2.6rem; font-weight: 800; line-height: 1.1; margin: 4px 0 10px; }
+.expensa-hero-vence { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; opacity: .95; }
+.expensa-hero-vence i { margin-right: 4px; }
+.expensa-hero-acciones { display: flex; flex-direction: column; gap: 10px; min-width: 220px; }
+.expensa-hero .btn-light { color: #1d4ed8; }
+.expensa-hero.al-dia .btn-light { color: #047857; }
+
+.expensa-estado { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 9px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+.expensa-estado.pendiente { background: #fffbeb; color: #b45309; }
+.expensa-estado.revision { background: #eff6ff; color: #1d4ed8; }
+.expensa-estado.pagada { background: #ecfdf5; color: #047857; }
+.expensa-estado.arrastrada { background: #f1f5f9; color: #475569; }
+.expensa-estado.rechazada { background: #fef2f2; color: #b91c1c; }
+
+.expensa-grupo { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; margin: 14px 0 4px; }
+.expensa-rubro { display: grid; grid-template-columns: 1fr 130px 110px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid #f1f5f9; font-size: .88rem; }
+.expensa-rubro > span:nth-child(n+2) { text-align: right; white-space: nowrap; }
+.expensa-rubro-cabecera { border-top: none; font-size: .75rem; color: #9ca3af; font-weight: 600; padding-bottom: 0; }
+.expensa-rubro-icono { width: 30px; height: 30px; border-radius: 9px; background: #eff6ff; color: var(--primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+@media (max-width: 575px) {
+  .expensa-rubro { grid-template-columns: 1fr 100px; }
+  .expensa-rubro > span:nth-child(2) { display: none; }
+  .expensa-hero-importe { font-size: 2rem; }
+  .expensa-hero-acciones { width: 100%; }
+}
+
+.expensa-pago-resumen { display: flex; flex-direction: column; align-items: center; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 14px; padding: 14px; margin-bottom: 16px; }
+.expensa-pago-resumen strong { font-size: 1.8rem; color: #0f172a; }
+.expensa-medio { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; margin-bottom: 10px; border: 1px solid #e5e7eb; border-radius: 14px; background: white; transition: border-color .15s, box-shadow .15s; }
+.expensa-medio:hover { border-color: var(--primary); box-shadow: 0 4px 14px rgba(37, 99, 235, .12); }
+.expensa-medio-logo { width: 56px; height: 40px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.5rem; color: var(--primary); }
+.expensa-medio-logo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.expensa-adjuntar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px; border: 2px dashed #cbd5e1; border-radius: 14px; cursor: pointer; text-align: center; }
+.expensa-adjuntar:hover { border-color: var(--primary); background: #f8fbff; }
+.expensa-adjuntar i { font-size: 1.8rem; color: var(--primary); }
+.expensa-comprobante-ok { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 2rem; }
+.expensa-comprobante-ok.revision { background: #eff6ff; color: #2563eb; }
+.expensa-aviso { display: flex; align-items: center; gap: 14px; padding: 16px 20px; border-radius: 16px; color: white; text-decoration: none;
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #0ea5e9 100%); box-shadow: 0 8px 22px rgba(37, 99, 235, .2); }
+.expensa-aviso:hover { color: white; filter: brightness(1.05); }
+.expensa-aviso-icono { width: 46px; height: 46px; border-radius: 12px; background: rgba(255, 255, 255, .18); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+.expensa-aviso .btn-light { color: #1d4ed8; }
+
+/* Cartelera del edificio */
+.cartelera-filtro { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #e5e7eb; background: white; color: #374151; border-radius: 999px; padding: 6px 14px; font-size: .85rem; font-weight: 600; transition: all .15s; }
+.cartelera-filtro:hover { border-color: var(--primary); color: var(--primary); }
+.cartelera-filtro.activo { background: var(--primary); border-color: var(--primary); color: white; }
+.cartelera-filtro span { background: rgba(0, 0, 0, .07); border-radius: 999px; padding: 0 7px; font-size: .72rem; }
+.cartelera-filtro.activo span { background: rgba(255, 255, 255, .25); }
+.cartelera-grilla { columns: 3 320px; column-gap: 20px; }
+.cartelera-nota { break-inside: avoid; margin-bottom: 20px; background: white; border: 1px solid #eef2f7; border-top: 4px solid var(--nota-color); border-radius: 16px; padding: 16px 18px 10px; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
+.cartelera-nota.fijada { background: linear-gradient(180deg, var(--nota-fondo) 0%, white 70%); box-shadow: 0 8px 22px rgba(37, 99, 235, .12); }
+.cartelera-fijada { font-size: .72rem; font-weight: 700; color: var(--nota-color); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+.cartelera-avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--nota-fondo); color: var(--nota-color); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .85rem; flex-shrink: 0; }
+.cartelera-avatar.admin { background: var(--nota-color); color: white; font-size: 1rem; }
+.cartelera-categoria { display: inline-flex; align-items: center; gap: 4px; background: var(--nota-fondo); color: var(--nota-color); border-radius: 999px; padding: 2px 9px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+.cartelera-texto { font-size: .9rem; color: #4b5563; white-space: pre-line; margin-bottom: 10px; }
+.cartelera-img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-bottom: 10px; }
+.cartelera-precio { display: inline-flex; gap: 6px; font-weight: 700; color: var(--nota-color); margin-bottom: 8px; }
+.cartelera-pie { display: flex; align-items: center; border-top: 1px solid #f1f5f9; padding-top: 6px; }
+.cartelera-accion { border: none; background: transparent; color: #6b7280; font-size: .82rem; font-weight: 600; padding: 4px 6px; border-radius: 8px; display: inline-flex; gap: 5px; align-items: center; }
+.cartelera-accion:hover, .cartelera-accion.activo { color: var(--primary); background: #eff6ff; }
+.cartelera-borrar:hover { color: #dc2626; background: #fef2f2; }
+.cartelera-foto { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 90px; border: 2px dashed #cbd5e1; border-radius: 14px; cursor: pointer; color: #6b7280; overflow: hidden; }
+.cartelera-foto:hover { border-color: var(--primary); color: var(--primary); }
+.cartelera-foto i { font-size: 1.5rem; }
+.cartelera-foto img { width: 100%; max-height: 200px; object-fit: cover; }
+.cartelera-mini { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid #f1f5f9; text-decoration: none; color: inherit; }
+.cartelera-mini:first-of-type { border-top: none; }
+.cartelera-mini i { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* ===== Marketplace de consorcios: ficha del edificio con mapa ===== */
+.edificio-volver { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; color: var(--text-muted, #64748b); text-decoration: none; font-size: .9rem; }
+.edificio-volver:hover { color: var(--primary, #2563eb); }
+.edificio-cabecera { position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px; padding: 28px; border-radius: 16px; color: #fff; }
+.edificio-cabecera-icono { position: absolute; right: 180px; top: 50%; transform: translateY(-50%); font-size: 7rem; opacity: .18; pointer-events: none; }
+.edificio-cabecera-texto { flex: 1; position: relative; }
+.edificio-cabecera h2 { margin: 6px 0 6px; font-size: 1.6rem; font-weight: 700; color: #fff; }
+.edificio-cabecera p { margin: 0; opacity: .92; max-width: 640px; }
+.edificio-zona { display: inline-flex; gap: 6px; align-items: center; font-size: .8rem; font-weight: 600; background: rgba(255,255,255,.2); padding: 4px 10px; border-radius: 999px; }
+.edificio-cabecera .btn { position: relative; white-space: nowrap; }
+.edificio-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 16px 0; }
+.edificio-dato { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--border, #e2e8f0); border-radius: 12px; padding: 14px 16px; }
+.edificio-dato > i { font-size: 1.3rem; color: var(--primary, #2563eb); background: #eff6ff; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+.edificio-dato strong { display: block; font-size: 1.15rem; }
+.edificio-dato span { font-size: .8rem; color: var(--text-muted, #64748b); }
+.edificio-cuerpo { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+.edificio-mapa-card, .edificio-info { padding: 18px; }
+.edificio-mapa-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.edificio-mapa-titulo h3, .edificio-info h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 600; }
+.edificio-mapa-titulo p { margin: 0; color: var(--text-muted, #64748b); font-size: .9rem; }
+.edificio-mapa { width: 100%; height: 380px; border: 0; border-radius: 12px; background: #f1f5f9; }
+.edificio-info p { color: #334155; line-height: 1.55; }
+.edificio-info h4 { font-size: .85rem; font-weight: 600; margin: 16px 0 8px; color: var(--text-muted, #64748b); text-transform: uppercase; letter-spacing: .03em; }
+.edificio-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.edificio-chips span { background: #f1f5f9; border-radius: 999px; padding: 4px 10px; font-size: .82rem; }
+.edificio-contacto { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border, #e2e8f0); }
+.edificio-contacto > i { font-size: 1.2rem; color: var(--primary, #2563eb); }
+.edificio-contacto span { display: block; font-size: .75rem; color: var(--text-muted, #64748b); }
+@media (max-width: 900px) {
+  .edificio-datos { grid-template-columns: repeat(2, 1fr); }
+  .edificio-cuerpo { grid-template-columns: 1fr; }
+  .edificio-cabecera { flex-direction: column; align-items: flex-start; }
+  .edificio-cabecera-icono { right: 20px; }
+}
+.edificio-cabecera .btn:disabled { background: #fff; border-color: #fff; color: #15803d; opacity: 1; }
+
+/* Cartelera: controles de la administración */
+.cartelera-control { display: flex; align-items: center; gap: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; }
+.cartelera-control > i { font-size: 1.4rem; color: #16a34a; }
+.cartelera-control strong { display: block; font-size: .95rem; }
+.cartelera-control span { font-size: .85rem; color: #4b5563; }
+.cartelera-control.apagada { background: #fef2f2; border-color: #fecaca; }
+.cartelera-control.apagada > i { color: #dc2626; }
+.cartelera-nota.oculta { opacity: .6; border-style: dashed; border-top-style: solid; background: #f8fafc; }
+.cartelera-nota.oculta:hover { opacity: .9; }
+.cartelera-oculta { font-size: .72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+
+/* ===== Base de datos caída (edificio en refacción) ===== */
+.caida-fondo { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%); }
+.caida { width: 100%; max-width: 620px; background: #fff; border: 1px solid #e2e8f0; border-radius: 24px; padding: 32px 36px 28px; text-align: center; box-shadow: 0 20px 50px rgba(15, 23, 42, .08); }
+.caida-logo { height: 72px; margin-bottom: 8px; }
+.caida-dibujo { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto 8px; }
+.caida-etiqueta { display: inline-flex; align-items: center; gap: 8px; background: #fef2f2; color: #b91c1c; border-radius: 999px; padding: 5px 14px; font-size: .8rem; font-weight: 700; }
+.caida-etiqueta span { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; animation: caida-titila 1.4s infinite; }
+.caida h1 { font-size: 1.6rem; font-weight: 700; margin: 14px 0 8px; }
+.caida p { color: #475569; line-height: 1.6; margin: 0 auto 6px; max-width: 470px; }
+.caida .caida-detalle { font-size: .85rem; color: #64748b; }
+.caida-boton { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; background: #2563eb; color: #fff; font-weight: 600; padding: 11px 22px; }
+.caida-boton:hover { background: #1d4ed8; }
+.caida-pie { margin-top: 18px; font-size: .8rem; color: #94a3b8; }
+@keyframes caida-titila { 50% { opacity: .3; } }
+
+/* ===== Google caído ===== */
+.aviso-google { display: flex; gap: 14px; align-items: flex-start; background: #fffbeb; border: 1px solid #fde68a; border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; }
+.aviso-google > i { font-size: 1.3rem; color: #d97706; margin-top: 2px; }
+.aviso-google strong { display: block; color: #92400e; }
+.aviso-google span { font-size: .88rem; color: #78350f; }
+.google-caido-login { display: flex; gap: 10px; align-items: flex-start; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: 12px; padding: 10px 14px; font-size: .85rem; margin-bottom: 12px; text-align: left; }
+.google-caido-login i { color: #d97706; margin-top: 2px; }
+.google-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Selector de edificio con foto y dirección */
+.selector-edificio .sr-boton { min-width: 240px; }
+.selector-edificio.flotante .sr-panel {
+  position: absolute; top: 100%; left: 0; z-index: 1060; min-width: 100%; width: max-content; max-width: min(380px, 92vw);
+}
+.selector-edificio.compacto .sr-boton { min-height: 38px; padding-top: 3px; padding-bottom: 3px; font-size: .875rem; }
+.selector-edificio.compacto .sr-avatar { width: 30px; height: 30px; border-radius: 7px; font-size: .72rem; }
+.selector-edificio.compacto .sr-sub { font-size: .72rem; }
+.selector-edificio .sr-avatar .bi { font-size: 1rem; }
+
+/* Asistentes: actividad con filtros */
+.act-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.act-filtros .form-select { width: auto; }
+.act-buscar { position: relative; flex: 1 1 180px; }
+.act-buscar .bi { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #9ca3af; font-size: .8rem; }
+.act-buscar .form-control { padding-left: 30px; }
+.act-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.act-lista { max-height: 300px; overflow-y: auto; padding-right: 4px; }
+.act-item { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid #f1f5f9; }
+.act-item:last-child { border-bottom: none; }
+.act-icono {
+  width: 32px; height: 32px; border-radius: 50%; background: #f8fafc; color: var(--primary);
+  display: flex; align-items: center; justify-content: center; font-size: .85rem; flex-shrink: 0;
+}
+.act-texto { font-size: .83rem; margin: 0; }
+.act-hora { color: #9ca3af; font-size: .73rem; }
+.act-tag { display: inline-block; font-size: .68rem; font-weight: 600; padding: 1px 7px; border-radius: 8px; margin-left: 4px; vertical-align: middle; background: #f1f5f9; color: #475569; }
+.act-tag.solicitud { background: #dbeafe; color: #1d4ed8; }
+.act-tag.mensaje { background: #ede9fe; color: #6d28d9; }
+.act-tag.presupuesto { background: #dcfce7; color: #15803d; }
+.act-tag.factura { background: #fce7f3; color: #a21caf; }
+.act-tag.acceso { background: #fef3c7; color: #b45309; }
+
+/* Cuenta: aviso del reparto del costo de CONSORA en las expensas */
+.nota-reparto { display: flex; gap: 10px; align-items: flex-start; background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; border-radius: 10px; padding: 10px 12px; font-size: .82rem; }
+.nota-reparto .bi { font-size: 1rem; margin-top: 1px; }

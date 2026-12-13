@@ -17,8 +17,53 @@ class UsuarioRepository(private val context: Context) {
 
     private val db get() = ConsoraDatabase.get(context).readableDatabase
 
-    /** Valida correo y contraseña; devuelve el usuario o lanza [LoginException]. */
-    suspend fun login(email: String, password: String): Usuario = withContext(Dispatchers.IO) {
+    /**
+     * Valida correo y contraseña; devuelve el usuario o lanza [LoginException].
+     * Con la API configurada valida contra el servidor (la misma base que la web) y deja el token guardado.
+     */
+    suspend fun login(email: String, password: String): Usuario =
+        if (ApiConsora.configurado) loginRemoto(email, password) else loginLocal(email, password)
+
+    private suspend fun loginRemoto(email: String, password: String): Usuario {
+        val remoto = try {
+            ApiConsora.login(context, email, password)
+        } catch (e: ApiConsora.ApiException) {
+            throw LoginException(e.message ?: context.getString(R.string.error_login_invalid), credencialesInvalidas = e.codigo == 401)
+        }
+        return asegurarLocal(remoto, password)
+    }
+
+    /**
+     * Mientras el resto de las pantallas siguen leyendo la base local, el usuario del servidor se
+     * vincula con el local por el mail (si no existe, se crea con su nombre y su rol).
+     */
+    private suspend fun asegurarLocal(remoto: org.json.JSONObject, password: String): Usuario = withContext(Dispatchers.IO) {
+        val mail = remoto.getString("mail")
+        val w = ConsoraDatabase.get(context).writableDatabase
+        val id = w.rawQuery("SELECT id_user FROM user WHERE mail = ? COLLATE NOCASE", arrayOf(mail))
+            .use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+            ?: run {
+                val rol = w.rawQuery("SELECT id_rol FROM roles WHERE rol = ?", arrayOf(remoto.getString("rol")))
+                    .use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+                    ?: throw LoginException(context.getString(R.string.error_login_invalid), credencialesInvalidas = false)
+                val activa = w.rawQuery("SELECT id_estado_cuenta FROM estados_cuenta WHERE estado = 'Activa'", null)
+                    .use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+                w.insertOrThrow("user", null, android.content.ContentValues().apply {
+                    put("mail", mail)
+                    put("name_surname", remoto.optString("nombre", mail))
+                    put("password", PasswordHasher.hash(password))
+                    put("role", rol)
+                    put("id_estado_cuenta", activa)
+                })
+            }
+        findById(id)!!
+    }
+
+    private suspend fun loginLocal(email: String, password: String): Usuario = withContext(Dispatchers.IO) {
+        val intentos = LoginIntentos(context)
+        intentos.minutosBloqueado(email)?.let { minutos ->
+            throw LoginException(context.getString(R.string.error_login_bloqueado, minutos), credencialesInvalidas = true)
+        }
         val row = db.rawQuery(
             """SELECT u.id_user, u.password, e.estado
                FROM user u LEFT JOIN estados_cuenta e ON e.id_estado_cuenta = u.id_estado_cuenta
@@ -27,11 +72,29 @@ class UsuarioRepository(private val context: Context) {
         ).use { c -> if (c.moveToFirst()) Triple(c.getLong(0), c.getString(1), c.getStringOrNull(2)) else null }
 
         if (row == null || !PasswordHasher.check(password, row.second)) {
+            intentos.registrarFallo(email)
             throw LoginException(context.getString(R.string.error_login_invalid), credencialesInvalidas = true)
         }
         if (row.third != null && row.third != "Activa") {
             throw LoginException(context.getString(R.string.error_login_inactive), credencialesInvalidas = false)
         }
+        intentos.limpiar(email)
+        findById(row.first)!!
+    }
+
+    /** Login con la cuenta de Google ya verificada por Credential Manager: busca la cuenta por mail. */
+    suspend fun loginConGoogle(email: String): Usuario = withContext(Dispatchers.IO) {
+        val row = db.rawQuery(
+            """SELECT u.id_user, e.estado
+               FROM user u LEFT JOIN estados_cuenta e ON e.id_estado_cuenta = u.id_estado_cuenta
+               WHERE u.mail = ? COLLATE NOCASE""",
+            arrayOf(email),
+        ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getStringOrNull(1) else null }
+            ?: throw LoginException(context.getString(R.string.error_google_sin_cuenta, email), credencialesInvalidas = false)
+        if (row.second != null && row.second != "Activa") {
+            throw LoginException(context.getString(R.string.error_login_inactive), credencialesInvalidas = false)
+        }
+        LoginIntentos(context).limpiar(email)
         findById(row.first)!!
     }
 

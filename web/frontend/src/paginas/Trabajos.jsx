@@ -5,6 +5,7 @@ import Avatar from '../componentes/Avatar'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import { fecha, moneda } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 export default function Trabajos() {
   const [params, setParams] = useSearchParams()
@@ -69,10 +70,7 @@ export default function Trabajos() {
 
       <div className="vote-filters">
         {datos?.mis_consorcios.length > 0 && (
-          <select className="form-select form-select-sm" value={consorcio} onChange={e => filtro('consorcio', e.target.value)}>
-            <option value="">Todos los consorcios</option>
-            {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
+          <SelectorEdificio consorcios={datos.mis_consorcios} valor={consorcio} onCambiar={v => filtro('consorcio', v)} vacio="Todos los consorcios" flotante compacto />
         )}
         <input type="search" className="form-control form-control-sm" style={{ maxWidth: 260 }} placeholder="Buscar trabajo o proveedor"
           value={q} onChange={e => setQ(e.target.value)} />

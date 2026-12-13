@@ -198,9 +198,22 @@ class InicioFragment : Fragment() {
                 addView(texto("🏢  ${un.consorcio}" + (un.unidad?.let { " · $it" } ?: ""), R.color.consora_navy, bold = true, sp = 17f))
                 addView(texto(un.direccion, R.color.consora_gray, sp = 13f))
                 addView(texto(getString(R.string.inicio_administra, un.admin), R.color.consora_gray, sp = 13f))
-                addView(boton(getString(R.string.inicio_escribir_admin)) { abrirChat(u.id, un.adminId, un.admin, un.adminImg) })
+                // Administrador que no está en la base local (unidad traída del servidor): todavía sin chat
+                if (un.adminId > 0) addView(boton(getString(R.string.inicio_escribir_admin)) { abrirChat(u.id, un.adminId, un.admin, un.adminImg) })
             }
         }
+
+        // Con servidor, la expensa y la cartelera salen de la misma base que la web
+        if (unidades.isNotEmpty() && com.example.consora_mobile.data.ApiConsora.conSesion(requireContext())) {
+            val api = com.example.consora_mobile.data.ApiConsora
+            runCatching { ExpensasDemo.cargar(api.get(requireContext(), "/api/expensas/")) }
+            runCatching { CarteleraDemo.cargar(api.get(requireContext(), "/api/cartelera/")) }
+            if (view == null) return
+        }
+        // Expensa del mes: acceso a la sección de Expensas
+        if (unidades.isNotEmpty()) ExpensasFragment.tarjetaAcceso(content) { main.showOverlay(ExpensasFragment()) }
+        // Últimos avisos de la cartelera del edificio
+        if (unidades.isNotEmpty()) CarteleraFragment.tarjetaAcceso(content) { main.showOverlay(CarteleraFragment()) }
 
         tarjetaVotaciones(votaciones, propietario = true)
 
@@ -258,7 +271,7 @@ class InicioFragment : Fragment() {
 
     private fun abrirChat(usuarioId: Long, otroId: Long, nombre: String, img: String?) {
         viewLifecycleOwner.lifecycleScope.launch {
-            val chat = ChatRepository(requireContext()).obtenerOCrearIndividual(usuarioId, otroId)
+            val chat = ChatRepository(requireContext()).abrirIndividual(usuarioId, otroId)
             startActivity(ChatActivity.intent(requireContext(), chat, nombre, getString(R.string.inicio_administrador), img))
         }
     }
@@ -271,7 +284,7 @@ class InicioFragment : Fragment() {
             if (titulo != null) addView(TextView(context, null, 0, R.style.ConsoraCardTitle).apply { setText(titulo) })
         }
         content.addView(MaterialCardView(requireContext(), null, com.google.android.material.R.attr.materialCardViewOutlinedStyle).apply {
-            radius = 16 * dp
+            radius = 20 * dp
             strokeColor = ContextCompat.getColor(context, R.color.consora_divider)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = (12 * dp).toInt() }

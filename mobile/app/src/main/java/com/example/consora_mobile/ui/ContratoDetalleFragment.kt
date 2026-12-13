@@ -36,6 +36,7 @@ class ContratoDetalleFragment : Fragment() {
         inflateSection(inflater, container, getString(R.string.contrato_titulo), "")
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        bloquearCapturas()
         content = view.findViewById(R.id.sectionContent)
         t = Tarjetas(requireContext(), content)
     }
@@ -43,8 +44,9 @@ class ContratoDetalleFragment : Fragment() {
     // Se recarga en onResume para mostrar las cuotas recién pagadas desde Facturación
     override fun onResume() {
         super.onResume()
+        val usuarioId = main.usuario?.id ?: return
         viewLifecycleOwner.lifecycleScope.launch {
-            val c = repo.detalle(contratoId) ?: return@launch
+            val c = repo.detalle(contratoId, usuarioId) ?: return@launch
             requireView().findViewById<TextView>(R.id.tvSectionSubtitle).text = c.consorcio
             mostrar(c, repo.cuotas(contratoId))
         }
@@ -62,9 +64,10 @@ class ContratoDetalleFragment : Fragment() {
             addView(t.texto(ContratosFragment.formaPagoTexto(requireContext(), c.cuotas) + "  ·  " + getString(estado), color, bold = true, sp = 13f))
             addView(t.margen(t.texto(c.descripcion, R.color.consora_navy, bold = true, sp = 17f), 6))
             // Tocando el proveedor se abre su perfil del Marketplace
-            addView(t.margen(t.texto("👷  ${c.proveedor}", if (usuario.esProveedor) R.color.consora_gray else R.color.consora_teal,
-                bold = !usuario.esProveedor).apply {
-                if (!usuario.esProveedor) setOnClickListener {
+            val conPerfil = !usuario.esProveedor && main.puedeVerProveedores
+            addView(t.margen(t.texto("👷  ${c.proveedor}", if (conPerfil) R.color.consora_teal else R.color.consora_gray,
+                bold = conPerfil).apply {
+                if (conPerfil) setOnClickListener {
                     main.showOverlay(ProveedorPerfilFragment.newInstance(c.proveedorId, c.proveedor, c.proveedorImg))
                 }
             }, 8))
@@ -106,7 +109,7 @@ class ContratoDetalleFragment : Fragment() {
                         viewLifecycleOwner.lifecycleScope.launch {
                             val guardado = com.example.consora_mobile.data.Archivos.guardar(requireContext(), uri,
                                 com.example.consora_mobile.data.Carpeta.DOCS_CONTRATOS, "contrato_${c.id}")
-                            repo.guardarPdf(c, guardado, usuario.id)
+                            if (!repo.guardarPdf(c, guardado, usuario.id)) return@launch
                             Toast.makeText(requireContext(), R.string.contrato_formal_cargado, Toast.LENGTH_SHORT).show()
                             onResume()
                         }
@@ -161,7 +164,7 @@ class ContratoDetalleFragment : Fragment() {
             if (c.estado == Contrato.VIGENTE) addView(t.boton(R.string.contrato_cancelar, outlined = true, peso = true) {
                 confirmar(getString(R.string.contrato_cancelar_confirmar)) {
                     viewLifecycleOwner.lifecycleScope.launch {
-                        val quitadas = repo.cancelar(c, usuario.id)
+                        val quitadas = repo.cancelar(c, usuario.id) ?: return@launch
                         Toast.makeText(requireContext(),
                             resources.getQuantityString(R.plurals.contrato_cancelado, quitadas, quitadas), Toast.LENGTH_LONG).show()
                         onResume()
@@ -171,7 +174,7 @@ class ContratoDetalleFragment : Fragment() {
             if (c.cantPagas == 0) addView(t.boton(R.string.contrato_eliminar, outlined = true, peso = true) {
                 confirmar(getString(R.string.contrato_eliminar_confirmar)) {
                     viewLifecycleOwner.lifecycleScope.launch {
-                        repo.eliminar(c)
+                        if (!repo.eliminar(c)) return@launch
                         parentFragmentManager.popBackStack()
                     }
                 }
@@ -191,7 +194,7 @@ class ContratoDetalleFragment : Fragment() {
         picker.addOnPositiveButtonClickListener { millis ->
             val fecha = java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
             viewLifecycleOwner.lifecycleScope.launch {
-                repo.terminarTrabajo(c, fecha, usuarioId)
+                if (!repo.terminarTrabajo(c, fecha, usuarioId)) return@launch
                 Toast.makeText(requireContext(), R.string.trabajos_terminado_ok, Toast.LENGTH_SHORT).show()
                 onResume()
             }

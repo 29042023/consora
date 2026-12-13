@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api, DJANGO } from '../api'
 import { useSesion } from '../sesion'
 import Avatar from './Avatar'
+import { PRIORIDAD, haceCuanto } from '../paginas/Reclamos'
 
 const PaginaContext = createContext(null)
 
@@ -18,10 +19,10 @@ export function useAvisos() {
 }
 
 /** Ítem del menú: las secciones ya hechas en React navegan dentro de la app; el resto abre la web en Django. */
-function Item({ a, django, icono, children, activo }) {
+function Item({ a, django, icono, children, activo, exacto }) {
   if (a) {
     return (
-      <NavLink to={a} end={a === '/'} className={({ isActive }) => 'sidebar-link' + (isActive || activo ? ' active' : '')}>
+      <NavLink to={a} end={exacto || a === '/'} className={({ isActive }) => 'sidebar-link' + (isActive || activo ? ' active' : '')}>
         <i className={'bi ' + icono} /> {children}
       </NavLink>
     )
@@ -30,6 +31,148 @@ function Item({ a, django, icono, children, activo }) {
     <a href={django ? DJANGO + django : '#'} className="sidebar-link">
       <i className={'bi ' + icono} /> {children}
     </a>
+  )
+}
+
+const ICONO_AVISO = {
+  reclamo: 'bi-megaphone', expensa: 'bi-receipt', pago: 'bi-cash-coin', cartelera: 'bi-pin-angle', votacion: 'bi-check2-square',
+  reunion: 'bi-camera-video', reserva: 'bi-calendar-check', contrato: 'bi-file-earmark-text', chat: 'bi-chat-dots', sistema: 'bi-info-circle',
+}
+
+/** Ruta interna de un aviso: los links se guardan como /app/...; los que no son de la app se abren en Django. */
+function rutaAviso(link) {
+  if (!link) return null
+  return link.startsWith('/app') ? (link.slice(4) || '/') : link
+}
+
+/**
+ * Campana de la barra superior. Para todos: los avisos (expensas, cartelera, fondo de reserva, altas...).
+ * Para la administración y los asistentes, además, los reclamos abiertos con el color de la prioridad más alta.
+ */
+function Campana({ conReclamos }) {
+  const [datos, setDatos] = useState(null)
+  const [avisos, setAvisos] = useState(null)
+  const [pestana, setPestana] = useState('avisos')
+  const [abierta, setAbierta] = useState(false)
+  const [urgente, setUrgente] = useState(null)
+  const { pathname } = useLocation()
+  const navegar = useNavigate()
+
+  useEffect(() => {
+    const cargar = () => {
+      api.get('/avisos/').then(setAvisos).catch(() => {})
+      if (!conReclamos) return
+      api.get('/notificaciones/').then(d => {
+        setDatos(d)
+        // Reclamo rojo nuevo (sin ver) que todavía no se avisó en esta sesión del navegador: aviso emergente
+        const avisados = JSON.parse(sessionStorage.getItem('consora_urgentes') || '[]')
+        const nuevo = d.ultimos.find(r => r.prioridad === 'alta' && !r.visto && !avisados.includes(r.id))
+        if (nuevo) {
+          sessionStorage.setItem('consora_urgentes', JSON.stringify([...avisados, nuevo.id]))
+          setUrgente(nuevo)
+        }
+      }).catch(() => {})
+    }
+    cargar()
+    const t = setInterval(cargar, 30000)
+    window.addEventListener('consora:notificaciones', cargar)
+    return () => { clearInterval(t); window.removeEventListener('consora:notificaciones', cargar) }
+  }, [pathname, conReclamos])
+  useEffect(() => { setAbierta(false) }, [pathname])
+
+  // En la bandeja ya se ve el reclamo: el aviso se cierra solo
+  useEffect(() => { if (pathname === '/notificaciones') setUrgente(null) }, [pathname])
+
+  const marcar = ids => api.post('/avisos/leidas/', ids ? { ids } : {}).then(() => api.get('/avisos/').then(setAvisos)).catch(() => {})
+  const abrirAviso = a => {
+    if (!a.leida) marcar([a.id])
+    const ruta = rutaAviso(a.link)
+    setAbierta(false)
+    if (!ruta) return
+    if (a.link.startsWith('/app')) navegar(ruta)
+    else window.location.href = DJANGO + ruta
+  }
+
+  const reclamos = datos?.total || 0
+  const sinLeer = avisos?.sin_leer || 0
+  const total = reclamos + sinLeer
+  const nivel = datos && ['alta', 'media', 'baja'].find(p => datos.conteo[p] > 0)
+  const verReclamos = conReclamos && pestana === 'reclamos'
+  return (
+    <div className="position-relative">
+      <button type="button" className="topbar-icon-btn campana" title="Notificaciones" onClick={() => setAbierta(a => !a)}>
+        <i className="bi bi-bell-fill" />
+        {total > 0 && <span className={'campana-badge ' + (nivel ? PRIORIDAD[nivel].clase : 'azul')}>{total > 99 ? '99+' : total}</span>}
+      </button>
+      {abierta && (
+        <>
+          <div className="campana-fondo" onClick={() => setAbierta(false)} />
+          <div className="campana-menu">
+            <div className="campana-head">
+              <strong>Notificaciones</strong>
+              {verReclamos ? (
+                <div className="d-flex gap-1">
+                  {['alta', 'media', 'baja'].map(p => (
+                    <span key={p} className={'prioridad-pill ' + PRIORIDAD[p].clase}>{datos?.conteo[p] || 0}</span>
+                  ))}
+                </div>
+              ) : sinLeer > 0 && (
+                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => marcar(null)}>Marcar todas como leídas</button>
+              )}
+            </div>
+            {conReclamos && (
+              <div className="campana-pestanas">
+                <button type="button" className={pestana === 'avisos' ? 'activa' : ''} onClick={() => setPestana('avisos')}>
+                  Avisos {sinLeer > 0 && <span>{sinLeer}</span>}</button>
+                <button type="button" className={pestana === 'reclamos' ? 'activa' : ''} onClick={() => setPestana('reclamos')}>
+                  Reclamos abiertos {reclamos > 0 && <span>{reclamos}</span>}</button>
+              </div>
+            )}
+            {verReclamos ? (
+              <>
+                {datos?.ultimos.length ? datos.ultimos.map(r => (
+                  <Link key={r.id} to="/notificaciones" className={'campana-item ' + PRIORIDAD[r.prioridad].clase}>
+                    <i className={'bi ' + r.icono} />
+                    <div className="min-w-0">
+                      <div className="fw-semibold text-truncate">{r.tipo}{!r.visto && <span className="campana-nuevo" />}</div>
+                      <small className="text-secondary d-block text-truncate">{r.usuario.nombre} · {r.consorcio} · {haceCuanto(r.creado)}</small>
+                    </div>
+                  </Link>
+                )) : <p className="text-secondary small text-center py-4 mb-0">No hay reclamos abiertos.</p>}
+                <Link to="/notificaciones" className="campana-todas">Ver todos los reclamos</Link>
+              </>
+            ) : (
+              <div className="campana-lista">
+                {avisos?.avisos.length ? avisos.avisos.slice(0, 12).map(a => (
+                  <button type="button" key={a.id} className={'campana-aviso' + (a.leida ? '' : ' sin-leer')} onClick={() => abrirAviso(a)}>
+                    <i className={'bi ' + (ICONO_AVISO[a.tipo] || 'bi-bell')} />
+                    <div className="min-w-0 text-start">
+                      <div className="fw-semibold text-truncate">{a.titulo}{!a.leida && <span className="campana-nuevo" />}</div>
+                      {a.texto && <small className="text-secondary d-block campana-texto">{a.texto}</small>}
+                      <small className="text-secondary d-block">{a.consorcio ? `${a.consorcio} · ` : ''}{haceCuanto(a.fecha)}</small>
+                    </div>
+                  </button>
+                )) : <p className="text-secondary small text-center py-4 mb-0">No tenés avisos.</p>}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+      {urgente && (
+        <div className="aviso-urgente" role="alert">
+          <div className="aviso-urgente-icono"><i className={'bi ' + urgente.icono} /></div>
+          <div className="flex-grow-1 min-w-0">
+            <div className="aviso-urgente-titulo"><i className="bi bi-exclamation-octagon-fill me-1" />Reclamo urgente</div>
+            <div className="fw-semibold">{urgente.tipo}</div>
+            <small className="d-block text-secondary">
+              {urgente.usuario.nombre} · {urgente.consorcio}{urgente.unidad && `, ${urgente.unidad}`}{urgente.ubicacion && ` · ${urgente.ubicacion}`}
+            </small>
+            <Link to="/notificaciones" className="btn btn-sm btn-danger mt-2">Ver reclamo</Link>
+          </div>
+          <button type="button" className="btn-close" aria-label="Cerrar" onClick={() => setUrgente(null)} />
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -44,11 +187,17 @@ function Grupo({ titulo, children }) {
 
 function MenuAdmin() {
   const { pathname } = useLocation()
+  const { usuario } = useSesion()
   return (
     <>
+      {usuario.es_sistema && (
+        <Grupo titulo="SISTEMA">
+          <Item a="/solicitudes" icono="bi-person-check">Solicitudes de alta</Item>
+        </Grupo>
+      )}
       <Grupo titulo="MOVIMIENTOS">
         <Item a="/" icono="bi-grid-1x2">Dashboard</Item>
-        <Item icono="bi-file-earmark-bar-graph">Resumen</Item>
+        <Item a="/resumen" icono="bi-file-earmark-bar-graph">Resumen</Item>
         <Item a="/historial" icono="bi-clock-history">Historial</Item>
       </Grupo>
       <Grupo titulo="SOLICITUDES">
@@ -56,16 +205,18 @@ function MenuAdmin() {
         <Item icono="bi-plus-circle">Nueva solicitud</Item>
       </Grupo>
       <Grupo titulo="PROVEEDORES">
-        <Item a="/marketplace" icono="bi-shop" activo={pathname.startsWith('/marketplace/proveedor')}>Marketplace</Item>
+        <Item a="/marketplace" icono="bi-shop" exacto activo={pathname.startsWith('/marketplace/proveedor')}>Marketplace</Item>
         <Item a="/contratos" icono="bi-file-earmark-text">Contratos y cuotas</Item>
         <Item a="/trabajos" icono="bi-clipboard-check">Trabajos en proceso y terminados</Item>
         <Item a="/facturas" icono="bi-receipt">Facturas procesadas</Item>
       </Grupo>
       <Grupo titulo="CONSORCIOS">
         <Item a="/consorcios" icono="bi-buildings" activo={pathname.startsWith('/consorcios')}>Edificios</Item>
+        <Item a="/expensas" icono="bi-cash-coin">Expensas y cobranza</Item>
         <Item icono="bi-people">Propietarios y residentes</Item>
-        <Item icono="bi-folder2-open">Documentación</Item>
+        <Item a="/documentacion" icono="bi-folder2-open">Documentación</Item>
         <Item a="/agenda" icono="bi-calendar-event">Actividades</Item>
+        <Item a="/reservas" icono="bi-calendar2-check">Reservas</Item>
         <Item a="/votaciones" icono="bi-check2-square" activo={pathname.startsWith('/votaciones')}>Votaciones</Item>
         <Item a="/reuniones" icono="bi-camera-video" activo={pathname.startsWith('/reuniones')}>Reuniones</Item>
         <Item a="/marketplace/consorcios" icono="bi-shop">Marketplace</Item>
@@ -75,7 +226,8 @@ function MenuAdmin() {
       </Grupo>
       <Grupo titulo="COMUNICACIÓN">
         <Item a="/chat" icono="bi-chat-dots" activo={pathname.startsWith('/chat')}>Chat</Item>
-        <Item icono="bi-bell">Notificaciones</Item>
+        <Item a="/cartelera" icono="bi-pin-angle">Cartelera</Item>
+        <Item a="/notificaciones" icono="bi-bell">Notificaciones</Item>
       </Grupo>
     </>
   )
@@ -88,7 +240,13 @@ function MenuRoles({ usuario }) {
     <Grupo titulo={titulo}>
       <Item a="/" icono="bi-house">Inicio</Item>
       {usuario.es_asistente && <Item a="/consorcios" icono="bi-buildings" activo={pathname.startsWith('/consorcios')}>Edificios habilitados</Item>}
-      {usuario.es_propietario && <Item a="/consorcios" icono="bi-building" activo={pathname.startsWith('/consorcios')}>Mi edificio y expensas</Item>}
+      {usuario.es_propietario && <Item a="/consorcios" icono="bi-building" activo={pathname.startsWith('/consorcios')}>Mi edificio</Item>}
+      {(usuario.es_propietario || usuario.es_asistente) && <Item a="/expensas" icono="bi-cash-coin">{usuario.es_asistente ? 'Expensas y cobranza' : 'Expensas'}</Item>}
+      {(usuario.es_propietario || usuario.es_asistente) && <Item a="/reservas" icono="bi-calendar2-check">Reservas</Item>}
+      {usuario.es_propietario && <Item a="/reclamos" icono="bi-megaphone">Reclamos</Item>}
+      {usuario.es_asistente && <Item a="/notificaciones" icono="bi-bell">Reclamos de vecinos</Item>}
+      {usuario.es_asistente && <Item a="/resumen" icono="bi-file-earmark-bar-graph">Resumen del mes</Item>}
+      {(usuario.es_propietario || usuario.es_asistente) && <Item a="/documentacion" icono="bi-folder2-open">Documentación</Item>}
       {!usuario.es_proveedor && (
         <>
           <Item a="/votaciones" icono="bi-check2-square" activo={pathname.startsWith('/votaciones')}>Votaciones</Item>
@@ -108,13 +266,31 @@ function MenuRoles({ usuario }) {
   )
 }
 
-function MenuComunicacion() {
+function MenuComunicacion({ usuario }) {
   const { pathname } = useLocation()
   return (
     <Grupo titulo="COMUNICACIÓN">
       <Item a="/chat" icono="bi-chat-dots" activo={pathname.startsWith('/chat')}>Chat</Item>
+      {!usuario.es_proveedor && <Item a="/cartelera" icono="bi-pin-angle">Cartelera</Item>}
       <Item a="/marketplace" icono="bi-shop" activo={pathname.startsWith('/marketplace')}>Marketplace</Item>
     </Grupo>
+  )
+}
+
+/** Aviso cuando Google no responde: Meet y Calendar pueden fallar, el resto funciona normal. */
+function AvisoGoogle() {
+  const [cerrado, setCerrado] = useState(() => sessionStorage.getItem('aviso-google-cerrado') === '1')
+  if (cerrado) return null
+  return (
+    <div className="aviso-google" role="status">
+      <i className="bi bi-exclamation-triangle-fill" />
+      <div className="flex-grow-1">
+        <strong>Google está funcionando mal en este momento</strong>
+        <span>Crear reuniones de Google Meet y sincronizar con Google Calendar puede no funcionar correctamente.
+          Todas las demás funciones de CONSORA (consorcios, facturas, votaciones, chat, reservas…) andan con normalidad.</span>
+      </div>
+      <button type="button" className="btn-close" title="Cerrar" onClick={() => { sessionStorage.setItem('aviso-google-cerrado', '1'); setCerrado(true) }} />
+    </div>
   )
 }
 
@@ -154,9 +330,10 @@ export default function Layout({ children }) {
             <span>Consora</span>
           </Link>
           <nav className="sidebar-nav">
-            {usuario.es_admin ? <MenuAdmin /> : <><MenuRoles usuario={usuario} /><MenuComunicacion /></>}
+            {usuario.es_admin ? <MenuAdmin /> : <><MenuRoles usuario={usuario} /><MenuComunicacion usuario={usuario} /></>}
             <Grupo titulo="CUENTA">
               <Item a="/cuenta" icono="bi-person-circle">Mi cuenta</Item>
+              <Item a="/manual" icono="bi-book">Manual de usuario</Item>
               <button type="button" className="sidebar-link border-0 bg-transparent w-100 text-start" onClick={cerrarSesion}>
                 <i className="bi bi-box-arrow-left" /> Cerrar sesión
               </button>
@@ -175,6 +352,7 @@ export default function Layout({ children }) {
               <h4>{titulos.titulo}</h4>
               <small>{titulos.subtitulo}</small>
             </div>
+            <Campana conReclamos={usuario.es_admin || usuario.es_asistente} />
             <Link to="/chat" className="topbar-icon-btn" title="Chat">
               <i className="bi bi-chat-dots-fill" />
             </Link>
@@ -188,6 +366,7 @@ export default function Layout({ children }) {
           </header>
 
           <main className="admin-content">
+            {usuario.google_caido && <AvisoGoogle />}
             {avisos.length > 0 && (
               <div className="page-messages">
                 {avisos.map(a => (

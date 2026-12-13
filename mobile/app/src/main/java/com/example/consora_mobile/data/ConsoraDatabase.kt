@@ -161,6 +161,7 @@ class ConsoraDatabase private constructor(context: Context) :
                 fecha TEXT NOT NULL,
                 importe REAL NOT NULL,
                 archivo TEXT,
+                $COLUMNAS_PAGO,
                 creado_en TEXT NOT NULL DEFAULT (datetime('now'))
             )"""
         )
@@ -361,19 +362,39 @@ class ConsoraDatabase private constructor(context: Context) :
                 manual INTEGER NOT NULL DEFAULT 0
             )"""
         )
+        ReservaRepository.SQL_TABLAS.forEach { db.execSQL(it) }
         SeedData.load(db)
+        ReservaRepository.cargarEjemplo(db)
+        ReclamoRepository.SQL_TABLAS.forEach { db.execSQL(it) }
+        ReclamoRepository.cargarEjemplo(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // 21 -> 22: datos del pago en la factura. 22 -> 23: espacios comunes y reservas.
+        // 23 -> 24: tipos de reclamo y reclamos. Se agregan sin perder lo cargado.
+        if (oldVersion in 21..23 && newVersion == 24) {
+            if (oldVersion == 21) COLUMNAS_PAGO.split(",").forEach { db.execSQL("ALTER TABLE factura ADD COLUMN ${it.trim()}") }
+            if (oldVersion <= 22) {
+                ReservaRepository.SQL_TABLAS.forEach { db.execSQL(it) }
+                ReservaRepository.cargarEjemplo(db)
+            }
+            ReclamoRepository.SQL_TABLAS.forEach { db.execSQL(it) }
+            ReclamoRepository.cargarEjemplo(db)
+            return
+        }
         // Mientras sea una base de prueba, se recrea desde cero al cambiar la versión
-        listOf("historial_consorcio", "factura", "deuda", "contratos_proveedores", "forma_pago_contrato", "doc_votacion", "votacion_user", "mensaje_chat", "doc_reunion", "reunion_participante", "reunion", "votacion_contrato", "votacion", "titulo_administrador", "propietario_consorcio", "miembros_chat", "chat", "tipo_chat", "agenda_evento", "factura", "deuda", "tipo_deuda", "edificios_asistente", "consorcio", "resenas", "img_cuentas_marketplace", "cuentas_marketplace", "tareas_asistente", "asistente", "administrador", "user", "estados_cuenta", "roles")
+        listOf("reclamo", "tipo_reclamo", "reserva", "espacio_comun", "historial_consorcio", "factura", "deuda", "contratos_proveedores", "forma_pago_contrato", "doc_votacion", "votacion_user", "mensaje_chat", "doc_reunion", "reunion_participante", "reunion", "votacion_contrato", "votacion", "titulo_administrador", "propietario_consorcio", "miembros_chat", "chat", "tipo_chat", "agenda_evento", "factura", "deuda", "tipo_deuda", "edificios_asistente", "consorcio", "resenas", "img_cuentas_marketplace", "cuentas_marketplace", "tareas_asistente", "asistente", "administrador", "user", "estados_cuenta", "roles")
             .forEach { db.execSQL("DROP TABLE IF EXISTS $it") }
         onCreate(db)
     }
 
     companion object {
         private const val DB_NAME = "consora.db"
-        private const val DB_VERSION = 21
+        private const val DB_VERSION = 24
+
+        /** Datos del pago (se pueden completar solos leyendo el comprobante). */
+        private const val COLUMNAS_PAGO =
+            "medio_pago TEXT, cbu_cvu TEXT, alias TEXT, cuit TEXT, titular TEXT, banco TEXT, observaciones TEXT"
 
         @Volatile
         private var instance: ConsoraDatabase? = null

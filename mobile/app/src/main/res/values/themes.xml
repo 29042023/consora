@@ -1,13 +1,47 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+    <!-- Tema base: Material 3 con la paleta del logo, fondo gris claro y formas redondeadas -->
     <style name="Base.Theme.Consora_mobile" parent="Theme.Material3.Light.NoActionBar">
         <item name="colorPrimary">@color/consora_navy</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/consora_teal</item>
         <item name="colorOnSecondary">@color/white</item>
         <item name="colorPrimaryContainer">@color/consora_teal_light</item>
-        <item name="android:colorBackground">@color/white</item>
+        <item name="colorSecondaryContainer">@color/consora_teal_light</item>
+        <item name="colorOnSecondaryContainer">@color/consora_navy</item>
+        <item name="android:colorBackground">@color/consora_bg</item>
         <item name="colorSurface">@color/white</item>
+        <item name="colorSurfaceContainerLow">@color/white</item>
+        <item name="colorSurfaceContainer">@color/white</item>
+        <item name="colorSurfaceContainerHigh">@color/white</item>
+        <item name="colorSurfaceContainerHighest">@color/consora_input_bg</item>
+        <item name="colorOutline">@color/consora_divider</item>
+        <item name="colorOutlineVariant">@color/consora_divider</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="elevationOverlayEnabled">false</item>
+
+        <!-- Formas -->
+        <item name="shapeAppearanceSmallComponent">@style/Consora.Shape.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/Consora.Shape.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/Consora.Shape.Large</item>
+        <item name="shapeAppearanceCornerSmall">@style/Consora.Shape.Small</item>
+        <item name="shapeAppearanceCornerMedium">@style/Consora.Shape.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/Consora.Shape.Large</item>
+        <item name="shapeAppearanceCornerExtraLarge">@style/Consora.Shape.Large</item>
+
+        <!-- Componentes (también aplica a los que se crean por código) -->
+        <item name="materialCardViewStyle">@style/Consora.Card</item>
+        <item name="materialCardViewOutlinedStyle">@style/Consora.Card</item>
+        <item name="materialCardViewElevatedStyle">@style/Consora.Card</item>
+        <item name="materialButtonStyle">@style/Consora.Button</item>
+        <item name="materialButtonOutlinedStyle">@style/Consora.Button.Outlined</item>
+        <item name="borderlessButtonStyle">@style/Consora.Button.Text</item>
+        <item name="textInputStyle">@style/Consora.Input</item>
+        <item name="textInputOutlinedStyle">@style/Consora.Input</item>
+        <item name="textInputOutlinedExposedDropdownMenuStyle">@style/Consora.Input.Dropdown</item>
+        <item name="extendedFloatingActionButtonStyle">@style/Consora.Fab</item>
+        <item name="materialAlertDialogTheme">@style/Consora.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/Consora.BottomSheetDialog</item>
+        <item name="chipStyle">@style/Consora.Chip</item>
     </style>
 
     <style name="Theme.Consora_mobile" parent="Base.Theme.Consora_mobile" />
@@ -17,9 +51,176 @@
         <item name="android:windowBackground">@color/white</item>
     </style>
 
+    <!-- ===== Formas ===== -->
+    <style name="Consora.Shape.Small" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+    <style name="Consora.Shape.Medium" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">22dp</item>
+    </style>
+    <style name="Consora.Shape.Large" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">30dp</item>
+    </style>
+    <style name="Consora.Shape.Fab" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+    <style name="Consora.Shape.Pill" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <!-- ===== Tarjetas: planas, blancas, con borde fino y sombra muy suave ===== -->
+    <style name="Consora.Card" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardBackgroundColor">@color/white</item>
+        <item name="cardElevation">1dp</item>
+        <item name="cardCornerRadius">22dp</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="strokeColor">@color/consora_hairline</item>
+        <item name="android:outlineAmbientShadowColor" tools:targetApi="28">@color/consora_sombra</item>
+        <item name="android:outlineSpotShadowColor" tools:targetApi="28">@color/consora_sombra</item>
+    </style>
+
+    <!-- ===== Botones ===== -->
+    <style name="Consora.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">54dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:elevation">0dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="shapeAppearance">@style/Consora.Shape.Pill</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+    </style>
+    <style name="Consora.Button.Outlined" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">52dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="shapeAppearance">@style/Consora.Shape.Pill</item>
+        <item name="backgroundTint">@color/consora_tonal</item>
+        <item name="strokeWidth">0dp</item>
+        <item name="android:textColor">@color/consora_navy</item>
+        <item name="iconTint">@color/consora_navy</item>
+        <item name="rippleColor">@color/consora_teal_light</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+    </style>
+    <style name="Consora.Button.Text" parent="Widget.Material3.Button.TextButton">
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/consora_teal_dark</item>
+        <item name="shapeAppearance">@style/Consora.Shape.Pill</item>
+    </style>
+    <style name="Consora.Fab" parent="Widget.Material3.ExtendedFloatingActionButton.Icon.Primary">
+        <item name="shapeAppearanceOverlay">@style/Consora.Shape.Fab</item>
+        <item name="backgroundTint">@color/consora_teal</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="iconTint">@color/white</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <!-- ===== Campos de texto: relleno suave, bordes redondeados ===== -->
+    <style name="Consora.Input" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxBackgroundColor">@color/consora_input_bg</item>
+        <item name="boxStrokeColor">@color/consora_teal</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="hintTextColor">@color/consora_teal_dark</item>
+        <item name="startIconTint">@color/consora_gray</item>
+        <item name="endIconTint">@color/consora_gray</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+    </style>
+    <style name="Consora.Input.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="boxBackgroundColor">@color/consora_input_bg</item>
+        <item name="boxStrokeColor">@color/consora_teal</item>
+        <item name="boxStrokeWidth">0dp</item>
+        <item name="boxStrokeWidthFocused">1.5dp</item>
+        <item name="hintTextColor">@color/consora_teal_dark</item>
+        <item name="endIconTint">@color/consora_gray</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+    </style>
+
+    <!-- ===== Chips ===== -->
+    <style name="Consora.Chip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipCornerRadius">50dp</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="chipBackgroundColor">@color/chip_fondo</item>
+        <item name="android:textColor">@color/chip_texto</item>
+        <item name="checkedIconTint">@color/white</item>
+        <item name="chipMinHeight">36dp</item>
+    </style>
+
+    <!-- ===== Diálogos y hojas inferiores ===== -->
+    <style name="Consora.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceOverlay">@style/Consora.Shape.Large</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorSurfaceContainerHigh">@color/white</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Consora.Button.Text</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Consora.Button.Text</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Consora.Button.Text</item>
+    </style>
+    <style name="Consora.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Consora.BottomSheet</item>
+    </style>
+    <style name="Consora.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/white</item>
+        <item name="shapeAppearance">@style/Consora.Shape.Large</item>
+    </style>
+
     <!-- Indicador de la pestaña activa del menú inferior -->
     <style name="ConsoraNavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@color/consora_teal_light</item>
+        <item name="android:width">60dp</item>
+        <item name="android:height">34dp</item>
+        <item name="shapeAppearance">@style/Consora.Shape.Pill</item>
+    </style>
+    <style name="ConsoraNavLabel" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <!-- Acceso con ícono de la tarjeta del edificio (el ícono va en drawableTop) -->
+    <style name="ConsoraTile">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:drawablePadding">6dp</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingTop">2dp</item>
+        <item name="android:paddingBottom">2dp</item>
+        <item name="android:textColor">@color/consora_navy</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Título de sección dentro de un formulario -->
+    <style name="ConsoraFormSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:textColor">@color/consora_teal_dark</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
     </style>
 
     <!-- Forma circular para avatares (ShapeableImageView) -->
@@ -28,15 +229,17 @@
         <item name="cornerSize">50%</item>
     </style>
 
-    <!-- Título de las tarjetas de la pantalla de cuenta -->
+    <!-- Título de las tarjetas: con una barrita de color a la izquierda -->
     <style name="ConsoraCardTitle">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginBottom">4dp</item>
-        <item name="android:textColor">@color/consora_teal</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textColor">@color/consora_navy</item>
+        <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">true</item>
-        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:drawableStart">@drawable/bg_titulo_marca</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:gravity">center_vertical</item>
     </style>
 </resources>

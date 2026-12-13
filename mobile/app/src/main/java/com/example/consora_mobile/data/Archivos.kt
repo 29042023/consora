@@ -89,6 +89,15 @@ object Archivos {
 
     /** Abre el archivo con la app que corresponda (visor de PDF, Word, Excel, galería...). */
     suspend fun abrir(context: Context, ref: String, nombre: String = nombreVisible(ref)) {
+        // Archivos del servidor (votaciones y demás datos traídos de la API): se abren en el navegador
+        if (ref.startsWith("http") || ref.startsWith("/media")) {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(ApiConsora.urlArchivo(ref))))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.archivo_no_encontrado, Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         val archivo = withContext(Dispatchers.IO) {
             if (ref.startsWith(ConsorcioImagen.ASSET)) {
                 // Los incluidos en la app se copian primero a la caché, porque otra app no puede leer los assets

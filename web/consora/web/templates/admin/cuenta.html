@@ -371,11 +371,15 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body d-grid gap-2">
-                <button type="submit" name="medio" value="Mercado Pago" class="pay-option">
+                {% if mp_caido %}
+                <div class="alert alert-warning small mb-1" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                    <strong>Mercado Pago no está disponible en este momento.</strong>
+                    Esperá unos minutos y volvé a intentar el pago.
+                </div>
+                {% endif %}
+                <button type="submit" name="medio" value="Mercado Pago" class="pay-option"{% if mp_caido %} disabled style="opacity:.5;cursor:not-allowed;"{% endif %}>
                     <img src="{% static 'img/logos/logo_mercado_pago.png' %}" alt=""> Mercado Pago
-                </button>
-                <button type="submit" name="medio" value="MODO" class="pay-option">
-                    <img src="{% static 'img/logos/logo_modo.png' %}" alt=""> MODO
                 </button>
             </div>
         </form>

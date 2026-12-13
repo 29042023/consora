@@ -19,6 +19,8 @@ data class Factura(
     val importe: Double,
     /** Ruta del PDF o imagen adjunta, guardada en el almacenamiento interno de la app. */
     val archivo: String?,
+    /** Ver [MediosPago]. */
+    val medioPago: String? = null,
 )
 
 /** Deuda de un consorcio que todavía no tiene factura cargada. */
@@ -52,8 +54,63 @@ data class FacturaProcesada(
 
 class FacturaRepository(private val context: Context) {
 
+    // ---- Con sesión en el servidor, las facturas salen de la API (id negativo = dato del servidor) ----
+
+    private val remota by lazy { FacturaRemota(context) }
+
+    suspend fun procesadas(usuario: Usuario): List<FacturaProcesada> {
+        if (ApiConsora.conSesion(context)) try {
+            return remota.procesadas()
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return procesadasLocal(usuario)
+    }
+
+    suspend fun listByConsorcio(idConsorcio: Long): List<Factura> {
+        if (ApiConsora.conSesion(context)) try {
+            return remota.listByConsorcio(idConsorcio)
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return listByConsorcioLocal(idConsorcio)
+    }
+
+    suspend fun deudasPendientes(idConsorcio: Long): List<Deuda> {
+        if (ApiConsora.conSesion(context)) try {
+            return remota.deudasPendientes(idConsorcio)
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return deudasPendientesLocal(idConsorcio)
+    }
+
+    /**
+     * Carga la factura. Si la deuda es del servidor (id negativo) va a la API: devuelve 0 si se guardó y null si
+     * se rechazó (ya se mostró el motivo). El comprobante adjunto de esas facturas, por ahora, se sube desde la web.
+     */
+    suspend fun insert(
+        idConsorcio: Long,
+        idDeuda: Long,
+        idUsuario: Long,
+        proveedor: String,
+        nroComprobante: String,
+        fecha: String,
+        importe: Double,
+        archivo: String?,
+        pago: DatosPago = DatosPago(),
+    ): Long? {
+        if (idDeuda > 0) return insertLocal(idConsorcio, idDeuda, idUsuario, proveedor, nroComprobante, fecha, importe, archivo, pago)
+        val ok = remota.insert(idConsorcio, idDeuda, proveedor, nroComprobante, fecha, importe, pago)
+        if (archivo != null) {
+            if (ok) IdsServidor.avisar(context, context.getString(com.example.consora_mobile.R.string.factura_adjunto_desde_web))
+            Archivos.borrar(archivo)
+        }
+        return if (ok) 0L else null
+    }
+
     /** Todas las facturas de los consorcios que ve el usuario, de la más nueva a la más vieja. */
-    suspend fun procesadas(usuario: Usuario): List<FacturaProcesada> = withContext(Dispatchers.IO) {
+    private suspend fun procesadasLocal(usuario: Usuario): List<FacturaProcesada> = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT f.id_factura, f.id_consorcio, c.name_consorcio, t.nombre, d.descripcion, f.proveedor,
                       f.nro_comprobante, f.fecha, f.importe, f.archivo, u.name_surname, d.id_contrato_proveedor
@@ -78,10 +135,10 @@ class FacturaRepository(private val context: Context) {
 
     private val db get() = ConsoraDatabase.get(context)
 
-    suspend fun listByConsorcio(idConsorcio: Long): List<Factura> = withContext(Dispatchers.IO) {
+    private suspend fun listByConsorcioLocal(idConsorcio: Long): List<Factura> = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT f.id_factura, f.id_consorcio, t.nombre, d.descripcion, f.proveedor,
-                      f.nro_comprobante, f.fecha, f.importe, f.archivo
+                      f.nro_comprobante, f.fecha, f.importe, f.archivo, f.medio_pago
                FROM factura f
                JOIN deuda d ON d.id_deuda = f.id_deuda
                JOIN tipo_deuda t ON t.id_tipo_deuda = d.id_tipo_deuda
@@ -101,6 +158,7 @@ class FacturaRepository(private val context: Context) {
                             fecha = c.getString(6),
                             importe = c.getDouble(7),
                             archivo = if (c.isNull(8)) null else c.getString(8),
+                            medioPago = if (c.isNull(9)) null else c.getString(9),
                         )
                     )
                 }
@@ -109,7 +167,7 @@ class FacturaRepository(private val context: Context) {
     }
 
     /** Deudas del consorcio que todavía no tienen factura, ordenadas por vencimiento. */
-    suspend fun deudasPendientes(idConsorcio: Long): List<Deuda> = withContext(Dispatchers.IO) {
+    private suspend fun deudasPendientesLocal(idConsorcio: Long): List<Deuda> = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery(
             """SELECT d.id_deuda, t.nombre, d.descripcion, d.proveedor, d.importe, d.vencimiento
                FROM deuda d JOIN tipo_deuda t ON t.id_tipo_deuda = d.id_tipo_deuda
@@ -135,7 +193,7 @@ class FacturaRepository(private val context: Context) {
         }
     }
 
-    suspend fun insert(
+    private suspend fun insertLocal(
         idConsorcio: Long,
         idDeuda: Long,
         idUsuario: Long,
@@ -144,6 +202,7 @@ class FacturaRepository(private val context: Context) {
         fecha: String,
         importe: Double,
         archivo: String?,
+        pago: DatosPago,
     ): Long = withContext(Dispatchers.IO) {
         val w = db.writableDatabase
         w.beginTransaction()
@@ -157,6 +216,13 @@ class FacturaRepository(private val context: Context) {
                 put("fecha", fecha)
                 put("importe", importe)
                 put("archivo", archivo)
+                put("medio_pago", pago.medioPago)
+                put("cbu_cvu", pago.cbuCvu)
+                put("alias", pago.alias)
+                put("cuit", pago.cuit)
+                put("titular", pago.titular)
+                put("banco", pago.banco)
+                put("observaciones", pago.observaciones)
             })
             // Queda en el historial del edificio; si era la última cuota de un contrato, lo finaliza
             val deuda = w.rawQuery("SELECT descripcion FROM deuda WHERE id_deuda = ?", arrayOf(idDeuda.toString()))

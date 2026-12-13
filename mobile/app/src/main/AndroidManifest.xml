@@ -2,8 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Solo para revisar si Google responde (aviso de Meet y Calendar) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -14,6 +17,26 @@
         <activity
             android:name=".MainActivity"
             android:exported="false" />
+        <!-- Vuelta del checkout de Mercado Pago: consora://pago?estado=...&ref=... -->
+        <activity
+            android:name=".PagoRetornoActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="consora" android:host="pago" />
+            </intent-filter>
+            <!-- Vuelta de la vinculación de la cuenta de Google: consora://google?resultado=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="consora" android:host="google" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".ChatActivity"
             android:exported="false"
@@ -22,6 +45,9 @@
             android:name=".FacturaFormActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".BaseCaidaActivity"
+            android:exported="false" />
         <activity
             android:name=".LoginActivity"
             android:exported="false"

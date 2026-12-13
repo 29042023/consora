@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
 import android.view.LayoutInflater
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.Toast
@@ -12,6 +13,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.consora_mobile.data.EstadoServicios
+import com.example.consora_mobile.data.GoogleLogin
 import com.example.consora_mobile.data.LoginException
 import com.example.consora_mobile.data.SessionManager
 import com.example.consora_mobile.data.UsuarioRepository
@@ -63,11 +66,74 @@ class LoginActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnForgotPassword).setOnClickListener { showForgotPasswordDialog() }
 
-        // TODO: integrar Sign in with Google (Credential Manager) y validar el token en Django
-        findViewById<Button>(R.id.btnGoogle).setOnClickListener { showTodo() }
+        // Iniciar sesión con Google (solo cuentas que ya existen en CONSORA)
+        findViewById<Button>(R.id.btnGoogle).setOnClickListener { loginConGoogle() }
+
+        // Si Google no responde, se avisa y se entra con email y contraseña
+        revisarGoogle()
+
+        // Modo demostración: manteniendo apretado el logo se pueden simular las fallas
+        findViewById<View>(R.id.imgLogo).setOnLongClickListener { mostrarModoDemo(); true }
 
         // TODO: navegar a la pantalla de registro
-        findViewById<Button>(R.id.btnRegister).setOnClickListener { showTodo() }
+        findViewById<Button>(R.id.btnRegister).setOnClickListener { registrarse() }
+    }
+
+    private fun loginConGoogle() {
+        if (!GoogleLogin.configurado) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.google_no_configurado_titulo)
+                .setMessage(R.string.google_no_configurado)
+                .setPositiveButton(R.string.google_caido_entendido, null)
+                .show()
+            return
+        }
+        setLoading(true)
+        lifecycleScope.launch {
+            try {
+                val email = GoogleLogin.elegirCuenta(this@LoginActivity)
+                val usuario = UsuarioRepository(this@LoginActivity).loginConGoogle(email)
+                session.save(usuario.id)
+                openHome()
+            } catch (e: GoogleLogin.Cancelado) {
+                setLoading(false)
+            } catch (e: GoogleLogin.Error) {
+                setLoading(false)
+                Toast.makeText(this@LoginActivity, e.message, Toast.LENGTH_LONG).show()
+            } catch (e: LoginException) {
+                setLoading(false)
+                Toast.makeText(this@LoginActivity, e.message, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun revisarGoogle() {
+        lifecycleScope.launch {
+            val caido = EstadoServicios.googleCaido(this@LoginActivity)
+            findViewById<View>(R.id.tvGoogleCaido).visibility = if (caido) View.VISIBLE else View.GONE
+            findViewById<Button>(R.id.btnGoogle).apply {
+                isEnabled = !caido
+                alpha = if (caido) 0.5f else 1f
+            }
+        }
+    }
+
+    private fun mostrarModoDemo() {
+        val opciones = arrayOf(getString(R.string.demo_base), getString(R.string.demo_google), getString(R.string.demo_mp))
+        val marcadas = booleanArrayOf(EstadoServicios.simulaBaseCaida(this), EstadoServicios.simulaGoogleCaido(this),
+            EstadoServicios.simulaMpCaido(this))
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.demo_titulo)
+            .setMultiChoiceItems(opciones, marcadas) { _, i, valor -> marcadas[i] = valor }
+            .setPositiveButton(R.string.demo_aplicar) { _, _ ->
+                EstadoServicios.simular(this, marcadas[0], marcadas[1], marcadas[2])
+                if (marcadas[0]) {
+                    BaseCaidaActivity.abrir(this)
+                    finish()
+                } else revisarGoogle()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     private fun attemptLogin() {
@@ -153,7 +219,25 @@ class LoginActivity : AppCompatActivity() {
         else -> null
     }
 
-    private fun showTodo() {
-        Toast.makeText(this, R.string.todo_backend, Toast.LENGTH_SHORT).show()
+    /**
+     * Las cuentas se crean en la web: las administraciones se registran con su matrícula (las verifica el equipo
+     * de CONSORA) y, si el edificio todavía no está en CONSORA, un vecino pide su alta con el mail de cada propietario.
+     */
+    private fun registrarse() {
+        val web = BuildConfig.CONSORA_WEB_URL.ifBlank { BuildConfig.CONSORA_API_URL }.trimEnd('/')
+        val abrir = { ruta: String ->
+            if (web.isBlank()) Toast.makeText(this, R.string.registro_sin_web, Toast.LENGTH_LONG).show()
+            else try {
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(web + ruta)))
+            } catch (e: android.content.ActivityNotFoundException) {
+                Toast.makeText(this, R.string.archivo_sin_app, Toast.LENGTH_SHORT).show()
+            }
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.registro_titulo)
+            .setMessage(R.string.registro_mensaje)
+            .setPositiveButton(R.string.registro_edificio) { _, _ -> abrir("/registro/edificio/") }
+            .setNeutralButton(R.string.registro_administracion) { _, _ -> abrir("/login/?registro=1") }
+            .show()
     }
 }

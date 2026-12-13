@@ -30,6 +30,21 @@
         <i class="bi bi-calendar-event"></i>
         Agenda
     </a>
+    <a href="/app/reservas" class="sidebar-link">
+        <i class="bi bi-calendar2-check"></i>
+        Reservas
+    </a>
+    {% if rol == 'Propietario/Residente' %}
+    <a href="/app/reclamos" class="sidebar-link">
+        <i class="bi bi-megaphone"></i>
+        Reclamos
+    </a>
+    {% elif rol == 'Asistente' %}
+    <a href="/app/notificaciones" class="sidebar-link">
+        <i class="bi bi-bell"></i>
+        Reclamos de vecinos
+    </a>
+    {% endif %}
     <a href="{% url 'historial_consorcios' %}" class="sidebar-link{% if r == 'historial_consorcios' %} active{% endif %}">
         <i class="bi bi-clock-history"></i>
         Historial {% if rol == 'Propietario/Residente' %}del edificio{% else %}de los edificios{% endif %}

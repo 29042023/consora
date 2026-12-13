@@ -1,0 +1,46 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consora | Estamos en mantenimiento</title>
+    <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+               font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #0f172a;
+               background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%); }
+        .caida { width: 100%; max-width: 620px; background: #fff; border: 1px solid #e2e8f0; border-radius: 24px;
+                 padding: 32px 36px 28px; text-align: center; box-shadow: 0 20px 50px rgba(15, 23, 42, .08); }
+        .caida-logo { height: 72px; margin-bottom: 8px; }
+        .caida-dibujo { width: 100%; max-width: 440px; height: auto; display: block; margin: 0 auto 8px; }
+        .caida-etiqueta { display: inline-flex; align-items: center; gap: 8px; background: #fef2f2; color: #b91c1c;
+                          border-radius: 999px; padding: 5px 14px; font-size: .8rem; font-weight: 700; letter-spacing: .02em; }
+        .caida-etiqueta span { width: 8px; height: 8px; border-radius: 50%; background: #dc2626; animation: titila 1.4s infinite; }
+        h1 { font-size: 1.6rem; margin: 14px 0 8px; }
+        p { color: #475569; line-height: 1.6; margin: 0 auto 6px; max-width: 470px; }
+        .caida-detalle { font-size: .85rem; color: #64748b; }
+        .caida-boton { margin-top: 20px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px;
+                       background: #2563eb; color: #fff; font-weight: 600; font-size: .95rem; padding: 11px 22px; cursor: pointer; }
+        .caida-boton:hover { background: #1d4ed8; }
+        .caida-pie { margin-top: 18px; font-size: .8rem; color: #94a3b8; }
+        @keyframes titila { 50% { opacity: .3; } }
+    </style>
+</head>
+<body>
+<main class="caida">
+    <img src="{% static 'img/logo.png' %}" alt="Consora" class="caida-logo">
+    <img src="{% static 'img/base_caida.svg' %}" alt="Edificio en refacción" class="caida-dibujo">
+
+    <div class="caida-etiqueta"><span></span> Base de datos fuera de servicio</div>
+    <h1>Estamos en refacción</h1>
+    <p>{{ mensaje }}</p>
+    <p class="caida-detalle">Tus datos están a salvo: solo no podemos leerlos en este momento. Intentaremos de nuevo más tarde.</p>
+
+    <button type="button" class="caida-boton" onclick="location.reload()">↻ Reintentar ahora</button>
+    <div class="caida-pie">La página se vuelve a intentar sola cada minuto.</div>
+</main>
+<script>setTimeout(function () { location.reload(); }, 60000);</script>
+</body>
+</html>

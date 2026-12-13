@@ -20,8 +20,18 @@ class ProveedorRepository(private val context: Context) {
 
     private val db get() = ConsoraDatabase.get(context).readableDatabase
 
+    /** Proveedores del marketplace: del servidor si hay sesión, si no de la base local. */
+    suspend fun listar(): List<Proveedor> {
+        if (ApiConsora.conSesion(context)) try {
+            return ProveedorRemoto(context).listar()
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return listarLocal()
+    }
+
     /** Usuarios activos con rol Proveedor y su calificación promedio, ordenados por nombre. */
-    suspend fun listar(): List<Proveedor> = withContext(Dispatchers.IO) {
+    private suspend fun listarLocal(): List<Proveedor> = withContext(Dispatchers.IO) {
         // TODO: traer el tipo de servicio cuando exista en la base
         db.rawQuery(
             """SELECT u.id_user, u.name_surname, u.img,

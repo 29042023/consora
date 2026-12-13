@@ -17,8 +17,18 @@ class AsistenteRepository(private val context: Context) {
 
     private val db get() = ConsoraDatabase.get(context).readableDatabase
 
+    /** Asistentes del administrador: del servidor si hay sesión, si no de la base local. */
+    suspend fun listar(idAdmin: Long): List<Asistente> {
+        if (ApiConsora.conSesion(context)) try {
+            return AsistenteRemoto(context).listar()
+        } catch (e: ApiConsora.ApiException) {
+            // Sin conexión: se usa la base local
+        }
+        return listarLocal(idAdmin)
+    }
+
     /** Asistentes habilitados y con cuenta activa del administrador indicado, ordenados por nombre. */
-    suspend fun listar(idAdmin: Long): List<Asistente> = withContext(Dispatchers.IO) {
+    private suspend fun listarLocal(idAdmin: Long): List<Asistente> = withContext(Dispatchers.IO) {
         db.rawQuery(
             """SELECT u.id_user, u.name_surname, u.mail, u.img
                FROM asistente a JOIN user u ON u.id_user = a.id_user

@@ -38,6 +38,8 @@ class VotacionDetalleFragment : Fragment() {
     /** Contrato cargado a partir de esta votación, si ya existe. */
     private var contratoId: Long? = null
     private val repo by lazy { VotacionRepository(requireContext()) }
+    /** Votación traída de la API (id negativo). */
+    private val delServidor get() = votacionId < 0
     private val votacionId get() = requireArguments().getLong(ARG_ID)
     private val dp get() = resources.displayMetrics.density
 
@@ -163,7 +165,7 @@ class VotacionDetalleFragment : Fragment() {
             d.documentos.forEach { doc ->
                 addView(texto("📄  ${doc.nombre}", R.color.consora_teal, bold = true).conMargen(top = 6).apply {
                     setOnClickListener { viewLifecycleOwner.lifecycleScope.launch { Archivos.abrir(requireContext(), doc.doc, doc.nombre) } }
-                    if (gestiona) setOnLongClickListener {
+                    if (gestiona && !delServidor) setOnLongClickListener {
                         confirmar(getString(R.string.votacion_borrar_doc, doc.nombre)) {
                             viewLifecycleOwner.lifecycleScope.launch { repo.borrarDoc(doc); cargar() }
                         }
@@ -171,7 +173,8 @@ class VotacionDetalleFragment : Fragment() {
                     }
                 })
             }
-            if (gestiona) addView(boton(R.string.votacion_subir_docs, outlined = true) { subirDocs.launch(Archivos.MIME_PERMITIDOS) })
+            // Los documentos de las votaciones del servidor todavía se suben desde la web
+            if (gestiona && !delServidor) addView(boton(R.string.votacion_subir_docs, outlined = true) { subirDocs.launch(Archivos.MIME_PERMITIDOS) })
         }
 
         // Asistente: ve la votación de sus edificios, pero no vota
@@ -223,7 +226,7 @@ class VotacionDetalleFragment : Fragment() {
         })
         if (gestiona && abierta && p.aceptacion == null) addView(boton(R.string.votacion_cancelar_invitacion, outlined = true) {
             confirmar(getString(R.string.votacion_cancelar_invitacion)) {
-                viewLifecycleOwner.lifecycleScope.launch { repo.cancelarInvitacion(p.id); cargar() }
+                viewLifecycleOwner.lifecycleScope.launch { repo.cancelarInvitacion(p.id, votacionId); cargar() }
             }
         })
     }
@@ -264,7 +267,7 @@ class VotacionDetalleFragment : Fragment() {
             if (titulo != null) addView(TextView(context, null, 0, R.style.ConsoraCardTitle).apply { setText(titulo) })
         }
         content.addView(MaterialCardView(requireContext(), null, com.google.android.material.R.attr.materialCardViewOutlinedStyle).apply {
-            radius = 16 * dp
+            radius = 20 * dp
             strokeColor = ContextCompat.getColor(context, R.color.consora_divider)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = (12 * dp).toInt() }

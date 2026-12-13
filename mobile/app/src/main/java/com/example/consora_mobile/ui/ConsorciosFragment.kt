@@ -61,6 +61,43 @@ class ConsorciosFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val content = view.findViewById<LinearLayout>(R.id.sectionContent)
+        // Accesos destacados: expensas (propietario) y cartelera del edificio (todos menos el proveedor)
+        val usuarioActual = (requireActivity() as MainActivity).usuario
+        val destacados = buildList {
+            if (usuarioActual?.esPropietario == true) add(R.string.expensas_boton to { ExpensasFragment() as Fragment })
+            if (usuarioActual?.esProveedor != true) add(R.string.cartelera_boton to { CarteleraFragment() as Fragment })
+        }
+        val iconos = mapOf(
+            R.string.expensas_boton to R.drawable.ic_receipt,
+            R.string.cartelera_boton to R.drawable.ic_cartelera,
+            R.string.votaciones_boton to R.drawable.ic_tile_votaciones,
+            R.string.reuniones_ver_todas to R.drawable.ic_tile_reuniones,
+            R.string.contratos_boton to R.drawable.ic_tile_contratos,
+            R.string.historial_boton to R.drawable.ic_tile_historial,
+            R.string.trabajos_boton to R.drawable.ic_rec_mantenimiento,
+            R.string.facturas_procesadas_boton to R.drawable.ic_tile_facturas,
+        )
+        fun com.google.android.material.button.MaterialButton.conIcono(texto: Int, tinte: Int) {
+            icon = iconos[texto]?.let { androidx.core.content.ContextCompat.getDrawable(requireContext(), it) } ?: return
+            iconSize = (20 * resources.displayMetrics.density).toInt()
+            iconPadding = (8 * resources.displayMetrics.density).toInt()
+            iconGravity = com.google.android.material.button.MaterialButton.ICON_GRAVITY_TEXT_START
+            iconTint = androidx.core.content.ContextCompat.getColorStateList(requireContext(), tinte)
+        }
+        if (destacados.isNotEmpty()) content.addView(LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                .apply { bottomMargin = (8 * resources.displayMetrics.density).toInt() }
+            destacados.forEachIndexed { i, (texto, pantalla) ->
+                addView(com.google.android.material.button.MaterialButton(requireContext()).apply {
+                    setText(texto)
+                    conIcono(texto, R.color.white)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        .apply { if (i < destacados.size - 1) marginEnd = (8 * resources.displayMetrics.density).toInt() }
+                    setOnClickListener { (requireActivity() as MainActivity).showOverlay(pantalla()) }
+                })
+            }
+        })
         val buscador = layoutInflater.inflate(R.layout.view_buscador, content, false)
         content.addView(buscador)
         // Acceso a las votaciones, reuniones, contratos e historial de todos los consorcios
@@ -84,6 +121,7 @@ class ConsorciosFragment : Fragment() {
                     requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle,
                 ).apply {
                     setText(texto)
+                    conIcono(texto, R.color.consora_teal_dark)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                         .apply { if (i == 0) marginEnd = (8 * resources.displayMetrics.density).toInt() }
                     setOnClickListener { (requireActivity() as MainActivity).showOverlay(pantalla()) }
@@ -138,8 +176,24 @@ class ConsorciosFragment : Fragment() {
         for (c in filtrados) {
             val item = itemConsorcio(lista, c)
             item.setOnClickListener { main.showOverlay(FacturasFragment.newInstance(c.id, c.nombre)) }
+            if (c.id < 0) soloEnServidor(item)
             lista.addView(item)
         }
+    }
+
+    /**
+     * Consorcio que está en el servidor pero todavía no en la base local: se muestra, pero su detalle
+     * (facturas, votaciones, etc.) todavía se lee de la base local, así que por ahora se avisa.
+     */
+    private fun soloEnServidor(item: View) {
+        val avisar = View.OnClickListener {
+            android.widget.Toast.makeText(requireContext(), R.string.consorcio_solo_servidor, android.widget.Toast.LENGTH_LONG).show()
+        }
+        item.setOnClickListener(avisar)
+        listOf(R.id.tvFacturas, R.id.tvVotaciones, R.id.tvReuniones, R.id.tvContratos, R.id.tvHistorial)
+            .forEach { item.findViewById<View>(it).setOnClickListener(avisar) }
+        item.findViewById<View>(R.id.rowReservas).visibility = View.GONE
+        item.findViewById<View>(R.id.btnFoto).visibility = View.GONE
     }
 
     private fun itemConsorcio(parent: ViewGroup, c: Consorcio): View {
@@ -167,6 +221,20 @@ class ConsorciosFragment : Fragment() {
         }
         item.findViewById<TextView>(R.id.tvHistorial).setOnClickListener {
             main.showOverlay(HistorialFragment.newInstance(c.id, c.nombre))
+        }
+        // Espacios comunes y reservas: los gestiona el administrador (o su asistente)
+        if (main.usuario?.esPropietario == false && main.usuario?.esProveedor == false) {
+            item.findViewById<View>(R.id.rowReservas).apply {
+                visibility = View.VISIBLE
+                setOnClickListener { main.showOverlay(EspaciosFragment.newInstance(c.id, c.nombre)) }
+            }
+            viewLifecycleOwner.lifecycleScope.launch {
+                val repo = com.example.consora_mobile.data.ReservaRepository(requireContext())
+                val espacios = repo.espacios(c.id, soloActivos = false)
+                val proximas = espacios.sumOf { it.proximas }
+                item.findViewById<TextView>(R.id.tvReservasInfo).text = if (espacios.isEmpty()) "Cargá la pileta, el SUM y más"
+                    else "${espacios.size} ${if (espacios.size == 1) "espacio" else "espacios"} · $proximas ${if (proximas == 1) "reserva próxima" else "reservas próximas"}"
+            }
         }
 
         // Imagen: degradado + ilustración, y encima la foto si el usuario eligió una

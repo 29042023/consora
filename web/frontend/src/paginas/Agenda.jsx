@@ -5,6 +5,7 @@ import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { diaLargo } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 export default function Agenda() {
   const [datos, setDatos] = useState(null)
@@ -89,10 +90,7 @@ export default function Agenda() {
           </div>
           <div className="col-12">
             <label className="form-label small fw-semibold">Consorcio (opcional)</label>
-            <select className="form-select" value={form.id_consorcio || ''} onChange={e => set('id_consorcio', e.target.value)}>
-              <option value="">Sin consorcio</option>
-              {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
+            <SelectorEdificio consorcios={datos.mis_consorcios} valor={form.id_consorcio || ''} onCambiar={v => set('id_consorcio', v)} vacio="Sin consorcio" />
           </div>
         </div>
       </Modal>

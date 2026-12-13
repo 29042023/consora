@@ -239,9 +239,13 @@ class VotacionesFragment : Fragment() {
                     val id = repo.crear(
                         adminId, consorcio.id, consorcio.nombre, tipo, detalle,
                         limite.format(com.example.consora_mobile.data.ChatFormato.FECHA_HORA), invitados, emptyList(),
-                    )
+                    ) ?: return@launch // el servidor la rechazó (ya se mostró el motivo)
+                    // Votación del servidor: los documentos todavía se suben desde la web
+                    if (id <= 0 && docsElegidos.isNotEmpty()) {
+                        Toast.makeText(requireContext(), R.string.votacion_docs_desde_web, Toast.LENGTH_LONG).show()
+                    }
                     // Documentos en docs/votaciones/votacion_<id>/
-                    docsElegidos.forEach { uri ->
+                    if (id > 0) docsElegidos.forEach { uri ->
                         repo.agregarDoc(id, Archivos.guardar(requireContext(), uri, Carpeta.DOCS_VOTACIONES, "votacion_$id"))
                     }
                     Toast.makeText(
@@ -251,7 +255,7 @@ class VotacionesFragment : Fragment() {
                         Toast.LENGTH_LONG,
                     ).show()
                     dialog.dismiss()
-                    main.showOverlay(VotacionDetalleFragment.newInstance(id))
+                    if (id != 0L) main.showOverlay(VotacionDetalleFragment.newInstance(id)) else cargar()
                 }
             }
         }

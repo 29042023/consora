@@ -66,12 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     googleLogin.addEventListener("click", () => {
 
-        /*
-         * DEMO:
-         * Para Google real necesitás configurar OAuth
-         * (Firebase, Google Identity Services, Auth0, backend propio, etc.).
-         */
-
+        // Inicio de sesión real con Google (OAuth en Django). "Recordarme" también aplica.
         googleLogin.disabled = true;
 
         googleLogin.innerHTML = `
@@ -79,20 +74,8 @@ document.addEventListener("DOMContentLoaded", () => {
             <span>Conectando con Google...</span>
         `;
 
-        setTimeout(() => {
-
-            googleLogin.disabled = false;
-
-            googleLogin.innerHTML = `
-                <span class="google-icon">G</span>
-                <span>Continuar con Google</span>
-            `;
-
-            alert(
-                "Demo: acá se conectaría la autenticación real de Google."
-            );
-
-        }, 900);
+        const recordar = document.getElementById("remember").checked ? "1" : "0";
+        window.location.href = `/google/login/?recordar=${recordar}`;
     });
 
 
@@ -123,35 +106,74 @@ document.addEventListener("DOMContentLoaded", () => {
     const registerMessage =
         document.getElementById("registerMessage");
 
-    registerForm.addEventListener("submit", (event) => {
+    const registerRole = document.getElementById("registerRole");
+    const registerAdminFields = document.getElementById("registerAdminFields");
+    const registerRoleInfo = document.getElementById("registerRoleInfo");
+    const registerSubmit = document.getElementById("registerSubmit");
+    const camposAdmin = ["registerDni", "registerMatricula", "registerEnte", "registerCertificado"]
+        .map((id) => document.getElementById(id));
+
+    // Los propietarios los da de alta su administración; las administraciones pasan por la verificación
+    const AVISOS_ROL = {
+        propietario: 'Las cuentas de propietarios y residentes las crea la administración de tu edificio. ¿Tu edificio todavía no está en CONSORA? <a href="/registro/edificio/">Pedí el alta del edificio</a> y a cada vecino le llega su acceso.',
+        proveedor: "Por ahora las cuentas de proveedor las da de alta el equipo de CONSORA. Escribinos desde la sección Contacto de la página de inicio.",
+    };
+
+    const actualizarRol = () => {
+        const rol = registerRole.value;
+        const esAdmin = rol === "administracion";
+        registerAdminFields.classList.toggle("d-none", !esAdmin);
+        camposAdmin.forEach((campo) => { campo.required = esAdmin; });
+        registerRoleInfo.classList.toggle("d-none", !AVISOS_ROL[rol]);
+        registerRoleInfo.innerHTML = AVISOS_ROL[rol] ? `<i class="bi bi-info-circle"></i><span>${AVISOS_ROL[rol]}</span>` : "";
+        registerSubmit.disabled = Boolean(AVISOS_ROL[rol]);
+        registerSubmit.querySelector("span").textContent = esAdmin ? "Enviar solicitud" : "Crear cuenta";
+    };
+    registerRole.addEventListener("change", actualizarRol);
+
+    registerForm.addEventListener("submit", async (event) => {
 
         event.preventDefault();
 
         if (!registerForm.checkValidity()) {
             registerForm.classList.add("was-validated");
+            showMessage(registerMessage, "Revisá los campos marcados.", "danger");
             return;
         }
 
-        const password1 =
-            document.getElementById("registerPassword").value;
-
-        const password2 =
-            document.getElementById("registerPassword2").value;
+        const password1 = document.getElementById("registerPassword").value;
+        const password2 = document.getElementById("registerPassword2").value;
 
         if (password1 !== password2) {
-            showMessage(
-                registerMessage,
-                "Las contraseñas no coinciden.",
-                "danger"
-            );
+            showMessage(registerMessage, "Las contraseñas no coinciden.", "danger");
+            return;
+        }
+        if (registerRole.value !== "administracion") {
             return;
         }
 
-        showMessage(
-            registerMessage,
-            "Cuenta lista para registrarse. Conectá este formulario con tu backend.",
-            "success"
-        );
+        registerSubmit.disabled = true;
+        showMessage(registerMessage, "Enviando tu solicitud...", "secondary");
+        try {
+            const respuesta = await fetch(registerForm.action, {
+                method: "POST",
+                body: new FormData(registerForm),
+                headers: { "X-Requested-With": "XMLHttpRequest" },
+            });
+            const datos = await respuesta.json();
+            if (!respuesta.ok) {
+                showMessage(registerMessage, (datos.errores || ["No se pudo enviar la solicitud."]).join(" "), "danger");
+                return;
+            }
+            registerForm.reset();
+            registerForm.classList.remove("was-validated");
+            actualizarRol();
+            showMessage(registerMessage, datos.mensaje, "success");
+        } catch (error) {
+            showMessage(registerMessage, "No pudimos conectarnos. Probá de nuevo en unos minutos.", "danger");
+        } finally {
+            registerSubmit.disabled = Boolean(AVISOS_ROL[registerRole.value]);
+        }
     });
 
 

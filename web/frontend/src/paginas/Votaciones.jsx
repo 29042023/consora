@@ -8,6 +8,7 @@ import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fechaHora } from '../formatos'
+import SelectorEdificio from '../componentes/SelectorEdificio'
 
 /** Formulario de nueva votación: común (Sí / No / Abstención) o de contratación (con proveedores invitados). */
 function NuevaVotacion({ datos, consorcioInicial, abierto, onCerrar }) {
@@ -37,9 +38,7 @@ function NuevaVotacion({ datos, consorcioInicial, abierto, onCerrar }) {
       </>
     }>
       <label className="form-label small fw-semibold">Consorcio</label>
-      <select className="form-select mb-3" value={form.id_consorcio || ''} onChange={e => set('id_consorcio', e.target.value)}>
-        {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-      </select>
+      <SelectorEdificio consorcios={datos.mis_consorcios} valor={form.id_consorcio || ''} onCambiar={v => set('id_consorcio', v)} clase="mb-3" />
 
       <label className="form-label small fw-semibold">Tipo</label>
       <div className="vote-type-picker mb-3">
@@ -118,10 +117,7 @@ export default function Votaciones() {
       </div>
 
       <div className="vote-filters">
-        <select className="form-select form-select-sm" value={consorcio} onChange={e => filtro('consorcio', e.target.value)}>
-          <option value="">Todos los consorcios</option>
-          {datos.mis_consorcios.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-        </select>
+        <SelectorEdificio consorcios={datos.mis_consorcios} valor={consorcio} onCambiar={v => filtro('consorcio', v)} vacio="Todos los consorcios" flotante compacto />
         <div className="vote-chips">
           {[['', 'Todas'], ['abiertas', 'Abiertas'], ['cerradas', 'Cerradas']].map(([v, t]) => (
             <button key={v} type="button" className={'vote-chip' + (estado === v ? ' active' : '')} onClick={() => filtro('estado', v)}>{t}</button>

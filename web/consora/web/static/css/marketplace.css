@@ -91,3 +91,38 @@ img.market-tile-avatar { object-fit: cover; }
 @media (max-width: 1200px) { .market-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 768px)  { .market-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 480px)  { .market-tile-bg-icon { font-size: 4rem; } }
+
+/* ===== Ficha de un edificio que busca administración (con mapa) ===== */
+.edificio-cabecera { position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px; padding: 28px; border-radius: 16px; color: #fff; }
+.edificio-cabecera-icono { position: absolute; right: 180px; top: 50%; transform: translateY(-50%); font-size: 7rem; opacity: .18; pointer-events: none; }
+.edificio-cabecera-texto { flex: 1; position: relative; }
+.edificio-cabecera h2 { margin: 6px 0; font-size: 1.6rem; font-weight: 700; color: #fff; }
+.edificio-cabecera p { margin: 0; opacity: .92; max-width: 640px; }
+.edificio-cabecera form { position: relative; }
+.edificio-cabecera .btn { white-space: nowrap; }
+.edificio-postulado, .edificio-postulado:disabled { background: #fff; border-color: #fff; color: #15803d; opacity: 1; }
+.edificio-zona { display: inline-flex; gap: 6px; align-items: center; font-size: .8rem; font-weight: 600; background: rgba(255,255,255,.2); padding: 4px 10px; border-radius: 999px; }
+.edificio-datos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 16px 0; }
+.edificio-dato { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+.edificio-dato > i { font-size: 1.3rem; color: #2563eb; background: #eff6ff; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; }
+.edificio-dato strong { display: block; font-size: 1.15rem; }
+.edificio-dato span { font-size: .8rem; color: #64748b; }
+.edificio-cuerpo { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+.edificio-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
+.edificio-mapa-titulo { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.edificio-mapa-titulo h3, .edificio-info h3 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 600; }
+.edificio-mapa-titulo p { margin: 0; color: #64748b; font-size: .9rem; }
+.edificio-mapa { width: 100%; height: 380px; border: 0; border-radius: 12px; background: #f1f5f9; }
+.edificio-info p { color: #334155; line-height: 1.55; }
+.edificio-info h4 { font-size: .8rem; font-weight: 600; margin: 16px 0 8px; color: #64748b; text-transform: uppercase; letter-spacing: .03em; }
+.edificio-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.edificio-chips span { background: #f1f5f9; border-radius: 999px; padding: 4px 10px; font-size: .82rem; }
+.edificio-contacto { display: flex; gap: 10px; align-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid #e2e8f0; }
+.edificio-contacto > i { font-size: 1.2rem; color: #2563eb; }
+.edificio-contacto span { display: block; font-size: .75rem; color: #64748b; }
+@media (max-width: 900px) {
+    .edificio-datos { grid-template-columns: repeat(2, 1fr); }
+    .edificio-cuerpo { grid-template-columns: 1fr; }
+    .edificio-cabecera { flex-direction: column; align-items: flex-start; }
+    .edificio-cabecera-icono { right: 20px; }
+}

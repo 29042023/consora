@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/consora_navy_deep"
+    android:orientation="vertical"
+    tools:context=".MainActivity">
+
+    <!-- Acá se muestra la pestaña seleccionada -->
+    <FrameLayout
+        android:id="@+id/fragmentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Barra inferior flotante (el padding de abajo lo pone MainActivity según la barra del sistema) -->
+    <FrameLayout
+        android:id="@+id/navWrapper"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/consora_bg"
+        android:clipToPadding="false">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="12dp"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="14dp"
+            app:strokeColor="@color/consora_hairline"
+            app:strokeWidth="1dp">
+
+            <com.google.android.material.bottomnavigation.BottomNavigationView
+                android:id="@+id/bottomNav"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/white"
+                app:elevation="0dp"
+                app:itemActiveIndicatorStyle="@style/ConsoraNavIndicator"
+                app:itemIconTint="@color/nav_icono"
+                app:itemTextAppearanceActive="@style/ConsoraNavLabel"
+                app:itemTextAppearanceInactive="@style/ConsoraNavLabel"
+                app:itemTextColor="@color/bottom_nav_item"
+                app:labelVisibilityMode="labeled"
+                app:menu="@menu/bottom_nav"
+                app:paddingBottomSystemWindowInsets="false" />
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+</LinearLayout>

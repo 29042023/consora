@@ -15,14 +15,23 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.views.static import serve
+
+from web import estado, seguridad
+
+# Error del servidor: si fue la base de datos, se muestra la pantalla de mantenimiento
+handler500 = estado.error_500
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('web.urls')),
+    # Documentos: solo con sesión y si el usuario tiene relación con el archivo
+    path('archivos/<path:ruta>', seguridad.archivo, name='archivo'),
 ]
 
-# En desarrollo Django sirve los archivos subidos (en producción los sirve el servidor web)
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# En desarrollo Django sirve las imágenes subidas (fotos de perfil, consorcios, publicaciones).
+# La carpeta docs/ no se sirve directo: los documentos salen solo por /archivos/.
+if settings.DEBUG:
+    urlpatterns += [re_path(r'^media/(?P<path>img/.*)$', serve, {'document_root': settings.MEDIA_ROOT})]

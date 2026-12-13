@@ -1,5 +1,7 @@
 package com.example.consora_mobile.ui
 
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +13,9 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.example.consora_mobile.MainActivity
 import com.example.consora_mobile.R
+import com.example.consora_mobile.data.ReclamoRepository
+import com.example.consora_mobile.data.Usuario
+import kotlinx.coroutines.launch
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 
 /**
@@ -31,6 +36,42 @@ fun Fragment.inflateSection(
     tvAvatar.setOnClickListener { main.showCuenta() }
     main.usuario?.let { u ->
         mostrarAvatar(lifecycleScope, tvAvatar, findViewById(R.id.ivHeaderAvatar), u.nameSurname, u.img)
+        armarCampana(this@inflateSection, this, u)
+    }
+}
+
+/**
+ * Campana del encabezado. Administrador y asistente ven cuántos reclamos abiertos hay, con el color
+ * de la prioridad más alta (rojo, naranja o amarillo) y abren la bandeja; el propietario abre sus reclamos.
+ */
+private fun armarCampana(fragment: Fragment, vista: View, u: Usuario) {
+    if (u.esProveedor) return
+    val main = fragment.requireActivity() as MainActivity
+    vista.findViewById<View>(R.id.btnCampana).apply {
+        visibility = View.VISIBLE
+        setOnClickListener {
+            if (fragment is NotificacionesFragment || fragment is ReclamosFragment) return@setOnClickListener
+            main.showOverlay(if (u.esPropietario) ReclamosFragment() else NotificacionesFragment())
+        }
+    }
+    if (u.esPropietario) return
+    actualizarCampana(fragment, vista, u)
+}
+
+fun actualizarCampana(fragment: Fragment, vista: View, u: Usuario) {
+    val badge = vista.findViewById<TextView>(R.id.tvCampanaBadge) ?: return
+    fragment.lifecycleScope.launch {
+        val resumen = ReclamoRepository(fragment.requireContext()).resumen(u)
+        if (resumen.total == 0) { badge.visibility = View.GONE; return@launch }
+        val estilo = EstiloPrioridad.de(resumen.nivel!!)
+        badge.text = if (resumen.total > 99) "99+" else resumen.total.toString()
+        badge.setTextColor(estilo.textoPastilla)
+        badge.background = GradientDrawable().apply {
+            setColor(estilo.pastilla)
+            cornerRadius = 50f * fragment.resources.displayMetrics.density
+            setStroke((2 * fragment.resources.displayMetrics.density).toInt(), Color.WHITE)
+        }
+        badge.visibility = View.VISIBLE
     }
 }
 

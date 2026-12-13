@@ -4,410 +4,465 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Consora | Gestión inteligente de edificios</title>
+    <title>Consora | Gestión inteligente de consorcios</title>
+    <meta name="description" content="Consora centraliza la gestión de consorcios: expensas, reclamos, proveedores, votaciones, reuniones por Google Meet, cartelera, reservas y documentación, en web y Android.">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/inicio.css' %}?v=1">
     <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}">
 </head>
 
-<body>
+<body class="landing">
 
 {% include 'layouts/inicio-login/header.html' %}
 <main>
 
 <!-- HERO -->
-<section id="inicio" class="hero-section">
-    <div class="container">
-        <div class="row align-items-center min-vh-100 py-5">
+<section id="inicio" class="l-hero">
+    <div class="l-hero-fondo" aria-hidden="true">
+        <span class="l-orbe uno"></span><span class="l-orbe dos"></span>
+        <span class="l-marca-agua">CONSORA</span>
+    </div>
+    <div class="container position-relative">
+        <div class="row align-items-center g-5 l-hero-fila">
 
             <div class="col-lg-6">
-                <span class="badge bg-primary-subtle text-primary px-3 py-2 mb-3">
-                    <i class="bi bi-stars me-1"></i>
-                    Gestión inteligente de edificios
-                </span>
-
-                <h1 class="display-4 fw-bold mb-4">
-                    Todo tu edificio.
-                    <span class="text-primary">En un solo lugar.</span>
+                <span class="l-pill"><i class="bi bi-stars"></i> Gestión inteligente de consorcios</span>
+                <h1 class="l-titulo">
+                    Todo tu edificio.<br>
+                    <span>En un solo lugar.</span>
                 </h1>
-
-                <p class="lead text-secondary mb-4">
-                    Una plataforma que conecta propietarios, residentes,
-                    administraciones y proveedores para gestionar reclamos,
-                    presupuestos, documentación y trabajos de forma simple,
-                    organizada y transparente.
+                <p class="l-bajada">
+                    Expensas, reclamos, proveedores, votaciones, reuniones por Google Meet,
+                    cartelera, reservas y documentación. Administradores, propietarios y
+                    proveedores trabajando sobre la misma información, en la web y en Android.
                 </p>
 
                 <div class="d-flex flex-wrap gap-3">
-                    <a href="#contacto" class="btn btn-primary btn-lg px-4">
-                        Comenzar ahora
-                        <i class="bi bi-arrow-right ms-2"></i>
+                    <a href="{% url 'login' %}?registro=1" class="btn l-btn-principal btn-lg">
+                        Crear mi cuenta <i class="bi bi-arrow-right ms-2"></i>
                     </a>
-                    <a href="#como-funciona" class="btn btn-outline-secondary btn-lg px-4">
-                        Cómo funciona
+                    <a href="#funcionalidades" class="btn l-btn-secundario btn-lg">
+                        <i class="bi bi-play-circle me-2"></i>Ver qué incluye
                     </a>
                 </div>
 
-                <div class="row mt-5">
-                    <div class="col-4">
-                        <h4 class="fw-bold mb-0">3+</h4>
-                        <small class="text-secondary">Actores conectados</small>
-                    </div>
-                    <div class="col-4">
-                        <h4 class="fw-bold mb-0">24/7</h4>
-                        <small class="text-secondary">Información disponible</small>
-                    </div>
-                    <div class="col-4">
-                        <h4 class="fw-bold mb-0">100%</h4>
-                        <small class="text-secondary">Trazabilidad</small>
-                    </div>
+                <div class="l-cifras">
+                    <div><strong data-contar="20">20</strong><span>+ módulos integrados</span></div>
+                    <div><strong>3</strong><span>perfiles + asistentes</span></div>
+                    <div><strong>2</strong><span>plataformas: web y Android</span></div>
                 </div>
             </div>
 
-            <div class="col-lg-6 mt-5 mt-lg-0">
-                <div class="dashboard-preview shadow-lg">
-                    <div class="dashboard-header">
-                        <div>
-                            <small class="text-secondary">Panel de administración</small>
-                            <h5 class="fw-bold mb-0">Edificio Las Palmas</h5>
+            <div class="col-lg-6">
+                <div class="l-escena" aria-hidden="true">
+                    <!-- Panel web -->
+                    <div class="l-navegador">
+                        <div class="l-navegador-barra"><i></i><i></i><i></i><span>consora · Panel</span></div>
+                        <div class="l-navegador-cuerpo">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <div>
+                                    <small>Edificio Norte · Av. del Libertador 6200</small>
+                                    <h6>Resumen del mes</h6>
+                                </div>
+                                <span class="l-estado ok">Al día</span>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-4"><div class="l-kpi"><i class="bi bi-receipt"></i><b>$ 4,8 M</b><small>Expensas</small></div></div>
+                                <div class="col-4"><div class="l-kpi"><i class="bi bi-tools"></i><b>7</b><small>Reclamos</small></div></div>
+                                <div class="col-4"><div class="l-kpi"><i class="bi bi-check2-square"></i><b>2</b><small>Votaciones</small></div></div>
+                            </div>
+                            <div class="l-barras">
+                                <span style="height:45%"></span><span style="height:62%"></span><span style="height:55%"></span>
+                                <span style="height:78%"></span><span style="height:70%"></span><span style="height:92%" class="act"></span>
+                            </div>
+                            <small class="l-leyenda">Cobranza de expensas · últimos 6 meses</small>
                         </div>
-                        <span class="badge text-bg-success">Activo</span>
                     </div>
 
-                    <div class="row g-3 mt-2">
-                        <div class="col-6">
-                            <div class="stat-card">
-                                <i class="bi bi-tools text-primary"></i>
-                                <h3>12</h3>
-                                <small>Solicitudes activas</small>
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="stat-card">
-                                <i class="bi bi-file-earmark-text text-success"></i>
-                                <h3>8</h3>
-                                <small>Presupuestos</small>
-                            </div>
-                        </div>
-                        <div class="col-12">
-                            <div class="request-card">
-                                <div class="d-flex justify-content-between">
-                                    <div>
-                                        <small class="text-secondary">Solicitud #1048</small>
-                                        <h6 class="fw-bold">Filtración en terraza</h6>
-                                    </div>
-                                    <span class="badge bg-warning-subtle text-warning-emphasis">En revisión</span>
-                                </div>
-                                <div class="progress mt-3" style="height: 7px;">
-                                    <div class="progress-bar" style="width: 35%"></div>
-                                </div>
-                                <small class="text-secondary">Solicitud recibida · Buscando solución</small>
-                            </div>
-                        </div>
+                    <!-- Teléfono con la app real -->
+                    <div class="l-telefono">
+                        <img src="{% static 'img/inicio/app_mobile.webp' %}" alt="">
                     </div>
+
+                    <!-- Avisos flotantes -->
+                    <div class="l-flotante f1"><span class="ic verde"><i class="bi bi-check-lg"></i></span><div><b>Expensa pagada</b><small>Mercado Pago · UF 4B</small></div></div>
+                    <div class="l-flotante f2"><span class="ic meet"><img src="{% static 'img/google_meet.svg' %}" alt=""></span><div><b>Asamblea 19:00</b><small>Link de Meet enviado</small></div></div>
+                    <div class="l-flotante f3"><span class="ic azul"><i class="bi bi-pin-angle-fill"></i></span><div><b>Corte de agua</b><small>Nueva nota en la cartelera</small></div></div>
                 </div>
             </div>
+        </div>
+    </div>
+</section>
 
+<!-- INTEGRACIONES -->
+<section class="l-integraciones">
+    <div class="container">
+        <p>Integrado con las herramientas que ya usás</p>
+        <div class="l-logos">
+            <span><img src="{% static 'img/google_meet.svg' %}" alt="">Google Meet</span>
+            <span><img src="{% static 'img/logos/ic_google.png' %}" alt="">Google Calendar</span>
+            <span><i class="bi bi-geo-alt-fill text-danger"></i>Google Maps</span>
+            <span><img src="{% static 'img/logos/logo_mercado_pago.png' %}" alt="" class="ancho">Mercado Pago</span>
+            <span><i class="bi bi-android2 text-success"></i>App Android</span>
         </div>
     </div>
 </section>
 
 <!-- PROBLEMA -->
-<section class="py-5 bg-light">
-    <div class="container py-5">
-        <div class="row align-items-center">
-
-            <div class="col-lg-6 mb-4 mb-lg-0">
-                <span class="text-primary fw-semibold">EL PROBLEMA</span>
-                <h2 class="display-6 fw-bold mt-2">Menos mensajes perdidos. Más gestión.</h2>
+<section class="l-seccion">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5 l-revelar">
+                <span class="l-etiqueta">EL PROBLEMA</span>
+                <h2 class="l-h2">Menos mensajes perdidos. Más gestión.</h2>
                 <p class="text-secondary">
-                    La administración de un edificio muchas veces depende
-                    de WhatsApp, llamadas, correos electrónicos, planillas
-                    y archivos dispersos.
+                    La administración de un edificio suele depender de grupos de WhatsApp,
+                    llamadas, correos, planillas y archivos sueltos. Así es difícil seguir un
+                    reclamo, encontrar un contrato, comparar presupuestos o saber quién pagó.
                 </p>
-                <p class="text-secondary">
-                    Esto dificulta realizar un seguimiento de los reclamos,
-                    encontrar documentación, comparar presupuestos y saber
-                    qué ocurrió con cada trabajo.
+                <p class="text-secondary mb-0">
+                    Consora reemplaza ese ida y vuelta por un único lugar donde todo queda
+                    registrado, con fecha, responsable y estado.
                 </p>
             </div>
-
-            <div class="col-lg-6">
+            <div class="col-lg-7">
                 <div class="row g-3">
-                    <div class="col-6">
-                        <div class="problem-card">
-                            <i class="bi bi-whatsapp text-success"></i>
-                            <h6>Información dispersa</h6>
-                            <p>Conversaciones repartidas en diferentes canales.</p>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="problem-card">
-                            <i class="bi bi-clock-history text-warning"></i>
-                            <h6>Falta de seguimiento</h6>
-                            <p>Difícil saber en qué estado está un reclamo.</p>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="problem-card">
-                            <i class="bi bi-folder-x text-danger"></i>
-                            <h6>Documentos dispersos</h6>
-                            <p>Archivos almacenados en diferentes lugares.</p>
-                        </div>
-                    </div>
-                    <div class="col-6">
-                        <div class="problem-card">
-                            <i class="bi bi-question-circle text-primary"></i>
-                            <h6>Falta de transparencia</h6>
-                            <p>Dificultad para consultar presupuestos y trabajos.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
-
-<!-- PROPUESTA DE VALOR -->
-<section class="py-5">
-    <div class="container py-5 text-center">
-        <span class="text-primary fw-semibold">NUESTRA PROPUESTA</span>
-        <h2 class="display-6 fw-bold mt-2">Un ecosistema para todo el edificio</h2>
-        <p class="text-secondary mx-auto section-description">
-            Consora conecta a todos los actores involucrados en la gestión
-            de un edificio y centraliza la información en una única plataforma.
-        </p>
-
-        <div class="row g-4 mt-4">
-            <div class="col-md-4">
-                <div class="value-card h-100">
-                    <div class="icon-circle bg-primary-subtle text-primary">
-                        <i class="bi bi-house-door"></i>
-                    </div>
-                    <h5 class="fw-bold mt-4">Edificios y residentes</h5>
-                    <p class="text-secondary">
-                        Registrá reclamos, adjuntá fotografías,
-                        consultá estados y comunicáte con la administración.
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="value-card h-100">
-                    <div class="icon-circle bg-success-subtle text-success">
-                        <i class="bi bi-person-badge"></i>
-                    </div>
-                    <h5 class="fw-bold mt-4">Administraciones</h5>
-                    <p class="text-secondary">
-                        Gestioná edificios, reclamos, proveedores,
-                        presupuestos, documentos y trabajos.
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-md-4">
-                <div class="value-card h-100">
-                    <div class="icon-circle bg-warning-subtle text-warning-emphasis">
-                        <i class="bi bi-wrench-adjustable"></i>
-                    </div>
-                    <h5 class="fw-bold mt-4">Proveedores</h5>
-                    <p class="text-secondary">
-                        Mostrá tus trabajos, recibí solicitudes,
-                        enviá presupuestos y conseguí nuevos clientes.
-                    </p>
+                    <div class="col-sm-6 l-revelar"><div class="l-problema"><i class="bi bi-whatsapp"></i><div><h6>Información dispersa</h6><p>Conversaciones repartidas en muchos canales.</p></div><span class="l-solucion"><i class="bi bi-arrow-right"></i> Chat por consorcio</span></div></div>
+                    <div class="col-sm-6 l-revelar"><div class="l-problema"><i class="bi bi-clock-history"></i><div><h6>Sin seguimiento</h6><p>Nadie sabe en qué estado está un reclamo.</p></div><span class="l-solucion"><i class="bi bi-arrow-right"></i> Estados e historial</span></div></div>
+                    <div class="col-sm-6 l-revelar"><div class="l-problema"><i class="bi bi-folder-x"></i><div><h6>Documentos perdidos</h6><p>Actas, contratos y facturas en distintos lugares.</p></div><span class="l-solucion"><i class="bi bi-arrow-right"></i> Documentación central</span></div></div>
+                    <div class="col-sm-6 l-revelar"><div class="l-problema"><i class="bi bi-cash-coin"></i><div><h6>Cobranza a ciegas</h6><p>Difícil saber quién pagó la expensa y quién no.</p></div><span class="l-solucion"><i class="bi bi-arrow-right"></i> Expensas y pagos online</span></div></div>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- FUNCIONALIDADES -->
-<section id="funcionalidades" class="py-5 bg-light">
-    <div class="container py-5">
-        <div class="text-center mb-5">
-            <span class="text-primary fw-semibold">FUNCIONALIDADES</span>
-            <h2 class="display-6 fw-bold mt-2">Todo lo que necesitás para gestionar</h2>
+<!-- FUNCIONALIDADES DESTACADAS -->
+<section id="funcionalidades" class="l-seccion l-gris">
+    <div class="container">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta">FUNCIONALIDADES</span>
+            <h2 class="l-h2">Lo que podés hacer hoy con Consora</h2>
+            <p class="text-secondary mx-auto l-descripcion">Elegí un módulo para ver cómo funciona.</p>
         </div>
 
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-tools"></i>
-                    <h5>Reclamos y solicitudes</h5>
-                    <p>Registrá problemas de mantenimiento, agregá imágenes y realizá el seguimiento.</p>
+        <div class="l-tabs" role="tablist">
+            <button class="activo" data-tab="expensas" role="tab"><i class="bi bi-receipt-cutoff"></i>Expensas y pagos</button>
+            <button data-tab="participacion" role="tab"><i class="bi bi-camera-video"></i>Votaciones y reuniones</button>
+            <button data-tab="cartelera" role="tab"><i class="bi bi-pin-angle"></i>Cartelera y reservas</button>
+            <button data-tab="marketplace" role="tab"><i class="bi bi-geo-alt"></i>Marketplace con mapa</button>
+        </div>
+
+        <!-- Expensas -->
+        <div class="l-panel activo" data-panel="expensas">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-5">
+                    <h3>Expensas claras, pagos en un clic</h3>
+                    <p class="text-secondary">Cada propietario ve la liquidación del mes según el coeficiente de su unidad, el detalle de gastos y su historial.</p>
+                    <ul class="l-lista">
+                        <li><i class="bi bi-check-circle-fill"></i>Pago con Mercado Pago o transferencia con comprobante</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Detalle de gastos: limpieza, mantenimiento, servicios</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Facturas procesadas y contratos con sus cuotas</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Historial de pagos por unidad</li>
+                    </ul>
+                </div>
+                <div class="col-lg-7">
+                    <div class="l-mock">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div><small class="text-secondary">Expensa de noviembre · UF 4B</small><h4 class="fw-bold mb-0">$ 86.420</h4></div>
+                            <span class="l-estado pend">Vence el 10/12</span>
+                        </div>
+                        <div class="l-gasto"><span>Sueldos y cargas sociales</span><b>$ 38.900</b></div>
+                        <div class="l-gasto"><span>Mantenimiento de ascensores</span><b>$ 14.250</b></div>
+                        <div class="l-gasto"><span>Servicios (agua, luz, gas)</span><b>$ 21.180</b></div>
+                        <div class="l-gasto"><span>Fondo de reserva</span><b>$ 12.090</b></div>
+                        <div class="l-medios">
+                            <span class="sel"><img src="{% static 'img/logos/logo_mercado_pago.png' %}" alt="">Mercado Pago</span>
+                            <span><i class="bi bi-bank"></i>Transferencia</span>
+                        </div>
+                        <div class="l-btn-mock">Pagar $ 86.420</div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-search"></i>
-                    <h5>Buscador de proveedores</h5>
-                    <p>Encontrá profesionales por categoría, servicio, zona y calificación.</p>
+        </div>
+
+        <!-- Votaciones y reuniones -->
+        <div class="l-panel" data-panel="participacion">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-5">
+                    <h3>Decisiones del consorcio, sin juntar a todos en el hall</h3>
+                    <p class="text-secondary">Votaciones con propuestas de proveedores y documentos adjuntos, y reuniones virtuales que se crean solas en Google Calendar con su link de Meet.</p>
+                    <ul class="l-lista">
+                        <li><i class="bi bi-check-circle-fill"></i>Votaciones con resultados en tiempo real</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Reuniones virtuales por Google Meet o presenciales</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Invitación automática a propietarios y proveedores</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Actas y documentos de cada reunión</li>
+                    </ul>
+                </div>
+                <div class="col-lg-7">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="l-mock h-100">
+                                <small class="text-secondary">Votación abierta</small>
+                                <h6 class="fw-bold">Pintura de la fachada</h6>
+                                <div class="l-voto"><span>Pinturas del Sur</span><div><i style="width:58%"></i></div><b>58%</b></div>
+                                <div class="l-voto"><span>Color &amp; Obra</span><div><i style="width:30%"></i></div><b>30%</b></div>
+                                <div class="l-voto"><span>Abstención</span><div><i style="width:12%" class="gris"></i></div><b>12%</b></div>
+                                <small class="text-secondary d-block mt-2"><i class="bi bi-people"></i> 41 de 54 unidades votaron</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="l-mock h-100">
+                                <small class="text-secondary">Próxima reunión</small>
+                                <h6 class="fw-bold">Asamblea ordinaria</h6>
+                                <div class="l-fecha"><b>12</b><span>DIC<br>19:00 h</span></div>
+                                <div class="l-meet"><img src="{% static 'img/google_meet.svg' %}" alt="">meet.google.com/abc-defg-hij</div>
+                                <small class="text-secondary d-block mt-2"><i class="bi bi-calendar-check"></i> Agregada a Google Calendar</small>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-file-earmark-spreadsheet"></i>
-                    <h5>Presupuestos</h5>
-                    <p>Solicitá, recibí y compará diferentes propuestas antes de seleccionar un proveedor.</p>
+        </div>
+
+        <!-- Cartelera y reservas -->
+        <div class="l-panel" data-panel="cartelera">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-5">
+                    <h3>La cartelera del edificio, pero en el celular</h3>
+                    <p class="text-secondary">Avisos, notas y novedades que todos ven al entrar. El administrador decide qué se publica y puede ocultar notas o pausar la cartelera.</p>
+                    <ul class="l-lista">
+                        <li><i class="bi bi-check-circle-fill"></i>Notas por categoría: avisos, mantenimiento, eventos</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Moderación del administrador</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Reserva de SUM, parrilla y otros espacios comunes</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Notificaciones de cada novedad</li>
+                    </ul>
+                </div>
+                <div class="col-lg-7">
+                    <div class="l-corcho">
+                        <div class="l-nota amarilla"><i class="bi bi-pin-fill"></i><b>Corte de agua</b><p>Jueves de 9 a 13 h por cambio de tanque.</p><small>Administración</small></div>
+                        <div class="l-nota celeste"><i class="bi bi-pin-fill"></i><b>Fumigación</b><p>Sábado 14/12 en cocheras y palieres.</p><small>Mantenimiento</small></div>
+                        <div class="l-nota verde"><i class="bi bi-pin-fill"></i><b>Reserva confirmada</b><p>SUM · viernes 20/12 de 20 a 24 h.</p><small>Reservas</small></div>
+                        <div class="l-nota rosa"><i class="bi bi-pin-fill"></i><b>Fiesta de fin de año</b><p>Terraza, 21/12. ¡Están todos invitados!</p><small>Eventos</small></div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-chat-dots"></i>
-                    <h5>Chat integrado</h5>
-                    <p>Comunicación directa entre residentes, administraciones y proveedores.</p>
+        </div>
+
+        <!-- Marketplace -->
+        <div class="l-panel" data-panel="marketplace">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-5">
+                    <h3>Encontrá proveedores y nuevos edificios</h3>
+                    <p class="text-secondary">Los consorcios buscan proveedores por rubro y zona; los administradores encuentran edificios que buscan administración, con su ubicación en Google Maps.</p>
+                    <ul class="l-lista">
+                        <li><i class="bi bi-check-circle-fill"></i>Perfiles de proveedores con trabajos y calificaciones</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Edificios con dirección, unidades, pisos y amenities</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Ubicación exacta en el mapa</li>
+                        <li><i class="bi bi-check-circle-fill"></i>Contratos, cuotas y trabajos en proceso</li>
+                    </ul>
+                </div>
+                <div class="col-lg-7">
+                    <div class="l-mock p-0 overflow-hidden">
+                        <div class="l-mapa">
+                            <span class="l-calle h" style="top:30%"></span><span class="l-calle h" style="top:68%"></span>
+                            <span class="l-calle v" style="left:28%"></span><span class="l-calle v" style="left:70%"></span>
+                            <span class="l-calle d"></span>
+                            <span class="l-pin"><i class="bi bi-geo-alt-fill"></i></span>
+                        </div>
+                        <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div><h6 class="fw-bold mb-0">Torre Belgrano</h6><small class="text-secondary"><i class="bi bi-geo-alt"></i> Av. Cabildo 2100, CABA · 48 unidades · 12 pisos</small></div>
+                            <span class="l-estado ok">Busca administración</span>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-folder2-open"></i>
-                    <h5>Documentación</h5>
-                    <p>Centralizá documentos, presupuestos, imágenes e información importante.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-bell"></i>
-                    <h5>Notificaciones</h5>
-                    <p>Recibí avisos sobre reclamos, mensajes, presupuestos y cambios de estado.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-bar-chart"></i>
-                    <h5>Dashboard</h5>
-                    <p>Visualizá estadísticas y el estado general de la gestión del edificio.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-clock-history"></i>
-                    <h5>Historial</h5>
-                    <p>Conservá la trazabilidad de reclamos, trabajos, presupuestos y comunicaciones.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-4">
-                <div class="feature-card h-100">
-                    <i class="bi bi-shield-check"></i>
-                    <h5>Roles y permisos</h5>
-                    <p>Cada usuario accede a la información correspondiente según su rol.</p>
-                </div>
+        </div>
+
+        <!-- Todos los módulos -->
+        <div class="l-modulos l-revelar">
+            <h5 class="text-center fw-bold mb-4">Y además</h5>
+            <div class="row g-3">
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-tools"></i>Reclamos y solicitudes</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-folder2-open"></i>Documentación protegida</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-chat-dots"></i>Chat por consorcio</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-bell"></i>Notificaciones</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-calendar3"></i>Agenda</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-file-earmark-text"></i>Contratos y cuotas</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-receipt"></i>Facturas procesadas</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-hammer"></i>Trabajos en proceso</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-people"></i>Propietarios y residentes</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-person-plus"></i>Asistentes</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-bar-chart-line"></i>Dashboard y resumen</div></div>
+                <div class="col-6 col-md-4 col-lg-3"><div class="l-modulo"><i class="bi bi-clock-history"></i>Historial de actividad</div></div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- COMO FUNCIONA -->
-<section id="como-funciona" class="py-5">
-    <div class="container py-5">
-        <div class="text-center mb-5">
-            <span class="text-primary fw-semibold">CÓMO FUNCIONA</span>
-            <h2 class="display-6 fw-bold mt-2">Del reclamo a la solución</h2>
+<!-- CÓMO FUNCIONA -->
+<section id="como-funciona" class="l-seccion">
+    <div class="container">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta">CÓMO FUNCIONA</span>
+            <h2 class="l-h2">Del reclamo a la solución</h2>
             <p class="text-secondary">Todo el proceso queda registrado dentro de la plataforma.</p>
         </div>
-
-        <div class="row g-4">
-            <div class="col-md-6 col-lg-3">
-                <div class="step-card">
-                    <span class="step-number">01</span>
-                    <i class="bi bi-pencil-square"></i>
-                    <h5>Registrá</h5>
-                    <p>El residente registra un reclamo y adjunta fotografías o documentos.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="step-card">
-                    <span class="step-number">02</span>
-                    <i class="bi bi-search"></i>
-                    <h5>Gestioná</h5>
-                    <p>La administración revisa la solicitud y busca una solución.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="step-card">
-                    <span class="step-number">03</span>
-                    <i class="bi bi-cash-stack"></i>
-                    <h5>Compará</h5>
-                    <p>Se solicitan presupuestos y se comparan las diferentes propuestas.</p>
-                </div>
-            </div>
-            <div class="col-md-6 col-lg-3">
-                <div class="step-card">
-                    <span class="step-number">04</span>
-                    <i class="bi bi-check-circle"></i>
-                    <h5>Resolvé</h5>
-                    <p>Se selecciona el proveedor y se registra la finalización del trabajo.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="workflow mt-5">
-            <div class="workflow-item active"><span>Nueva</span></div>
-            <div class="workflow-line"></div>
-            <div class="workflow-item"><span>En revisión</span></div>
-            <div class="workflow-line"></div>
-            <div class="workflow-item"><span>Buscando proveedor</span></div>
-            <div class="workflow-line"></div>
-            <div class="workflow-item"><span>Presupuestos</span></div>
-            <div class="workflow-line"></div>
-            <div class="workflow-item"><span>Proveedor</span></div>
-            <div class="workflow-line"></div>
-            <div class="workflow-item"><span>Finalizado</span></div>
+        <div class="l-pasos">
+            <div class="l-paso l-revelar"><span>01</span><i class="bi bi-pencil-square"></i><h5>Registrá</h5><p>El propietario carga el reclamo con fotos desde la web o el celular.</p></div>
+            <div class="l-paso l-revelar"><span>02</span><i class="bi bi-search"></i><h5>Gestioná</h5><p>La administración lo revisa y busca proveedores en el marketplace.</p></div>
+            <div class="l-paso l-revelar"><span>03</span><i class="bi bi-check2-square"></i><h5>Decidí</h5><p>Se comparan presupuestos y, si hace falta, el consorcio vota.</p></div>
+            <div class="l-paso l-revelar"><span>04</span><i class="bi bi-patch-check"></i><h5>Resolvé</h5><p>Se firma el contrato, se sigue el trabajo y queda todo en el historial.</p></div>
         </div>
     </div>
 </section>
 
-<!-- ACTORES -->
-<section id="actores" class="py-5 bg-dark text-white">
-    <div class="container py-5">
-        <div class="text-center mb-5">
-            <span class="text-info fw-semibold">UN SOLO ECOSISTEMA</span>
-            <h2 class="display-6 fw-bold mt-2">Todos conectados</h2>
+<!-- PARA QUIÉN -->
+<section id="actores" class="l-seccion l-oscuro">
+    <div class="container">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta clara">UN SOLO ECOSISTEMA</span>
+            <h2 class="l-h2 text-white">Cada uno ve lo que necesita</h2>
         </div>
-
         <div class="row g-4">
-            <div class="col-lg-4">
-                <div class="actor-card">
+            <div class="col-lg-4 l-revelar">
+                <div class="l-actor">
                     <i class="bi bi-house-door-fill"></i>
                     <h4>Propietarios y residentes</h4>
                     <ul>
-                        <li>Registrar reclamos</li>
-                        <li>Adjuntar fotografías</li>
-                        <li>Consultar estados</li>
-                        <li>Enviar mensajes</li>
-                        <li>Consultar documentación</li>
+                        <li>Ver y pagar la expensa</li>
+                        <li>Cargar reclamos con fotos</li>
+                        <li>Votar y sumarse a reuniones</li>
+                        <li>Reservar espacios comunes</li>
+                        <li>Leer la cartelera y documentos</li>
                     </ul>
                 </div>
             </div>
-            <div class="col-lg-4">
-                <div class="actor-card featured">
-                    <span class="actor-badge">GESTIÓN</span>
+            <div class="col-lg-4 l-revelar">
+                <div class="l-actor destacado">
+                    <span class="l-actor-badge">GESTIÓN</span>
                     <i class="bi bi-person-badge-fill"></i>
-                    <h4>Administraciones</h4>
+                    <h4>Administradores</h4>
                     <ul>
-                        <li>Gestionar edificios</li>
-                        <li>Gestionar reclamos</li>
-                        <li>Buscar proveedores</li>
-                        <li>Comparar presupuestos</li>
-                        <li>Gestionar documentación</li>
+                        <li>Gestionar todos sus consorcios</li>
+                        <li>Liquidar expensas y controlar pagos</li>
+                        <li>Contratar proveedores</li>
+                        <li>Convocar votaciones y reuniones</li>
+                        <li>Sumar asistentes con permisos</li>
                     </ul>
                 </div>
             </div>
-            <div class="col-lg-4">
-                <div class="actor-card">
+            <div class="col-lg-4 l-revelar">
+                <div class="l-actor">
                     <i class="bi bi-wrench-adjustable-circle-fill"></i>
                     <h4>Proveedores</h4>
                     <ul>
-                        <li>Crear perfil profesional</li>
-                        <li>Mostrar trabajos</li>
-                        <li>Recibir solicitudes</li>
-                        <li>Enviar presupuestos</li>
-                        <li>Obtener calificaciones</li>
+                        <li>Perfil profesional con trabajos</li>
+                        <li>Recibir solicitudes de presupuesto</li>
+                        <li>Participar de votaciones y reuniones</li>
+                        <li>Seguir contratos y cuotas</li>
+                        <li>Sumar calificaciones</li>
                     </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- APP MOBILE -->
+<section id="app" class="l-seccion">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5 order-lg-2 l-revelar">
+                <span class="l-etiqueta">APP ANDROID</span>
+                <h2 class="l-h2">El consorcio en el bolsillo</h2>
+                <p class="text-secondary">La misma cuenta y la misma información que en la web. Ideal para cargar un reclamo con una foto, pagar la expensa o votar desde cualquier lugar.</p>
+                <div class="row g-3 mt-2">
+                    <div class="col-sm-6"><div class="l-mini"><i class="bi bi-camera"></i><div><b>Reclamos con foto</b><small>Directo desde la cámara</small></div></div></div>
+                    <div class="col-sm-6"><div class="l-mini"><i class="bi bi-bell"></i><div><b>Avisos al instante</b><small>Votaciones, reuniones, notas</small></div></div></div>
+                    <div class="col-sm-6"><div class="l-mini"><i class="bi bi-calendar-event"></i><div><b>Agenda</b><small>Reuniones y reservas</small></div></div></div>
+                    <div class="col-sm-6"><div class="l-mini"><i class="bi bi-eye-slash"></i><div><b>Pantallas privadas</b><small>Sin capturas en datos sensibles</small></div></div></div>
+                </div>
+            </div>
+            <div class="col-lg-7 order-lg-1 l-revelar">
+                <div class="l-app-escena">
+                    <div class="l-telefono grande"><img src="{% static 'img/inicio/app_mobile.webp' %}" alt="Pantalla principal de la app de Consora"></div>
+                    <div class="l-app-burbuja b1"><i class="bi bi-check2-square"></i> Nueva votación</div>
+                    <div class="l-app-burbuja b2"><i class="bi bi-calendar-check"></i> SUM reservado</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- SEGURIDAD -->
+<section id="seguridad" class="l-seccion l-gris">
+    <div class="container">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta">SEGURIDAD Y CONFIABILIDAD</span>
+            <h2 class="l-h2">Tus datos, cuidados</h2>
+            <p class="text-secondary mx-auto l-descripcion">Pensado para manejar información sensible: pagos, documentos y datos personales.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4 l-revelar"><div class="l-seg"><i class="bi bi-file-earmark-lock2"></i><h5>Documentos protegidos</h5><p>Facturas, contratos y actas solo se abren con sesión iniciada y si tenés relación con ese consorcio.</p></div></div>
+            <div class="col-md-6 col-lg-4 l-revelar"><div class="l-seg"><i class="bi bi-person-lock"></i><h5>Perfiles privados</h5><p>Los datos de un propietario solo los ve quien comparte consorcio, chat o reunión con él.</p></div></div>
+            <div class="col-md-6 col-lg-4 l-revelar"><div class="l-seg"><i class="bi bi-shield-lock"></i><h5>Bloqueo de intentos</h5><p>Después de varios intentos fallidos de ingreso, la cuenta se bloquea unos minutos.</p></div></div>
+            <div class="col-md-6 col-lg-4 l-revelar"><div class="l-seg"><i class="bi bi-diagram-3"></i><h5>Roles y permisos</h5><p>Administradores, asistentes, propietarios y proveedores acceden solo a lo suyo.</p></div></div>
+            <div class="col-md-6 col-lg-4 l-revelar"><div class="l-seg"><i class="bi bi-cone-striped"></i><h5>Aviso de mantenimiento</h5><p>Si el servicio no está disponible, lo informamos con claridad y se reintenta solo.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<!-- CONTENCIONES Y PREVENCIONES -->
+<section id="contenciones" class="l-seccion">
+    <div class="container">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta">CONTENCIONES Y PREVENCIONES</span>
+            <h2 class="l-h2">Si un servicio externo falla, Consora sigue</h2>
+            <p class="text-secondary mx-auto l-descripcion">Consora se apoya en Google y en Mercado Pago. Si alguno no responde, lo detectamos, te avisamos y te damos otra forma de seguir.</p>
+        </div>
+        <div class="row g-4 justify-content-center">
+            <div class="col-lg-6 l-revelar">
+                <div class="l-cont">
+                    <div class="l-cont-cab">
+                        <span class="l-cont-icono l-cont-google"><img src="{% static 'img/logos/ic_google.png' %}" alt="Google"></span>
+                        <div><h5>API de Google</h5><small>Inicio de sesión, Google Meet y Google Calendar</small></div>
+                    </div>
+                    <div class="l-cont-bloque">
+                        <span class="l-cont-tit"><i class="bi bi-shield-check"></i> Contención</span>
+                        <ul>
+                            <li>Podés ingresar siempre con tu email y contraseña: el botón de Google se deshabilita mientras no responde.</li>
+                            <li>Adentro aparece un aviso de que crear reuniones de Meet y sincronizar el Calendar puede fallar.</li>
+                            <li>Todo lo demás (consorcios, expensas, votaciones, chat, reservas) funciona con normalidad.</li>
+                        </ul>
+                    </div>
+                    <div class="l-cont-bloque">
+                        <span class="l-cont-tit"><i class="bi bi-activity"></i> Prevención</span>
+                        <p>Revisamos el estado de Google de forma automática cada pocos minutos y, si una llamada falla, el aviso aparece al instante.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 l-revelar">
+                <div class="l-cont">
+                    <div class="l-cont-cab">
+                        <span class="l-cont-icono l-cont-mp"><img src="{% static 'img/logos/logo_mercado_pago.png' %}" alt=""></span>
+                        <div><h5>Mercado Pago</h5><small>Pago de expensas y de la suscripción</small></div>
+                    </div>
+                    <div class="l-cont-bloque">
+                        <span class="l-cont-tit"><i class="bi bi-shield-check"></i> Contención</span>
+                        <ul>
+                            <li>Al pagar te avisamos que Mercado Pago no está disponible y esa opción queda deshabilitada.</li>
+                            <li>Podés pagar la expensa por transferencia bancaria adjuntando el comprobante, o esperar a que vuelva para pagar con Mercado Pago.</li>
+                            <li>Ningún pago queda a medias: solo se registra cuando Mercado Pago lo confirma.</li>
+                        </ul>
+                    </div>
+                    <div class="l-cont-bloque">
+                        <span class="l-cont-tit"><i class="bi bi-activity"></i> Prevención</span>
+                        <p>Revisamos el estado de Mercado Pago de forma automática y, si un cobro no se puede conectar, el aviso aparece al instante.</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -415,153 +470,92 @@
 </section>
 
 <!-- ASISTENTES -->
-<section id="asistentes" class="py-5">
-    <div class="container py-5">
-        <div class="row align-items-center">
-
-            <div class="col-lg-6">
-                <span class="text-primary fw-semibold">EQUIPO DE TRABAJO</span>
-                <h2 class="display-6 fw-bold mt-2">Sumá asistentes a tu administración</h2>
+<section id="asistentes" class="l-seccion">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 l-revelar">
+                <span class="l-etiqueta">EQUIPO DE TRABAJO</span>
+                <h2 class="l-h2">Sumá asistentes a tu administración</h2>
                 <p class="text-secondary">
-                    Creá cuentas para las personas de tu equipo y asigná
-                    qué consorcios puede gestionar cada una. Vos mantenés
-                    el control total sobre sus accesos, permisos y actividad.
+                    Creá cuentas para las personas de tu equipo y asigná qué consorcios puede
+                    gestionar cada una. Vos mantenés el control de sus accesos y su actividad.
                 </p>
-
-                <div class="d-flex flex-column gap-3 mt-4">
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Creá tantos asistentes como necesites</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Asignales qué consorcios pueden gestionar</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Habilitá o deshabilitá consorcios en cualquier momento</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Consultá el historial de actividad de cada asistente</div>
-                </div>
+                <ul class="l-lista">
+                    <li><i class="bi bi-check-circle-fill"></i>Creá tantos asistentes como necesites</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Asignales los consorcios que pueden gestionar</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Suspendé accesos en cualquier momento</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Consultá el historial de actividad de cada uno</li>
+                </ul>
             </div>
-
-            <div class="col-lg-6 mt-5 mt-lg-0">
-                <div class="assistant-panel shadow">
+            <div class="col-lg-6 l-revelar">
+                <div class="l-mock">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="fw-bold mb-0">Asistentes</h5>
-                        <span class="btn btn-sm btn-primary">
-                            <i class="bi bi-plus-lg me-1"></i>
-                            Nuevo asistente
-                        </span>
+                        <span class="btn btn-sm btn-primary"><i class="bi bi-plus-lg me-1"></i>Nuevo asistente</span>
                     </div>
-
-                    <div class="assistant-item">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="assistant-avatar">L</div>
-                            <div>
-                                <h6 class="fw-bold mb-0">Lucía R.</h6>
-                                <small class="text-secondary">3 consorcios asignados</small>
-                            </div>
-                        </div>
-                        <span class="badge text-bg-success">Activo</span>
-                    </div>
-
-                    <div class="assistant-item">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="assistant-avatar">M</div>
-                            <div>
-                                <h6 class="fw-bold mb-0">Martín G.</h6>
-                                <small class="text-secondary">5 consorcios asignados</small>
-                            </div>
-                        </div>
-                        <span class="badge text-bg-success">Activo</span>
-                    </div>
-
-                    <div class="assistant-item">
-                        <div class="d-flex align-items-center gap-3">
-                            <div class="assistant-avatar muted">S</div>
-                            <div>
-                                <h6 class="fw-bold mb-0">Sofía P.</h6>
-                                <small class="text-secondary">2 consorcios asignados</small>
-                            </div>
-                        </div>
-                        <span class="badge text-bg-secondary">Suspendido</span>
-                    </div>
+                    <div class="l-asistente"><span class="av">L</span><div><b>Lucía R.</b><small>3 consorcios asignados</small></div><span class="l-estado ok">Activo</span></div>
+                    <div class="l-asistente"><span class="av">M</span><div><b>Martín G.</b><small>5 consorcios asignados</small></div><span class="l-estado ok">Activo</span></div>
+                    <div class="l-asistente"><span class="av gris">S</span><div><b>Sofía P.</b><small>2 consorcios asignados</small></div><span class="l-estado off">Suspendido</span></div>
                 </div>
             </div>
-
         </div>
     </div>
 </section>
 
 <!-- PROVEEDORES -->
-<section id="proveedores" class="py-5">
-    <div class="container py-5">
-        <div class="row align-items-center">
-
-            <div class="col-lg-6">
-                <span class="text-primary fw-semibold">MARKETPLACE</span>
-                <h2 class="display-6 fw-bold mt-2">Encontrá al profesional indicado para cada trabajo</h2>
+<section id="proveedores" class="l-seccion l-gris">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 order-lg-2 l-revelar">
+                <span class="l-etiqueta">PARA PROVEEDORES</span>
+                <h2 class="l-h2">Conseguí trabajos en edificios de tu zona</h2>
                 <p class="text-secondary">
-                    Los proveedores pueden crear perfiles profesionales,
-                    mostrar su experiencia y trabajos realizados, indicar
-                    sus servicios y recibir solicitudes de presupuesto.
+                    Creá tu perfil profesional, mostrá los trabajos que hiciste y recibí
+                    solicitudes de presupuesto de los consorcios que te necesitan.
                 </p>
-
-                <div class="d-flex flex-column gap-3 mt-4">
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Perfiles profesionales</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Fotografías de trabajos realizados</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Calificaciones</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Búsqueda por categoría y zona</div>
-                    <div><i class="bi bi-check-circle-fill text-success me-2"></i>Solicitud de presupuestos</div>
-                </div>
-
-                <button class="btn btn-primary mt-4" data-bs-toggle="modal" data-bs-target="#providerModal">
-                    Soy proveedor
-                    <i class="bi bi-arrow-right ms-2"></i>
-                </button>
+                <ul class="l-lista">
+                    <li><i class="bi bi-check-circle-fill"></i>Perfil con fotos de trabajos realizados</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Calificaciones de los consorcios</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Búsqueda por rubro y zona</li>
+                    <li><i class="bi bi-check-circle-fill"></i>Contratos y cobro de cuotas</li>
+                </ul>
+                <a href="{% url 'login' %}?registro=1" class="btn btn-primary mt-2">Soy proveedor <i class="bi bi-arrow-right ms-2"></i></a>
             </div>
-
-            <div class="col-lg-6 mt-5 mt-lg-0">
-                <div class="provider-profile shadow">
+            <div class="col-lg-6 order-lg-1 l-revelar">
+                <div class="l-mock">
                     <div class="d-flex align-items-center gap-3">
-                        <div class="provider-avatar">
-                            <i class="bi bi-tools"></i>
-                        </div>
+                        <div class="l-prov-av"><i class="bi bi-tools"></i></div>
                         <div>
                             <h5 class="fw-bold mb-1">Servicios Integrales SRL</h5>
-                            <small class="text-secondary">Mantenimiento general</small>
-                            <div class="text-warning mt-1">
-                                ★★★★★
-                                <span class="text-secondary small">4.9</span>
-                            </div>
+                            <small class="text-secondary">Mantenimiento general · Palermo, CABA</small>
+                            <div class="text-warning small mt-1">★★★★★ <span class="text-secondary">4.9 · 38 trabajos</span></div>
                         </div>
                     </div>
-
-                    <hr>
-
-                    <div class="row g-2">
-                        <div class="col-4"><div class="provider-image"><i class="bi bi-image"></i></div></div>
-                        <div class="col-4"><div class="provider-image"><i class="bi bi-image"></i></div></div>
-                        <div class="col-4"><div class="provider-image"><i class="bi bi-image"></i></div></div>
+                    <div class="row g-2 mt-3">
+                        <div class="col-4"><div class="l-trabajo t1"><i class="bi bi-lightning-charge"></i></div></div>
+                        <div class="col-4"><div class="l-trabajo t2"><i class="bi bi-droplet"></i></div></div>
+                        <div class="col-4"><div class="l-trabajo t3"><i class="bi bi-paint-bucket"></i></div></div>
                     </div>
-
                     <div class="mt-3">
                         <span class="badge bg-primary-subtle text-primary me-1">Plomería</span>
                         <span class="badge bg-primary-subtle text-primary me-1">Electricidad</span>
-                        <span class="badge bg-primary-subtle text-primary">Mantenimiento</span>
+                        <span class="badge bg-primary-subtle text-primary">Pintura</span>
                     </div>
                 </div>
             </div>
-
         </div>
     </div>
 </section>
 
 <!-- PLANES -->
-<section id="planes" class="py-5 bg-light">
-    <div class="container py-5">
-        <div class="text-center mb-5">
-            <span class="text-primary fw-semibold">PLANES</span>
-            <h2 class="display-6 fw-bold mt-2">Un plan para cada tipo de cuenta</h2>
-            <p class="text-secondary mx-auto section-description">
-                Elegí el plan que mejor se adapte a la forma en la
-                que administrás o trabajás dentro de Consora.
-            </p>
+<section id="planes" class="l-seccion">
+    <div class="container">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta">PLANES</span>
+            <h2 class="l-h2">Un plan para cada tipo de cuenta</h2>
+            <p class="text-secondary mx-auto l-descripcion">Elegí el plan que mejor se adapte a la forma en la que administrás o trabajás dentro de Consora.</p>
         </div>
 
-        <!-- Administradores -->
         <div class="d-flex align-items-center gap-2 mb-1">
             <i class="bi bi-building text-primary fs-4"></i>
             <h4 class="fw-bold mb-0">Administradores</h4>
@@ -573,31 +567,24 @@
                 <div class="plan-card h-100">
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="plan-icon bronze"><i class="bi bi-award"></i></div>
-                        <div class="plan-price-box">
-                            <span class="plan-price"></span>
-                            <small class="text-secondary">/mes</small>
-                        </div>
+                        <div class="plan-price-box"><span class="plan-price"></span><small class="text-secondary">/mes</small></div>
                     </div>
-                    <h5 class="fw-bold mt-3">Plan Bronce</h5>
+                    <h5 class="fw-bold mt-3">Plan Base</h5>
                     <ul class="plan-list">
                         <li><i class="bi bi-check-circle-fill text-success"></i>Todas las funcionalidades básicas de la plataforma.</li>
                     </ul>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="plan-card featured h-100">
                     <span class="plan-badge">Recomendado</span>
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="plan-icon gold"><i class="bi bi-award-fill"></i></div>
-                        <div class="plan-price-box">
-                            <span class="plan-price"></span>
-                            <small class="text-secondary">/mes</small>
-                        </div>
+                        <div class="plan-price-box"><span class="plan-price"></span><small class="text-secondary">/mes</small></div>
                     </div>
                     <h5 class="fw-bold mt-3">Plan Oro</h5>
                     <ul class="plan-list">
-                        <li><i class="bi bi-check-circle-fill text-success"></i>Todas las funcionalidades del Plan Bronce.</li>
+                        <li><i class="bi bi-check-circle-fill text-success"></i>Todas las funcionalidades del Plan Base.</li>
                         <li><i class="bi bi-check-circle-fill text-success"></i>Contacto directo con el administrador en caso de tener un problema.</li>
                         <li><i class="bi bi-check-circle-fill text-success"></i>Prioridad en las búsquedas cuando un consorcio busca contratar.</li>
                     </ul>
@@ -605,7 +592,6 @@
             </div>
         </div>
 
-        <!-- Proveedores -->
         <div class="d-flex align-items-center gap-2 mb-1">
             <i class="bi bi-person-workspace text-primary fs-4"></i>
             <h4 class="fw-bold mb-0">Proveedores</h4>
@@ -617,41 +603,43 @@
                 <div class="plan-card h-100">
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="plan-icon bronze"><i class="bi bi-award"></i></div>
-                        <div class="plan-price-box">
-                            <span class="plan-price"></span>
-                            <small class="text-secondary">/mes</small>
-                        </div>
+                        <div class="plan-price-box"><span class="plan-price"></span><small class="text-secondary">/mes</small></div>
                     </div>
                     <h5 class="fw-bold mt-3">Plan Bronce</h5>
                     <ul class="plan-list">
                         <li><i class="bi bi-check-circle-fill text-success"></i>Publicá tus servicios y llegá a más clientes.</li>
                         <li class="text-muted"><i class="bi bi-x-circle-fill text-danger"></i>No tendrás prioridad en las búsquedas.</li>
-                        <li class="text-muted"><i class="bi bi-x-circle-fill text-danger"></i>Tu perfil tendrá publicidad.</li>
                     </ul>
                 </div>
             </div>
-
             <div class="col-md-6">
                 <div class="plan-card featured h-100">
                     <span class="plan-badge">Recomendado</span>
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="plan-icon gold"><i class="bi bi-award-fill"></i></div>
-                        <div class="plan-price-box">
-                            <span class="plan-price"></span>
-                            <small class="text-secondary">/mes</small>
-                        </div>
+                        <div class="plan-price-box"><span class="plan-price"></span><small class="text-secondary">/mes</small></div>
                     </div>
                     <h5 class="fw-bold mt-3">Plan Oro</h5>
                     <ul class="plan-list">
                         <li><i class="bi bi-check-circle-fill text-success"></i>Publicá tus servicios y llegá a más clientes.</li>
                         <li><i class="bi bi-check-circle-fill text-success"></i>Prioridad en las búsquedas.</li>
-                        <li><i class="bi bi-check-circle-fill text-success"></i>Sin publicidad en tu perfil.</li>
                     </ul>
                 </div>
             </div>
         </div>
 
-        <!-- Asistentes (add-on) -->
+        <div class="addon-card mb-3">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="addon-icon"><i class="bi bi-building-add"></i></div>
+                    <div>
+                        <h5 class="fw-bold mb-1">Cargo por edificio</h5>
+                        <p class="text-secondary mb-0">Por cada edificio que administrás; se reparte en las expensas de los propietarios.</p>
+                    </div>
+                </div>
+                <div class="plan-price-box"><span class="plan-price"></span><small class="text-secondary">/edificio</small></div>
+            </div>
+        </div>
         <div class="addon-card">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
                 <div class="d-flex align-items-center gap-3">
@@ -661,72 +649,53 @@
                         <p class="text-secondary mb-0">Sumá personas a tu equipo y asignales los consorcios que pueden gestionar.</p>
                     </div>
                 </div>
-                <div class="plan-price-box">
-                    <span class="plan-price"></span>
-                    <small class="text-secondary">/asistente</small>
-                </div>
+                <div class="plan-price-box"><span class="plan-price"></span><small class="text-secondary">/asistente</small></div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- BENEFICIOS -->
-<section class="py-5 bg-light">
-    <div class="container py-5">
-        <div class="text-center mb-5">
-            <span class="text-primary fw-semibold">BENEFICIOS</span>
-            <h2 class="display-6 fw-bold mt-2">Una gestión más simple y transparente</h2>
+<!-- PREGUNTAS FRECUENTES -->
+<section id="preguntas" class="l-seccion l-gris">
+    <div class="container l-faq">
+        <div class="text-center mb-5 l-revelar">
+            <span class="l-etiqueta">PREGUNTAS FRECUENTES</span>
+            <h2 class="l-h2">¿Tenés dudas?</h2>
         </div>
-
-        <div class="row g-4">
-            <div class="col-sm-6 col-lg-3">
-                <div class="benefit-card">
-                    <i class="bi bi-diagram-3"></i>
-                    <h5>Centralización</h5>
-                    <p>Toda la información en un único lugar.</p>
-                </div>
+        <div class="accordion" id="faq">
+            <div class="accordion-item">
+                <h3 class="accordion-header"><button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1">¿Quién crea el consorcio en Consora?</button></h3>
+                <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faq"><div class="accordion-body">El administrador registra sus edificios y suma a los propietarios y residentes. Cada propietario entra con su propia cuenta y ve solo los consorcios de los que forma parte.</div></div>
             </div>
-            <div class="col-sm-6 col-lg-3">
-                <div class="benefit-card">
-                    <i class="bi bi-eye"></i>
-                    <h5>Transparencia</h5>
-                    <p>Información clara sobre reclamos, presupuestos y trabajos.</p>
-                </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2">¿Puedo pagar la expensa desde la plataforma?</button></h3>
+                <div id="faq2" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Sí. Desde la sección de expensas podés pagar con Mercado Pago o informar una transferencia adjuntando el comprobante. El pago queda registrado en tu historial.</div></div>
             </div>
-            <div class="col-sm-6 col-lg-3">
-                <div class="benefit-card">
-                    <i class="bi bi-clock"></i>
-                    <h5>Trazabilidad</h5>
-                    <p>Historial completo de cada solicitud.</p>
-                </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3">¿Necesito una cuenta de Google?</button></h3>
+                <div id="faq3" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">No es obligatoria: podés registrarte con email y contraseña. Vincular Google te permite ingresar más rápido y que las reuniones virtuales se creen solas en tu Google Calendar con link de Meet.</div></div>
             </div>
-            <div class="col-sm-6 col-lg-3">
-                <div class="benefit-card">
-                    <i class="bi bi-phone"></i>
-                    <h5>Multiplataforma</h5>
-                    <p>Acceso desde web y aplicación mobile.</p>
-                </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4">¿Hay aplicación para el celular?</button></h3>
+                <div id="faq4" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Sí, Consora tiene app para Android con las mismas funciones principales: consorcios, cartelera, votaciones, reuniones, chat, reservas y facturas.</div></div>
+            </div>
+            <div class="accordion-item">
+                <h3 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq5">¿Quién puede ver mis documentos y mis datos?</button></h3>
+                <div id="faq5" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Solo las personas que tienen relación con tu consorcio y según su rol. Los archivos no tienen enlaces públicos: se abren únicamente con sesión iniciada y permiso sobre ese documento.</div></div>
             </div>
         </div>
     </div>
 </section>
 
 <!-- CTA -->
-<section id="contacto" class="cta-section">
-    <div class="container text-center py-5">
-        <h2 class="display-5 fw-bold text-white">Empezá a gestionar tu edificio de otra manera</h2>
-        <p class="lead text-white-50 mx-auto">
-            Centralizá reclamos, proveedores, presupuestos,
-            documentación y comunicación en una sola plataforma.
-        </p>
-
+<section id="contacto" class="l-cta">
+    <div class="container text-center">
+        <img src="{% static 'img/logos/logo_icono.png' %}" alt="" class="l-cta-logo">
+        <h2>Empezá a gestionar tu edificio de otra manera</h2>
+        <p>Expensas, reclamos, proveedores, decisiones y comunicación en una sola plataforma.</p>
         <div class="d-flex justify-content-center gap-3 flex-wrap mt-4">
-            <button class="btn btn-light btn-lg px-4" data-bs-toggle="modal" data-bs-target="#registerModal">
-                Crear una cuenta
-            </button>
-            <button class="btn btn-outline-light btn-lg px-4" data-bs-toggle="modal" data-bs-target="#loginModal">
-                Iniciar sesión
-            </button>
+            <a href="{% url 'login' %}?registro=1" class="btn btn-light btn-lg px-4 fw-semibold">Crear una cuenta</a>
+            <a href="{% url 'login' %}" class="btn btn-outline-light btn-lg px-4">Iniciar sesión</a>
         </div>
     </div>
 </section>
@@ -734,95 +703,29 @@
 </main>
 
 {% include 'layouts/inicio-login/footer.html' %}
-<!-- MODAL LOGIN -->
-<div class="modal fade" id="loginModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold">Iniciar sesión</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="loginForm">
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" class="form-control" placeholder="tu@email.com" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Contraseña</label>
-                        <input type="password" class="form-control" placeholder="••••••••" required>
-                    </div>
-                    <div class="d-flex justify-content-between mb-4">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="remember">
-                            <label class="form-check-label" for="remember">Recordarme</label>
-                        </div>
-                        <a href="#">¿Olvidaste tu contraseña?</a>
-                    </div>
-                    <button class="btn btn-primary w-100">Ingresar</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL REGISTRO -->
-<div class="modal fade" id="registerModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold">Crear una cuenta</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="registerForm">
-                    <div class="mb-3">
-                        <label class="form-label">Nombre completo</label>
-                        <input type="text" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" class="form-control" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Tipo de usuario</label>
-                        <select class="form-select" required>
-                            <option value="">Seleccionar...</option>
-                            <option>Propietario / Residente</option>
-                            <option>Administración</option>
-                            <option>Proveedor</option>
-                        </select>
-                    </div>
-                    <button class="btn btn-primary w-100">Crear cuenta</button>
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- MODAL PROVEEDOR -->
-<div class="modal fade" id="providerModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header border-0">
-                <h5 class="modal-title fw-bold">Registrarme como proveedor</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p class="text-secondary">
-                    Creá tu perfil profesional y comenzá a recibir
-                    solicitudes de edificios y administraciones.
-                </p>
-                <button class="btn btn-primary w-100" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#registerModal">
-                    Crear perfil
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/script.js' %}"></script>
+<script>
+// Pestañas de funcionalidades
+document.querySelectorAll('.l-tabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+        document.querySelectorAll('.l-tabs button').forEach(function (x) { x.classList.toggle('activo', x === b); });
+        document.querySelectorAll('.l-panel').forEach(function (p) { p.classList.toggle('activo', p.dataset.panel === b.dataset.tab); });
+    });
+});
+
+// Aparición suave al hacer scroll
+if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (entradas) {
+        entradas.forEach(function (e) {
+            if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+        });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.l-revelar').forEach(function (el) { obs.observe(el); });
+} else {
+    document.querySelectorAll('.l-revelar').forEach(function (el) { el.classList.add('visible'); });
+}
+</script>
 
 </body>
 </html>

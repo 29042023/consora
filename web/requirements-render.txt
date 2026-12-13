@@ -1,0 +1,15 @@
+# Dependencias para publicar en Render (PostgreSQL en lugar de MySQL, sin mysqlclient)
+Django==5.2.17
+djangorestframework
+google-auth
+google-auth-oauthlib
+google-api-python-client
+cryptography
+pypdf
+rapidocr-onnxruntime
+# Servidor, archivos estáticos, base PostgreSQL y archivos en Cloudflare R2
+gunicorn
+whitenoise
+dj-database-url
+psycopg[binary]
+django-storages[s3]
