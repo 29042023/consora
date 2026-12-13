@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Oscurece la parte de abajo de la foto para que se lea el nombre del edificio -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="270"
-        android:centerColor="#4D081F3D"
-        android:endColor="#E6081F3D"
-        android:startColor="#00081F3D" />
-</shape>
