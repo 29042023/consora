@@ -2,7 +2,8 @@
 Prepara el servidor al arrancar en producción (Render):
 
 1. Si la base está vacía y SEED_DEMO=true, carga los datos de ejemplo (seed_data).
-2. Si los archivos se guardan en Cloudflare R2, sube las imágenes y documentos de ejemplo que
+2. Si está la variable BORRAR_CUENTAS, borra esas cuentas y sus solicitudes de alta (borrar_cuentas).
+3. Si los archivos se guardan en Cloudflare R2, sube las imágenes y documentos de ejemplo que
    vienen en el repositorio (carpeta media/) que todavía no estén en el bucket.
 
 Se puede correr todas las veces que se quiera: no repite datos ni vuelve a subir archivos.
@@ -29,6 +30,11 @@ class Command(BaseCommand):
             else:
                 self.stdout.write('Base vacía: cargando los datos de ejemplo...')
                 call_command('seed_data')
+
+        # Limpieza de cuentas de prueba: BORRAR_CUENTAS=mail1,mail2 (quitar la variable después de publicar)
+        borrar = [m.strip() for m in os.environ.get('BORRAR_CUENTAS', '').split(',') if m.strip()]
+        if borrar:
+            call_command('borrar_cuentas', *borrar)
 
         if isinstance(default_storage, FileSystemStorage):
             return  # archivos en el disco local: no hay nada que subir

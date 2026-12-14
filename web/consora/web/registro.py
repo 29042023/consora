@@ -13,7 +13,6 @@ import secrets
 from datetime import timedelta
 
 from django.contrib.auth.hashers import make_password
-from django.core.mail import send_mail
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
@@ -23,6 +22,7 @@ from django.views.decorators.http import require_POST
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from .correo import mandar
 from . import expensas as exp
 from .models import (
     Administrador, EstadoCuenta, Rol, SolicitudAdministrador, TituloAdministrador, Usuario,
@@ -44,7 +44,7 @@ MAIL_OK = re.compile(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
 def _mail(destino, asunto, texto):
     """Los mails no frenan el proceso: si el servidor de correo falla, queda en el log."""
     try:
-        send_mail(asunto, texto, None, [destino])
+        mandar(destino, asunto, texto)
     except Exception:   # noqa: BLE001
         logger.exception('No se pudo mandar el mail "%s" a %s', asunto, destino)
 

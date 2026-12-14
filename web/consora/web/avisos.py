@@ -17,10 +17,10 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.cache import cache
-from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from .correo import mandar
 from .models import (
     AsistenteConsorcio, AvisoEnviado, ExpensaUnidad, LiquidacionExpensa, Reclamo, TipoReclamo,
 )
@@ -64,7 +64,7 @@ def enviar_mail(usuario, asunto, texto, link=None):
         cuerpo += f'\nEntrá a CONSORA para verlo: {sitio()}{link}\n'
     cuerpo += '\nEste es un aviso automático de CONSORA. No respondas este mail.'
     try:
-        send_mail(f'CONSORA · {asunto}', cuerpo, None, [direccion])
+        mandar(direccion, f'CONSORA · {asunto}', cuerpo)
         return True
     except Exception:   # noqa: BLE001
         logger.exception('No se pudo mandar el mail "%s" a %s', asunto, direccion)

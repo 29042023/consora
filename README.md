@@ -79,10 +79,20 @@ navegador ve un solo dominio y la sesión funciona igual que en la PC.
    - `CSRF_TRUSTED_ORIGINS`: `https://consora.vercel.app`.
    - `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`.
    - `GOOGLE_*` (opcional) con `GOOGLE_REDIRECT_URI=https://consora.vercel.app/google/callback/`.
+   - `BREVO_API_KEY` y `DEFAULT_FROM_EMAIL` para los mails. El plan gratuito de Render bloquea el SMTP, así que se
+     mandan por la API HTTPS de Brevo: crear una cuenta gratis, verificar el remitente (Senders) y generar una clave
+     de API con acceso restringido a «Emails transaccionales». `DEFAULT_FROM_EMAIL` es el remitente verificado, por
+     ejemplo `CONSORA <tu@mail.com>`. Sin estas variables los mails no salen; en la PC se ven en la consola.
 
    Al arrancar se aplican las migraciones, se cargan los datos de ejemplo (`SEED_DEMO=true`, solo si la base
    está vacía) y se suben a R2 las imágenes y documentos de ejemplo. Para la demostración se pueden usar los
    planes gratuitos (ver el comentario al principio de `render.yaml`).
+
+   Para borrar cuentas de prueba (por ejemplo, para repetir un registro con el mismo mail), cargar la variable
+   `BORRAR_CUENTAS` con los mails separados por coma y volver a publicar: el comando `borrar_cuentas` las borra
+   junto con sus solicitudes de alta y lo informa en los logs. Después quitar la variable. Nunca borra al
+   administrador del sistema ni una cuenta con edificios, contratos o facturas a su cargo. En la PC:
+   `python manage.py borrar_cuentas mail1@ejemplo.com mail2@ejemplo.com`.
 3. **Vercel**: *Add New → Project*, elegir el repositorio y poner **Root Directory** `web/frontend`.
    Si el servicio de Render no quedó en `https://consora-web.onrender.com`, cambiar esa dirección en
    `web/frontend/vercel.json`.
