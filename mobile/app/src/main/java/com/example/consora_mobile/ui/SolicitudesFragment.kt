@@ -28,10 +28,13 @@ import org.json.JSONObject
 
 /**
  * Solicitudes de alta para el administrador del sistema (igual que /app/solicitudes en la web):
- * administraciones que se registraron con su matrícula y edificios que pidieron sus vecinos.
+ * administraciones que se registraron con su matrícula, proveedores y edificios que pidieron sus vecinos.
  * Se aprueban o rechazan con motivo; los correos los manda el servidor.
  */
-class SolicitudesFragment : Fragment() {
+class SolicitudesFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val dp get() = resources.displayMetrics.density
     private lateinit var lista: LinearLayout
@@ -39,6 +42,7 @@ class SolicitudesFragment : Fragment() {
     private var tipo = "administraciones"
     private var administraciones = listOf<JSONObject>()
     private var edificios = listOf<JSONObject>()
+    private var proveedores = listOf<JSONObject>()
     private var adminsDisponibles = listOf<JSONObject>()
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
@@ -63,6 +67,8 @@ class SolicitudesFragment : Fragment() {
             try {
                 val a = ApiConsora.get(requireContext(), "/api/solicitudes/")
                 val e = ApiConsora.get(requireContext(), "/api/solicitudes/edificios/")
+                val p = ApiConsora.get(requireContext(), "/api/solicitudes/proveedores/")
+                proveedores = objetos(p.optJSONArray("solicitudes")).filter { it.optString("estado") == "pendiente" }
                 administraciones = objetos(a.optJSONArray("solicitudes")).filter { it.optString("estado") == "pendiente" }
                 edificios = objetos(e.optJSONArray("solicitudes")).filter { it.optString("estado") == "pendiente" }
                 adminsDisponibles = objetos(e.optJSONArray("administraciones"))
@@ -75,7 +81,8 @@ class SolicitudesFragment : Fragment() {
 
     private fun mostrar() {
         chips.removeAllViews()
-        listOf("administraciones" to "Administraciones (${administraciones.size})", "edificios" to "Edificios (${edificios.size})").forEach { (clave, texto) ->
+        listOf("administraciones" to "Administraciones (${administraciones.size})", "proveedores" to "Proveedores (${proveedores.size})",
+            "edificios" to "Edificios (${edificios.size})").forEach { (clave, texto) ->
             chips.addView(Chip(requireContext(), null, com.google.android.material.R.attr.chipStyle).apply {
                 text = texto
                 isCheckable = true
@@ -85,12 +92,14 @@ class SolicitudesFragment : Fragment() {
         }
         lista.removeAllViews()
         val t = Tarjetas(requireContext(), lista)
-        val pendientes = if (tipo == "administraciones") administraciones else edificios
+        val pendientes = when (tipo) { "administraciones" -> administraciones; "proveedores" -> proveedores; else -> edificios }
         if (pendientes.isEmpty()) {
             lista.addEmptyState(R.drawable.ic_nav_consorcios, "No hay solicitudes para revisar", "Cuando llegue una nueva te avisamos.")
             return
         }
-        pendientes.forEach { s -> if (tipo == "administraciones") tarjetaAdministracion(t, s) else tarjetaEdificio(t, s) }
+        pendientes.forEach { s ->
+            when (tipo) { "administraciones" -> tarjetaAdministracion(t, s); "proveedores" -> tarjetaProveedor(t, s); else -> tarjetaEdificio(t, s) }
+        }
     }
 
     private fun tarjetaAdministracion(t: Tarjetas, s: JSONObject) {
@@ -111,6 +120,23 @@ class SolicitudesFragment : Fragment() {
             addView(botones(
                 aprobar = { revisar("/api/solicitudes/${s.getInt("id")}/", JSONObject().put("accion", "aprobar")) },
                 rechazar = { pedirMotivo(s.getString("nombre")) { m -> revisar("/api/solicitudes/${s.getInt("id")}/", JSONObject().put("accion", "rechazar").put("motivo", m)) } },
+            ))
+        }
+    }
+
+    /** Al aprobar un proveedor se crean su cuenta y su perfil del Marketplace. */
+    private fun tarjetaProveedor(t: Tarjetas, s: JSONObject) {
+        t.tarjeta().apply {
+            addView(t.texto(s.getString("nombre"), R.color.consora_navy, bold = true, sp = 17f))
+            addView(t.texto("${s.optString("servicio")} · enviada el ${Formatos.fecha(s.getString("creada_en").take(10))}", R.color.consora_gray, sp = 12f))
+            addView(t.fila("Email", s.optString("mail")))
+            addView(t.fila("DNI o CUIT", s.optString("dni")))
+            addView(t.fila("Teléfono", s.optString("telefono")))
+            addView(t.fila("Zona", s.optString("zona")))
+            addView(t.texto(s.optString("descripcion"), R.color.consora_gray, sp = 13f))
+            addView(botones(
+                aprobar = { revisar("/api/solicitudes/proveedores/${s.getInt("id")}/", JSONObject().put("accion", "aprobar")) },
+                rechazar = { pedirMotivo(s.getString("nombre")) { m -> revisar("/api/solicitudes/proveedores/${s.getInt("id")}/", JSONObject().put("accion", "rechazar").put("motivo", m)) } },
             ))
         }
     }

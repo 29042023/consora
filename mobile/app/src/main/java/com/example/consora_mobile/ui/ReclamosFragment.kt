@@ -98,7 +98,10 @@ abstract class ReclamosBase : ReservasBase() {
 /**
  * Propietario: cuenta qué está pasando eligiendo el tipo. No elige la prioridad: sale de la tabla tipo_reclamo.
  */
-class ReclamosFragment : ReclamosBase() {
+class ReclamosFragment : ReclamosBase(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private var idConsorcio = 0L
     private var tipos = emptyList<TipoReclamo>()
@@ -257,7 +260,10 @@ class ReclamosFragment : ReclamosBase() {
 /**
  * Administrador o asistente: reclamos de sus edificios divididos por prioridad (rojo, naranja y amarillo).
  */
-class NotificacionesFragment : ReclamosBase() {
+class NotificacionesFragment : ReclamosBase(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private var estado = "abiertos"
     private var prioridad: String? = null

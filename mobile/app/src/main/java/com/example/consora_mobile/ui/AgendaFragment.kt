@@ -35,7 +35,10 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 /** Pestaña Agenda: eventos próximos agrupados por día, con alta y baja. */
-class AgendaFragment : Fragment() {
+class AgendaFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val repo get() = AgendaRepository(requireContext())

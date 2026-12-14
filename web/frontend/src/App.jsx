@@ -1,6 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useSesion } from './sesion'
-import Layout from './componentes/Layout'
+import Layout, { RUTAS_SISTEMA } from './componentes/Layout'
 import Login from './paginas/Login'
 import Inicio from './paginas/Inicio'
 import Consorcios from './paginas/Consorcios'
@@ -16,7 +16,7 @@ import Agenda from './paginas/Agenda'
 import Historial from './paginas/Historial'
 import FacturasProcesadas from './paginas/FacturasProcesadas'
 import Chat from './paginas/Chat'
-import { Marketplace, MarketplaceConsorcios } from './paginas/Marketplace'
+import { Marketplace, MarketplaceAdministraciones, MarketplaceConsorcios } from './paginas/Marketplace'
 import PerfilProveedor from './paginas/PerfilProveedor'
 import Asistentes from './paginas/Asistentes'
 import Cuenta from './paginas/Cuenta'
@@ -28,6 +28,7 @@ import Manual from './paginas/Manual'
 import Expensas from './paginas/Expensas'
 import Solicitudes from './paginas/Solicitudes'
 import Planes from './paginas/Planes'
+import Consultas from './paginas/Consultas'
 import Cartelera from './paginas/Cartelera'
 import EdificioMarketplace from './paginas/EdificioMarketplace'
 import Administracion from './paginas/Administracion'
@@ -38,6 +39,8 @@ function Protegida({ children }) {
   const location = useLocation()
   if (usuario === undefined) return <div className="app-cargando"><div className="spinner-border text-primary" /></div>
   if (usuario === null) return <Navigate to="/login" replace state={{ desde: location.pathname + location.search }} />
+  if (usuario.es_sistema && !RUTAS_SISTEMA.some(r => r === '/' ? location.pathname === '/' : location.pathname.startsWith(r)))
+    return <Navigate to="/" replace />
   return <Layout>{children}</Layout>
 }
 
@@ -63,6 +66,7 @@ export default function App() {
       <Route path="/chat/:id" element={<Protegida><Chat /></Protegida>} />
       <Route path="/marketplace" element={<Protegida><Marketplace /></Protegida>} />
       <Route path="/marketplace/consorcios" element={<Protegida><MarketplaceConsorcios /></Protegida>} />
+      <Route path="/marketplace/administraciones" element={<Protegida><MarketplaceAdministraciones /></Protegida>} />
       <Route path="/marketplace/consorcios/:id" element={<Protegida><EdificioMarketplace /></Protegida>} />
       <Route path="/marketplace/proveedor/:id" element={<Protegida><PerfilProveedor /></Protegida>} />
       <Route path="/asistentes" element={<Protegida><Asistentes /></Protegida>} />
@@ -76,6 +80,7 @@ export default function App() {
       <Route path="/expensas" element={<Protegida><Expensas /></Protegida>} />
       <Route path="/solicitudes" element={<Protegida><Solicitudes /></Protegida>} />
       <Route path="/planes" element={<Protegida><Planes /></Protegida>} />
+      <Route path="/consultas" element={<Protegida><Consultas /></Protegida>} />
       <Route path="/manual" element={<Protegida><Manual /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

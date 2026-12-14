@@ -8,6 +8,7 @@ import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fecha } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 const ICONOS = {
   contrato: 'bi-file-earmark-text', pago: 'bi-cash-coin', votacion: 'bi-check2-square',
@@ -26,6 +27,7 @@ export default function Historial() {
     api.get('/historial/?' + params).then(setDatos).catch(e => setError(e.message))
   }, [params])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion('/historial/', cargar)
 
   const filtrado = datos?.mis_consorcios.find(c => String(c.id) === consorcio)

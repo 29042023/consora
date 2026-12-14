@@ -10,6 +10,7 @@ import AvisoMercadoPago, { useMercadoPagoCaido } from '../componentes/AvisoMerca
 import { fecha, moneda } from '../formatos'
 import { useSesion } from '../sesion'
 import { LOGO_MEET } from './Reuniones'
+import { useSincronizar } from '../sincronizar'
 
 function Dato({ etiqueta, valor }) {
   return <div className="data-row"><span className="text-secondary">{etiqueta}</span><strong>{valor || '—'}</strong></div>
@@ -26,6 +27,7 @@ export default function Cuenta() {
   const mpCaido = useMercadoPagoCaido()
   const cargar = useCallback(() => { api.get('/cuenta/').then(setC).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion('/cuenta/', cargar)
 
   // Vuelta desde el checkout de Mercado Pago al pagar la suscripción

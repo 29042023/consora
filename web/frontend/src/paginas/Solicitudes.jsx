@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { fecha } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 /*
- * Altas de administraciones (tabla solicitud_administrador). Solo el administrador del sistema.
+ * Altas de administraciones (tabla solicitud_administrador), proveedores (solicitud_proveedor) y edificios. Solo el administrador del sistema.
  * Revisa la matrícula y el certificado: si aprueba, a la administración le llega un mail para completar
  * sus datos y crear la cuenta; si rechaza, le llega un mail con el motivo para que lo intente de nuevo.
  */
@@ -22,8 +23,8 @@ const FILTROS = [['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['compl
 
 export default function Solicitudes() {
   const [params, setParams] = useSearchParams()
-  const tipo = params.get('tipo') === 'edificios' ? 'edificios' : 'administraciones'
-  useTitulo('Solicitudes de alta', 'Administraciones y edificios que piden sumarse a CONSORA')
+  const tipo = ['edificios', 'proveedores'].includes(params.get('tipo')) ? params.get('tipo') : 'administraciones'
+  useTitulo('Solicitudes de alta', 'Administraciones, proveedores y edificios que piden sumarse a CONSORA')
   return (
     <div>
       <div className="page-header-row d-flex flex-wrap justify-content-between align-items-end gap-3">
@@ -34,11 +35,13 @@ export default function Solicitudes() {
         <div className="btn-group">
           <button type="button" className={'btn ' + (tipo === 'administraciones' ? 'btn-primary' : 'btn-outline-primary')} onClick={() => setParams({})}>
             <i className="bi bi-person-badge me-1" />Administraciones</button>
+          <button type="button" className={'btn ' + (tipo === 'proveedores' ? 'btn-primary' : 'btn-outline-primary')} onClick={() => setParams({ tipo: 'proveedores' })}>
+            <i className="bi bi-tools me-1" />Proveedores</button>
           <button type="button" className={'btn ' + (tipo === 'edificios' ? 'btn-primary' : 'btn-outline-primary')} onClick={() => setParams({ tipo: 'edificios' })}>
             <i className="bi bi-buildings me-1" />Edificios</button>
         </div>
       </div>
-      {tipo === 'edificios' ? <SolicitudesEdificios /> : <SolicitudesAdministraciones />}
+      {tipo === 'edificios' ? <SolicitudesEdificios /> : tipo === 'proveedores' ? <SolicitudesProveedores /> : <SolicitudesAdministraciones />}
     </div>
   )
 }
@@ -54,6 +57,7 @@ function SolicitudesAdministraciones() {
 
   const cargar = useCallback(() => { api.get('/solicitudes/').then(setD).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   const accion = async (s, datos) => {
     setOcupado(true)
@@ -150,6 +154,119 @@ function SolicitudesAdministraciones() {
   )
 }
 
+const ESTADO_PROVEEDOR = {
+  pendiente: ESTADO.pendiente,
+  aprobada: { texto: 'Aprobada, cuenta creada', clase: 'pagada', icono: 'bi-check-circle-fill' },
+  rechazada: ESTADO.rechazada,
+}
+
+/** Proveedores que piden sumarse: al aprobar se crean su cuenta y su perfil del Marketplace y le llega un mail para ingresar. */
+function SolicitudesProveedores() {
+  const avisar = useAvisos()
+  const [d, setD] = useState(null)
+  const [error, setError] = useState('')
+  const [filtro, setFiltro] = useState('pendiente')
+  const [ocupado, setOcupado] = useState(false)
+  const [rechazando, setRechazando] = useState(null)
+  const [motivo, setMotivo] = useState('')
+
+  const cargar = useCallback(() => { api.get('/solicitudes/proveedores/').then(setD).catch(e => setError(e.message)) }, [])
+  useEffect(cargar, [cargar])
+  useSincronizar(cargar)
+
+  const accion = async (s, datos) => {
+    setOcupado(true)
+    try {
+      const r = await api.post(`/solicitudes/proveedores/${s.id}/`, datos)
+      avisar(r.mensaje)
+      cargar()
+      return true
+    } catch (e) {
+      avisar(e.errores?.[0] || e.message, 'error')
+      return false
+    } finally { setOcupado(false) }
+  }
+
+  if (error) return <ErrorCarga error={error} />
+  if (!d) return <Cargando />
+  const lista = d.solicitudes.filter(s => !filtro || s.estado === filtro)
+  return (
+    <>
+      <p className="fw-semibold mb-2">{d.pendientes ? `${d.pendientes} solicitud${d.pendientes === 1 ? '' : 'es'} de proveedores para revisar` : 'No hay solicitudes de proveedores para revisar'}</p>
+      <div className="nota-reparto mb-3"><i className="bi bi-info-circle" />
+        <span>Revisá que el servicio, la zona y los datos de contacto sean reales. Al aprobar se crean la cuenta y su perfil del Marketplace
+          y le mandamos un mail para que ingrese. Al rechazar, le mandamos el motivo para que lo intente de nuevo.</span></div>
+      <div className="d-flex flex-wrap gap-2 mb-3">
+        {[['pendiente', 'Pendientes'], ['aprobada', 'Aprobadas'], ['rechazada', 'Rechazadas'], ['', 'Todas']].map(([id, texto]) => (
+          <button key={id} type="button" className={'cartelera-filtro' + (filtro === id ? ' activo' : '')} onClick={() => setFiltro(id)}>
+            {texto} {id && <span>{d.solicitudes.filter(s => s.estado === id).length}</span>}
+          </button>
+        ))}
+      </div>
+      {lista.length === 0 ? (
+        <Vacio icono="bi-tools" titulo="No hay solicitudes acá" texto="Cuando un proveedor se registre, su solicitud aparece en Pendientes." />
+      ) : (
+        <div className="row g-3">
+          {lista.map(s => {
+            const e = ESTADO_PROVEEDOR[s.estado]
+            return (
+              <div className="col-12 col-xl-6" key={s.id}>
+                <div className="panel-card solicitud-card" style={{ height: 'auto' }}>
+                  <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                    <div className="min-w-0">
+                      <h5 className="mb-0 text-truncate">{s.nombre}</h5>
+                      <small className="text-secondary">{s.servicio} · enviada el {fecha(s.creada_en.slice(0, 10))}</small>
+                    </div>
+                    <span className={'expensa-estado ' + e.clase}><i className={'bi ' + e.icono} /> {e.texto}</span>
+                  </div>
+                  <div className="data-row"><span>Email</span><span className="text-break">{s.mail}</span></div>
+                  <div className="data-row"><span>DNI o CUIT</span><span>{s.dni}</span></div>
+                  <div className="data-row"><span>Teléfono</span><span>{s.telefono}</span></div>
+                  <div className="data-row"><span>Servicio</span><span>{s.servicio}</span></div>
+                  <div className="data-row"><span>Zona</span><span>{s.zona}</span></div>
+                  <div className="data-row"><span>Trabajos</span><span className="text-end">{s.descripcion}</span></div>
+                  {s.link && <div className="data-row"><span>Web</span><span><a href={s.link} target="_blank" rel="noreferrer">{s.link}</a></span></div>}
+                  {s.revisada_en && (
+                    <div className="data-row"><span>Revisada</span><span>{fecha(s.revisada_en.slice(0, 10))}{s.revisada_por && ` · ${s.revisada_por}`}</span></div>
+                  )}
+                  {s.motivo_rechazo && <div className="data-row"><span>Motivo</span><span>{s.motivo_rechazo}</span></div>}
+                  {s.estado === 'pendiente' && (
+                    <div className="d-flex justify-content-end gap-2 mt-3">
+                      <button type="button" className="btn btn-outline-danger btn-sm" disabled={ocupado} onClick={() => { setRechazando(s); setMotivo('') }}>Rechazar</button>
+                      <button type="button" className="btn btn-success btn-sm px-3" disabled={ocupado} onClick={() => accion(s, { accion: 'aprobar' })}>
+                        <i className="bi bi-check-lg me-1" />Aprobar</button>
+                    </div>
+                  )}
+                  {s.estado === 'aprobada' && s.usuario && (
+                    <div className="d-flex justify-content-end mt-3">
+                      <Link to={`/marketplace/proveedor/${s.usuario}`} className="btn btn-outline-primary btn-sm"><i className="bi bi-shop me-1" />Ver su perfil</Link>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <Modal titulo="Rechazar la solicitud" abierto={!!rechazando} onCerrar={() => setRechazando(null)}>
+        {rechazando && (
+          <div>
+            <p className="small text-secondary">Le mandamos un mail a <strong>{rechazando.mail}</strong> con este motivo, para que corrija los datos y envíe una nueva solicitud.</p>
+            <textarea className="form-control mb-3" rows={3} maxLength={255} value={motivo} onChange={e => setMotivo(e.target.value)}
+              placeholder="Ej.: no pudimos comunicarnos con el teléfono que dejaste." />
+            <div className="d-flex justify-content-end gap-2">
+              <button type="button" className="btn btn-light" onClick={() => setRechazando(null)}>Cancelar</button>
+              <button type="button" className="btn btn-danger" disabled={ocupado || !motivo.trim()}
+                onClick={async () => { if (await accion(rechazando, { accion: 'rechazar', motivo })) setRechazando(null) }}>Rechazar y avisar</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </>
+  )
+}
+
 const ESTADO_EDIFICIO = {
   pendiente: ESTADO.pendiente,
   aprobada: { texto: 'Aprobada, edificio creado', clase: 'pagada', icono: 'bi-check-circle-fill' },
@@ -171,6 +288,7 @@ function SolicitudesEdificios() {
 
   const cargar = useCallback(() => { api.get('/solicitudes/edificios/').then(setD).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   const accion = async (s, datos) => {
     setOcupado(true)

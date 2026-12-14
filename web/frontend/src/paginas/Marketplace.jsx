@@ -5,14 +5,16 @@ import { api } from '../api'
 import { Cargando, ErrorCarga } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
 import { useSesion } from '../sesion'
+import { useCambios } from '../sincronizar'
 
-/** Pestañas del Marketplace: proveedores y (para administraciones) edificios que buscan administrador. */
+/** Pestañas del Marketplace: proveedores, administraciones (para el equipo de CONSORA) y edificios que buscan administrador. */
 function Pestanas() {
   const { usuario } = useSesion()
   if (!usuario.es_admin) return null
   return (
     <div className="consorcio-tabs">
       <NavLink to="/marketplace" end><i className="bi bi-shop" /> Proveedores</NavLink>
+      {usuario.es_sistema && <NavLink to="/marketplace/administraciones"><i className="bi bi-person-badge" /> Administraciones</NavLink>}
       <NavLink to="/marketplace/consorcios"><i className="bi bi-buildings" /> Consorcios que buscan administrador</NavLink>
     </div>
   )
@@ -34,13 +36,14 @@ export function Marketplace() {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   useTitulo('Marketplace', 'Encontrá proveedores para tus consorcios')
+  const cambios = useCambios()
 
   useEffect(() => {
     const t = setTimeout(() => {
       api.get('/marketplace/' + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : '')).then(setDatos).catch(e => setError(e.message))
     }, 250)
     return () => clearTimeout(t)
-  }, [q])
+  }, [q, cambios])
 
   if (error) return <ErrorCarga error={error} />
   return (
@@ -79,7 +82,8 @@ export function MarketplaceConsorcios() {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   useTitulo('Marketplace de consorcios', 'Edificios que están buscando administrador')
-  useEffect(() => { api.get('/marketplace/consorcios/').then(setDatos).catch(e => setError(e.message)) }, [])
+  const cambios = useCambios()
+  useEffect(() => { api.get('/marketplace/consorcios/').then(setDatos).catch(e => setError(e.message)) }, [cambios])
 
   if (error) return <ErrorCarga error={error} />
   if (!datos) return <Cargando />
@@ -104,6 +108,47 @@ export function MarketplaceConsorcios() {
             </div>
           </Link>
         ))}
+      </div>
+    </>
+  )
+}
+
+/** Administraciones de CONSORA con su perfil del Marketplace. Solo el equipo de CONSORA. */
+export function MarketplaceAdministraciones() {
+  const [q, setQ] = useState('')
+  const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+  useTitulo('Marketplace de administraciones', 'Las administraciones que trabajan con CONSORA')
+  const cambios = useCambios()
+  useEffect(() => { api.get('/marketplace/administraciones/').then(setDatos).catch(e => setError(e.message)) }, [cambios])
+
+  if (error) return <ErrorCarga error={error} />
+  if (!datos) return <Cargando />
+  const t = q.trim().toLowerCase()
+  const visibles = datos.administraciones.filter(a => !t || (a.nombre + ' ' + a.descripcion).toLowerCase().includes(t))
+  return (
+    <>
+      <Pestanas />
+      <Buscador valor={q} onCambiar={setQ} placeholder="Buscar administraciones por nombre o descripción" />
+      <div className="market-grid">
+        {visibles.map(a => (
+          <Link key={a.id} to={`/marketplace/proveedor/${a.id}`} className={'market-tile tema-' + a.tema}>
+            {a.foto ? <img src={a.foto} alt="" className="market-tile-img" /> : <span className="market-tile-bg-icon market-tile-initials">{a.iniciales}</span>}
+            <span className="market-tile-rubro">{a.matricula ? `Matrícula ${a.matricula}` : 'Administración'}</span>
+            <div className="market-tile-info">
+              <p className="market-tile-text">{a.descripcion || 'Todavía no cargó la descripción de su perfil.'}</p>
+              <div className="market-tile-provider">
+                {a.img ? <img src={a.img} alt="" className="market-tile-avatar" /> : <span className="market-tile-avatar">{a.nombre.slice(0, 1)}</span>}
+                <span>{a.nombre}</span>
+              </div>
+            </div>
+            <div className="market-tile-hover">
+              <span><i className="bi bi-buildings-fill" /> {a.edificios} edificio{a.edificios === 1 ? '' : 's'}</span>
+              <span><i className="bi bi-images" /> {a.cant_publicaciones}</span>
+            </div>
+          </Link>
+        ))}
+        {!visibles.length && <div className="market-empty">No hay administraciones con esa búsqueda.</div>}
       </div>
     </>
   )

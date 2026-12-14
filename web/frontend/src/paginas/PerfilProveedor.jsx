@@ -7,6 +7,8 @@ import { Cargando, ErrorCarga } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { fecha } from '../formatos'
+import { useSesion } from '../sesion'
+import { useSincronizar } from '../sincronizar'
 
 function Estrellas({ n }) {
   return <div className="review-stars">{[1, 2, 3, 4, 5].map(i => <i key={i} className={'bi bi-star-fill' + (i > n ? ' off' : '')} />)}</div>
@@ -18,6 +20,7 @@ export default function PerfilProveedor() {
   const navigate = useNavigate()
   const avisar = useAvisos()
   const [p, setP] = useState(null)
+  const { usuario } = useSesion()
   const [error, setError] = useState('')
   const [pestana, setPestana] = useState('publicaciones')
   const [resena, setResena] = useState(null)
@@ -26,6 +29,7 @@ export default function PerfilProveedor() {
 
   const cargar = useCallback(() => { api.get(`/marketplace/proveedor/${id}/`).then(setP).catch(e => setError(e.message)) }, [id])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion(`/marketplace/proveedor/${id}/`, cargar)
 
   useTitulo(p?.nombre || 'Perfil', 'Perfil del Marketplace')
@@ -75,9 +79,12 @@ export default function PerfilProveedor() {
             ) : (
               <>
                 <button type="button" className="ig-btn primary" onClick={mensaje}>Mensaje</button>
-                <button type="button" className="ig-btn" onClick={() => setResena(p.mi_resena || { estrellas: 5, descripcion: '' })}>
-                  {p.mi_resena ? 'Editar mi reseña' : 'Dejar reseña'}
-                </button>
+                {/* El equipo de CONSORA mira los perfiles pero no los califica */}
+                {!usuario.es_sistema && (
+                  <button type="button" className="ig-btn" onClick={() => setResena(p.mi_resena || { estrellas: 5, descripcion: '' })}>
+                    {p.mi_resena ? 'Editar mi reseña' : 'Dejar reseña'}
+                  </button>
+                )}
               </>
             )}
           </div>

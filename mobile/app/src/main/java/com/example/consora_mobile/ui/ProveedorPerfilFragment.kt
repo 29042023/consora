@@ -38,7 +38,10 @@ import java.util.Locale
  * Servicio y destacados todavía no existen en la base y quedan vacíos.
  * Si es el perfil del usuario logueado, puede agregar fotos y borrarlas (manteniendo apretada la foto).
  */
-class ProveedorPerfilFragment : Fragment() {
+class ProveedorPerfilFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val args get() = requireArguments()
     private val proveedorId get() = args.getLong(ARG_ID)

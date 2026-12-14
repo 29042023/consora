@@ -6,6 +6,7 @@ import { useTitulo } from '../componentes/Layout'
 import { plural } from '../formatos'
 import { PRIORIDAD } from './Reclamos'
 import { useSesion } from '../sesion'
+import { useCambios } from '../sincronizar'
 
 export default function Consorcios() {
   const { usuario } = useSesion()
@@ -16,6 +17,7 @@ export default function Consorcios() {
 
   useTitulo(usuario.es_propietario ? 'Mi consorcio' : 'Consorcios', 'Tus edificios, sus facturas y deudas pendientes')
 
+  const cambios = useCambios()
   useEffect(() => {
     // Busca mientras se escribe (con una pequeña espera)
     const t = setTimeout(() => {
@@ -23,7 +25,7 @@ export default function Consorcios() {
         .then(setDatos).catch(e => setError(e.message))
     }, 250)
     return () => clearTimeout(t)
-  }, [q])
+  }, [q, cambios])
 
   if (error) return <ErrorCarga error={error} />
 

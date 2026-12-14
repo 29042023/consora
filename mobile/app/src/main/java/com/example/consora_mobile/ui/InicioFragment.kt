@@ -32,7 +32,10 @@ import java.util.Locale
  * Pestaña "Inicio" del asistente, el proveedor y el propietario (igual que en la web):
  * un resumen con lo que cada uno tiene que hacer.
  */
-class InicioFragment : Fragment() {
+class InicioFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val dp get() = resources.displayMetrics.density

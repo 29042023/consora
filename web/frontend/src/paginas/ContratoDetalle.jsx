@@ -5,6 +5,7 @@ import { api, DJANGO } from '../api'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import { fecha, moneda } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 export default function ContratoDetalle() {
   const { id } = useParams()
@@ -20,6 +21,7 @@ export default function ContratoDetalle() {
     api.get(`/contratos/${id}/`).then(d => { setC(d); setFechaFin(d.hoy) }).catch(e => setError(e.message))
   }, [id])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   useTitulo(c ? `Contrato · ${c.consorcio.nombre}` : 'Contrato', c?.proveedor.nombre || '')
 

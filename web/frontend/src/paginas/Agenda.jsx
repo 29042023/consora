@@ -6,6 +6,7 @@ import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { diaLargo } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 export default function Agenda() {
   const [datos, setDatos] = useState(null)
@@ -15,6 +16,7 @@ export default function Agenda() {
 
   const cargar = useCallback(() => { api.get('/agenda/').then(setDatos).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion('/agenda/', cargar)
 
   useTitulo('Agenda', 'Tus próximos eventos y vencimientos')

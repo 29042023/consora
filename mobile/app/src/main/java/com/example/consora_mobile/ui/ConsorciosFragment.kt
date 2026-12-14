@@ -22,7 +22,10 @@ import com.example.consora_mobile.data.Consorcio
 import com.example.consora_mobile.data.ConsorcioRepository
 import kotlinx.coroutines.launch
 
-class ConsorciosFragment : Fragment() {
+class ConsorciosFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     /** Consorcio al que se le está cambiando la foto (mientras está abierta la galería). */
     private var consorcioFotoId: Long? = null

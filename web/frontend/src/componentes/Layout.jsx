@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api, DJANGO } from '../api'
 import { useSesion } from '../sesion'
+import { useSondeoCambios } from '../sincronizar'
 import Avatar from './Avatar'
 import { PRIORIDAD, haceCuanto } from '../paginas/Reclamos'
 
@@ -185,17 +186,36 @@ function Grupo({ titulo, children }) {
   )
 }
 
-function MenuAdmin() {
+/** El administrador del sistema no gestiona edificios: altas, planes, consultas, Marketplace (solo para mirar) y chat. */
+function MenuSistema() {
   const { pathname } = useLocation()
-  const { usuario } = useSesion()
   return (
     <>
-      {usuario.es_sistema && (
-        <Grupo titulo="SISTEMA">
-          <Item a="/solicitudes" icono="bi-person-check">Solicitudes de alta</Item>
-          <Item a="/planes" icono="bi-tags">Planes y precios</Item>
-        </Grupo>
-      )}
+      <Grupo titulo="SISTEMA">
+        <Item a="/" icono="bi-grid-1x2">Inicio</Item>
+        <Item a="/solicitudes" icono="bi-person-check">Solicitudes de alta</Item>
+        <Item a="/planes" icono="bi-tags">Planes y precios</Item>
+        <Item a="/consultas" icono="bi-chat-square-text">Consultas</Item>
+      </Grupo>
+      <Grupo titulo="MARKETPLACE">
+        <Item a="/marketplace" icono="bi-shop" exacto activo={pathname.startsWith('/marketplace/proveedor')}>Proveedores</Item>
+        <Item a="/marketplace/administraciones" icono="bi-person-badge">Administraciones</Item>
+        <Item a="/marketplace/consorcios" icono="bi-buildings" activo={pathname.startsWith('/marketplace/consorcios/')}>Edificios</Item>
+      </Grupo>
+      <Grupo titulo="COMUNICACIÓN">
+        <Item a="/chat" icono="bi-chat-dots" activo={pathname.startsWith('/chat')}>Chat</Item>
+      </Grupo>
+    </>
+  )
+}
+
+/** Rutas de la app que usa el administrador del sistema; las demás lo llevan al inicio. */
+export const RUTAS_SISTEMA = ['/', '/solicitudes', '/planes', '/consultas', '/marketplace', '/chat', '/cuenta', '/manual']
+
+function MenuAdmin() {
+  const { pathname } = useLocation()
+  return (
+    <>
       <Grupo titulo="MOVIMIENTOS">
         <Item a="/" icono="bi-grid-1x2">Dashboard</Item>
         <Item a="/resumen" icono="bi-file-earmark-bar-graph">Resumen</Item>
@@ -230,6 +250,7 @@ function MenuAdmin() {
         <Item a="/chat" icono="bi-chat-dots" activo={pathname.startsWith('/chat')}>Chat</Item>
         <Item a="/cartelera" icono="bi-pin-angle">Cartelera</Item>
         <Item a="/notificaciones" icono="bi-bell">Notificaciones</Item>
+        <Item a="/consultas" icono="bi-question-circle">Consultas a CONSORA</Item>
       </Grupo>
     </>
   )
@@ -276,6 +297,7 @@ function MenuComunicacion({ usuario }) {
       <Item a="/chat" icono="bi-chat-dots" activo={pathname.startsWith('/chat')}>Chat</Item>
       {!usuario.es_proveedor && <Item a="/cartelera" icono="bi-pin-angle">Cartelera</Item>}
       <Item a="/marketplace" icono="bi-shop" activo={pathname.startsWith('/marketplace')}>Marketplace</Item>
+      <Item a="/consultas" icono="bi-question-circle">Consultas a CONSORA</Item>
     </Grupo>
   )
 }
@@ -304,6 +326,8 @@ export default function Layout({ children }) {
   const [titulos, setTitulos] = useState({ titulo: '', subtitulo: '' })
   const [avisos, setAvisos] = useState([])
   const [menuAbierto, setMenuAbierto] = useState(false)
+  // Sincronización en vivo de todas las pantallas
+  useSondeoCambios(!!usuario)
 
   const avisar = useCallback((texto, tipo = 'success') => {
     const id = Date.now() + Math.random()
@@ -333,7 +357,7 @@ export default function Layout({ children }) {
             <span>Consora</span>
           </Link>
           <nav className="sidebar-nav">
-            {usuario.es_admin ? <MenuAdmin /> : <><MenuRoles usuario={usuario} /><MenuComunicacion usuario={usuario} /></>}
+            {usuario.es_sistema ? <MenuSistema /> : usuario.es_admin ? <MenuAdmin /> : <><MenuRoles usuario={usuario} /><MenuComunicacion usuario={usuario} /></>}
             <Grupo titulo="CUENTA">
               <Item a="/cuenta" icono="bi-person-circle">Mi cuenta</Item>
               <Item a="/manual" icono="bi-book">Manual de usuario</Item>

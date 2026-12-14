@@ -7,6 +7,7 @@ import NuevoContrato from '../componentes/NuevoContrato'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fecha, moneda } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 const ESTADOS = [['', 'Todos'], ['vigente', 'Vigentes'], ['finalizado', 'Finalizados'], ['cancelado', 'Cancelados']]
 
@@ -70,6 +71,7 @@ export default function Contratos() {
     api.get('/contratos/?' + q).then(setDatos).catch(e => setError(e.message))
   }, [consorcio, estado])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   const filtrado = datos?.mis_consorcios.find(c => String(c.id) === consorcio)
   useTitulo(datos?.es_proveedor ? 'Mis contratos' : 'Contratos',

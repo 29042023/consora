@@ -112,11 +112,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const registerSubmit = document.getElementById("registerSubmit");
     const camposAdmin = ["registerDni", "registerMatricula", "registerEnte", "registerCertificado"]
         .map((id) => document.getElementById(id));
+    const registerProveedorFields = document.getElementById("registerProveedorFields");
+    const camposProveedor = ["registerProvDni", "registerProvPhone", "registerServicio", "registerZona", "registerDescripcion"]
+        .map((id) => document.getElementById(id));
 
-    // Los propietarios los da de alta su administración; las administraciones pasan por la verificación
+    // Los propietarios los da de alta su administración; las administraciones y los proveedores pasan por la revisión del equipo de CONSORA
     const AVISOS_ROL = {
         propietario: 'Las cuentas de propietarios y residentes las habilita el equipo de CONSORA junto con la administración de tu edificio: cuando el edificio está dado de alta, a cada vecino le llega su acceso por mail. ¿Tu edificio todavía no está en CONSORA? <a href="/registro/edificio/">Pedí el alta del edificio</a>.',
-        proveedor: "Las cuentas de proveedor las habilita el equipo de CONSORA. Escribinos desde la sección Contacto de la página de inicio y te damos el alta.",
     };
 
     // Aviso emergente: cierra el registro y muestra el mensaje en su propia ventana
@@ -132,14 +134,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const actualizarRol = () => {
         const rol = registerRole.value;
         const esAdmin = rol === "administracion";
+        const esProveedor = rol === "proveedor";
         registerAdminFields.classList.toggle("d-none", !esAdmin);
         camposAdmin.forEach((campo) => { campo.required = esAdmin; });
+        registerProveedorFields.classList.toggle("d-none", !esProveedor);
+        camposProveedor.forEach((campo) => { campo.required = esProveedor; });
+        // Los campos del otro grupo no se mandan (comparten nombres como dni y telefono)
+        registerAdminFields.querySelectorAll("input").forEach((campo) => { campo.disabled = !esAdmin; });
+        registerProveedorFields.querySelectorAll("input, textarea").forEach((campo) => { campo.disabled = !esProveedor; });
         registerRoleInfo.classList.toggle("d-none", !AVISOS_ROL[rol]);
         registerRoleInfo.innerHTML = AVISOS_ROL[rol] ? `<i class="bi bi-info-circle"></i><span>${AVISOS_ROL[rol]}</span>` : "";
         registerSubmit.disabled = false;
-        registerSubmit.querySelector("span").textContent = esAdmin ? "Enviar solicitud" : "Crear cuenta";
+        registerSubmit.querySelector("span").textContent = esAdmin || esProveedor ? "Enviar solicitud" : "Crear cuenta";
     };
     registerRole.addEventListener("change", actualizarRol);
+    actualizarRol();
 
     registerForm.addEventListener("submit", async (event) => {
 
@@ -158,7 +167,7 @@ document.addEventListener("DOMContentLoaded", () => {
             showMessage(registerMessage, "Las contraseñas no coinciden.", "danger");
             return;
         }
-        // Propietarios y proveedores no se registran solos: con el formulario completo, se avisa quién habilita la cuenta
+        // Los propietarios no se registran solos: con el formulario completo, se avisa quién habilita la cuenta
         if (AVISOS_ROL[registerRole.value]) {
             mostrarAvisoAlta("La habilita el equipo de CONSORA", AVISOS_ROL[registerRole.value]);
             return;
@@ -167,7 +176,8 @@ document.addEventListener("DOMContentLoaded", () => {
         registerSubmit.disabled = true;
         showMessage(registerMessage, "Enviando tu solicitud...", "secondary");
         try {
-            const respuesta = await fetch(registerForm.action, {
+            const destino = registerRole.value === "proveedor" ? registerForm.dataset.proveedor : registerForm.action;
+            const respuesta = await fetch(destino, {
                 method: "POST",
                 body: new FormData(registerForm),
                 headers: { "X-Requested-With": "XMLHttpRequest" },

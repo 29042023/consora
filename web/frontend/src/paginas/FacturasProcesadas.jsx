@@ -5,6 +5,7 @@ import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
 import { fecha, moneda } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useCambios } from '../sincronizar'
 
 export default function FacturasProcesadas() {
   const [params, setParams] = useSearchParams()
@@ -14,6 +15,7 @@ export default function FacturasProcesadas() {
 
   useTitulo('Facturas procesadas', 'Facturas cargadas de todos tus consorcios')
 
+  const cambios = useCambios()
   useEffect(() => {
     const t = setTimeout(() => {
       const p = new URLSearchParams(params)
@@ -21,7 +23,7 @@ export default function FacturasProcesadas() {
       api.get('/facturas/?' + p).then(setDatos).catch(e => setError(e.message))
     }, 250)
     return () => clearTimeout(t)
-  }, [params, q])
+  }, [params, q, cambios])
 
   const filtro = (k, v) => {
     const p = new URLSearchParams(params)

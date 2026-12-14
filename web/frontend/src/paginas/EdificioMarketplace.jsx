@@ -5,6 +5,7 @@ import { Cargando, ErrorCarga } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { fecha, moneda } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 /** Ficha de un edificio que busca administración, con su ubicación en Google Maps. */
 export default function EdificioMarketplace() {
@@ -20,6 +21,7 @@ export default function EdificioMarketplace() {
 
   const cargar = () => api.get(`/marketplace/consorcios/${id}/`).then(r => setE(r.edificio)).catch(err => setError(err.message))
   useEffect(() => { cargar() }, [id])
+  useSincronizar(cargar)
 
   useTitulo(e?.nombre || 'Edificio', 'Marketplace de consorcios')
 

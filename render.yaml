@@ -52,6 +52,12 @@ services:
         sync: false
       - key: R2_SECRET_ACCESS_KEY
         sync: false
+      # Mails (avisos, altas, consultas). El plan gratis de Render bloquea el SMTP: se mandan por la API de Brevo.
+      # BREVO_API_KEY: clave de API de Brevo. DEFAULT_FROM_EMAIL: remitente verificado en Brevo, ej.: CONSORA <tu@gmail.com>
+      - key: BREVO_API_KEY
+        sync: false
+      - key: DEFAULT_FROM_EMAIL
+        sync: false
       # Google Calendar / Meet (opcional)
       - key: GOOGLE_CLIENT_ID
         sync: false

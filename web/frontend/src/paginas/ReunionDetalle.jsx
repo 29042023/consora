@@ -10,6 +10,7 @@ import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { diaLargo, hora, iconoArchivo } from '../formatos'
 import { LOGO_MEET, Modalidad } from './Reuniones'
+import { useSincronizar } from '../sincronizar'
 
 function Persona({ p, children }) {
   return (
@@ -40,6 +41,7 @@ export default function ReunionDetalle() {
     }).catch(e => setError(e.message))
   }, [id])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion(`/reuniones/${id}/`, cargar)
 
   useTitulo(r ? `Reunión · ${r.consorcio.nombre}` : 'Reunión', r?.modalidad_texto || '')

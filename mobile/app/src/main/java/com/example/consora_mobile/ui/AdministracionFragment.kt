@@ -35,7 +35,10 @@ import org.json.JSONObject
  * y para las administraciones, los edificios del Marketplace donde postularse con su PDF.
  * Usa la API del servidor: sin conexión configurada muestra un aviso.
  */
-class AdministracionFragment : Fragment() {
+class AdministracionFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val dp get() = resources.displayMetrics.density

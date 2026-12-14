@@ -32,7 +32,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 /** Detalle de una reunión: link de Meet, mi respuesta, proveedores invitados, participantes y documentos. */
-class ReunionDetalleFragment : Fragment() {
+class ReunionDetalleFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val repo by lazy { ReunionRepository(requireContext()) }

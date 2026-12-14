@@ -11,7 +11,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import android.widget.EditText
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.example.consora_mobile.data.ApiConsora
+import com.example.consora_mobile.ui.Recargable
+import kotlinx.coroutines.delay
 import com.example.consora_mobile.data.EstadoServicios
 import com.example.consora_mobile.data.SessionManager
 import com.example.consora_mobile.data.Usuario
@@ -66,6 +72,7 @@ class MainActivity : AppCompatActivity() {
             logout()
             return
         }
+        sincronizarEnVivo()
 
         lifecycleScope.launch {
             // Si la base no responde, pantalla de mantenimiento
@@ -95,8 +102,54 @@ class MainActivity : AppCompatActivity() {
      * administrador: Consorcios, Marketplace, Agenda, Chats, Asistentes;
      * asistente: Inicio, Edificios, Agenda, Chats, Marketplace;
      * propietario: Inicio, Mi edificio, Reservas, Agenda, Chats (sin acceso a los proveedores);
-     * proveedor: Inicio, Reuniones, Chats, Marketplace.
+     * proveedor: Inicio, Reuniones, Chats, Marketplace;
+     * administrador del sistema: Altas, Marketplace, Chats.
      */
+    // ---------- Sincronización en vivo ----------
+    // Cada 5 segundos (con la app a la vista) consulta la versión de cambios del servidor; si cambió,
+    // vuelve a cargar la pantalla abierta: un reclamo nuevo o una solicitud de alta aparecen sin tocar nada.
+    private var versionCambios: Long? = null
+    private var recargaPendiente = false
+
+    private fun sincronizarEnVivo() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    revisarCambios()
+                    delay(5000)
+                }
+            }
+        }
+    }
+
+    private suspend fun revisarCambios() {
+        if (!ApiConsora.conSesion(this)) return
+        if (recargaPendiente && !ocupado()) recargarPantalla()
+        val v = try { ApiConsora.get(this, "/api/cambios/").optLong("version") } catch (e: Exception) { return }
+        val anterior = versionCambios
+        versionCambios = v
+        if (anterior == null || anterior == v) return
+        if (ocupado()) recargaPendiente = true else recargarPantalla()
+    }
+
+    /** Hay un cuadro de diálogo abierto o un campo con el foco: se espera para no perder lo que se está cargando. */
+    private fun ocupado() = !hasWindowFocus() || currentFocus is EditText
+
+    private fun recargarPantalla() {
+        recargaPendiente = false
+        val f = supportFragmentManager.findFragmentById(R.id.fragmentContainer) ?: return
+        if (!f.isResumed) return
+        when (f) {
+            is Recargable -> f.recargar()
+            is CuentaFragment -> Unit
+            // Las demás pantallas cargan sus datos al mostrarse: se vuelven a armar
+            else -> {
+                supportFragmentManager.beginTransaction().detach(f).commitNow()
+                supportFragmentManager.beginTransaction().attach(f).commitNow()
+            }
+        }
+    }
+
     private fun armarMenu(u: Usuario) {
         data class Tab(val id: Int, val titulo: Int, val icono: Int)
         val inicio = Tab(R.id.nav_inicio, R.string.nav_inicio, R.drawable.ic_nav_inicio)
@@ -117,7 +170,7 @@ class MainActivity : AppCompatActivity() {
             u.esProveedor -> listOf(inicio, reuniones, chats, marketplace)
             u.esPropietario -> listOf(inicio, consorcios, reservas, agenda, chats)
             u.esAsistente -> listOf(inicio, consorcios, agenda, chats, marketplace)
-            u.rol == Usuario.ROL_ADMIN_SISTEMA -> listOf(solicitudes, consorcios, marketplace, chats)
+            u.rol == Usuario.ROL_ADMIN_SISTEMA -> listOf(solicitudes, marketplace, chats)  // no gestiona edificios
             else -> listOf(consorcios, marketplace, agenda, chats, asistentes)
         }
         bottomNav.menu.clear()

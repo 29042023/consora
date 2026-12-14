@@ -9,6 +9,7 @@ import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fechaHora } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /** Formulario de nueva votación: común (Sí / No / Abstención) o de contratación (con proveedores invitados). */
 function NuevaVotacion({ datos, consorcioInicial, abierto, onCerrar }) {
@@ -88,6 +89,7 @@ export default function Votaciones() {
     api.get('/votaciones/?' + q).then(setDatos).catch(e => setError(e.message))
   }, [consorcio, estado])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   useTitulo('Votaciones', 'Decisiones de los consorcios: votaciones comunes y contrataciones')
 

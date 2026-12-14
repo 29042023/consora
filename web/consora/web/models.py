@@ -2062,3 +2062,79 @@ class AvisoEnviado(models.Model):
 
     def __str__(self):
         return self.clave
+
+
+class ConsultaSoporte(models.Model):
+    """Consultas que le hacen al equipo de CONSORA los usuarios de la plataforma (desde «Consultas») o los
+    visitantes del sitio (desde el formulario de contacto). Las responde el administrador del sistema."""
+    id_consulta = models.AutoField(primary_key=True)
+    usuario = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, related_name='consultas', db_column='id_user', blank=True, null=True,
+    )
+    nombre = models.CharField(max_length=150)
+    mail = models.CharField(max_length=150)
+    asunto = models.CharField(max_length=150)
+    mensaje = models.TextField()
+    creada_en = models.DateTimeField(auto_now_add=True)
+    respuesta = models.TextField(blank=True, null=True)
+    respondida_en = models.DateTimeField(blank=True, null=True)
+    respondida_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, related_name='consultas_respondidas', db_column='id_respondida_por',
+        blank=True, null=True,
+    )
+
+    class Meta:
+        db_table = 'consulta_soporte'
+        ordering = ['-creada_en']
+
+    def __str__(self):
+        return f'{self.asunto} ({self.mail})'
+
+
+class SolicitudProveedor(models.Model):
+    """Pedido de alta de un proveedor. El administrador del sistema revisa sus datos y la aprueba o la rechaza;
+    si la aprueba, se crean la cuenta de proveedor y su perfil del Marketplace y le llega un mail para ingresar."""
+    PENDIENTE = 'pendiente'
+    APROBADA = 'aprobada'
+    RECHAZADA = 'rechazada'
+    ESTADOS = [(PENDIENTE, 'Pendiente de revisión'), (APROBADA, 'Aprobada, cuenta creada'), (RECHAZADA, 'Rechazada')]
+
+    id_solicitud = models.AutoField(primary_key=True)
+    name_surname = models.CharField(max_length=150)
+    mail = models.EmailField(max_length=150)
+    password = models.CharField(max_length=255)   # hash, se pasa tal cual a la cuenta
+    dni = models.CharField(max_length=20)          # DNI o CUIT, solo números
+    phone = models.CharField(max_length=30)
+    servicio = models.CharField(max_length=100)    # rubro: plomería, electricidad, limpieza...
+    zona = models.CharField(max_length=150)        # dónde trabaja
+    descripcion = models.TextField()
+    link = models.URLField(max_length=255, blank=True, null=True)
+    acepto_terminos_en = models.DateTimeField()
+    estado = models.CharField(max_length=12, choices=ESTADOS, default=PENDIENTE)
+    motivo_rechazo = models.CharField(max_length=255, blank=True, null=True)
+    revisada_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, related_name='+', db_column='revisada_por', blank=True, null=True,
+    )
+    revisada_en = models.DateTimeField(blank=True, null=True)
+    usuario = models.OneToOneField(
+        Usuario, on_delete=models.SET_NULL, related_name='solicitud_proveedor', db_column='id_user', blank=True, null=True,
+    )
+    creada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'solicitud_proveedor'
+        ordering = ['-creada_en']
+
+    def __str__(self):
+        return f"{self.name_surname} ({self.servicio}) · {self.estado}"
+
+
+class CambioSistema(models.Model):
+    """Una sola fila con un número que sube cada vez que se guarda o se borra algo en la base.
+    La web y la app la consultan seguido y, si el número cambió, vuelven a cargar la pantalla abierta."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1)
+    version = models.BigIntegerField(default=0)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'cambio_sistema'

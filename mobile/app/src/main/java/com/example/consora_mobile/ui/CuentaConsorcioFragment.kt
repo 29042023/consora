@@ -28,7 +28,10 @@ import org.json.JSONObject
  * Si el edificio ya tiene cuenta, el cambio no es inmediato: se abre una votación y se aplica solo
  * si votan "Sí" todos los propietarios, para evitar que se cambie por una cuenta propia.
  */
-class CuentaConsorcioFragment : Fragment() {
+class CuentaConsorcioFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val dp get() = resources.displayMetrics.density

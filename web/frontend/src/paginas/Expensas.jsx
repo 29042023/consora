@@ -8,6 +8,7 @@ import AvisoMercadoPago, { useMercadoPagoCaido } from '../componentes/AvisoMerca
 import { fecha, moneda } from '../formatos'
 import { useSesion } from '../sesion'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Expensas (tablas liquidacion_expensa, expensa_unidad y pago_expensa).
@@ -76,6 +77,7 @@ function ExpensasPropietario() {
     api.get('/expensas/' + (unidad ? `?unidad=${unidad}` : '')).then(setD).catch(e => setError(e.message))
   }, [unidad])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   // Vuelta desde el checkout de Mercado Pago (?pago=aprobado|pendiente|rechazado): el pago ya quedó registrado
   const [params, setParams] = useSearchParams()
@@ -469,6 +471,7 @@ function ExpensasAdministracion() {
     api.get('/expensas/administracion/?' + q).then(setD).catch(e => setError(e.message))
   }, [consorcio, liquidacion])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   const enviar = async (url, datos, { recargar = true } = {}) => {
     setOcupado(true)

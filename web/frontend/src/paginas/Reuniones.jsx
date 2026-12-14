@@ -9,6 +9,7 @@ import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { fechaHora, hora } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 export const LOGO_MEET = '/static/img/google_meet.svg'
 
@@ -151,6 +152,7 @@ export default function Reuniones() {
     api.get('/reuniones/?' + q).then(setDatos).catch(e => setError(e.message))
   }, [consorcio, estado])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   useTitulo('Reuniones', 'Reuniones de los consorcios, virtuales con Google Meet o presenciales')
 

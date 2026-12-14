@@ -1,5 +1,5 @@
 from django.urls import path, re_path
-from . import api, api_modulos, planes, registro, registro_edificios, remocion, renovacion, views
+from . import altas_proveedores, api, sincronizar, api_modulos, consultas, planes, registro, registro_edificios, remocion, renovacion, views
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -9,12 +9,19 @@ urlpatterns = [
     path('terminos/', views.terminos, name='terminos'),
     path('privacidad/', views.privacidad, name='privacidad'),
     path('registro/administracion/', registro.solicitar, name='registro_administracion'),
+    path('registro/proveedor/', altas_proveedores.solicitar, name='registro_proveedor'),
     path('registro/completar/<str:token>/', registro.completar, name='registro_completar'),
     path('registro/edificio/', registro_edificios.solicitar, name='registro_edificio'),
     path('registro/propietario/<str:token>/', registro_edificios.crear_cuenta, name='registro_propietario'),
+    path('api/solicitudes/proveedores/', altas_proveedores.solicitudes),
+    path('api/solicitudes/proveedores/<int:id_solicitud>/', altas_proveedores.revisar),
     path('api/solicitudes/edificios/', registro_edificios.solicitudes),
     path('api/solicitudes/edificios/<int:id_solicitud>/', registro_edificios.revisar),
     path('api/solicitudes/', registro.solicitudes),
+    path('api/consultas/', consultas.consultas),
+    path('api/consultas/<int:id_consulta>/', consultas.responder),
+    path('api/sistema/resumen/', consultas.resumen_sistema),
+    path('contacto/', consultas.contacto, name='contacto'),
     path('api/planes/', planes.planes),
     path('api/planes/<int:id_plan>/', planes.plan),
     path('api/solicitudes/<int:id_solicitud>/', registro.revisar_solicitud),
@@ -41,6 +48,7 @@ urlpatterns = [
     re_path(r'^app/(?P<ruta>.*)$', views.app_react),
     path('api/csrf/', api.csrf),
     path('api/estado/', api.estado_servicios),
+    path('api/cambios/', sincronizar.cambios),
     path('api/pagos/mercadopago/', api.pago_mercadopago),
     path('api/expensas/', api_modulos.expensas),
     path('api/expensas/<int:id_expensa>/pagar/', api_modulos.pagar_expensa),
@@ -88,6 +96,7 @@ urlpatterns = [
     path('api/remocion/<int:id_pedido>/adherir/', remocion.adherir),
     path('api/remocion/<int:id_pedido>/descargo/', remocion.descargo),
     path('api/marketplace/consorcios/', api.marketplace_consorcios),
+    path('api/marketplace/administraciones/', api.marketplace_administraciones),
     path('api/marketplace/proveedor/<int:id_user>/', api.perfil_proveedor),
     path('api/asistentes/', api.asistentes),
     path('api/asistentes/<int:id_asistente>/historial/', api.asistente_historial),

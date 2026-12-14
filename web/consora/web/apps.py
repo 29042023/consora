@@ -26,3 +26,6 @@ class WebConfig(AppConfig):
         from django.conf import settings
         for carpeta in CARPETAS_MEDIA:
             (Path(settings.MEDIA_ROOT) / carpeta).mkdir(parents=True, exist_ok=True)
+        # Sincronización en vivo: cada cambio en la base sube la versión que consultan la web y la app
+        from . import sincronizar
+        sincronizar.conectar()

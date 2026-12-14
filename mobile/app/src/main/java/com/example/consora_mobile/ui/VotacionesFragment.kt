@@ -43,7 +43,10 @@ import java.time.ZoneOffset
  * Votaciones de los consorcios del administrador (todas, o las de un consorcio si se abre
  * desde su tarjeta). Comunes (Sí / No / Abstención) o de contratación de proveedores.
  */
-class VotacionesFragment : Fragment() {
+class VotacionesFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val repo by lazy { VotacionRepository(requireContext()) }

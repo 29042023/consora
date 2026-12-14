@@ -187,8 +187,12 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
-# Con EMAIL_HOST configurado se manda por SMTP; si no (en desarrollo), los mails se muestran en la consola
-if os.environ.get('EMAIL_HOST'):
+# Con BREVO_API_KEY los mails salen por la API HTTPS de Brevo (Render gratis bloquea el SMTP);
+# con EMAIL_HOST, por SMTP; si no hay ninguna (en desarrollo), se muestran en la consola
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
+if BREVO_API_KEY:
+    EMAIL_BACKEND = 'web.correo_brevo.BrevoBackend'
+elif os.environ.get('EMAIL_HOST'):
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = os.environ['EMAIL_HOST']
     EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))

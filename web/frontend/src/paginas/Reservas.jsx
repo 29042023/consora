@@ -5,6 +5,7 @@ import Avatar from '../componentes/Avatar'
 import Modal from '../componentes/Modal'
 import { useSesion } from '../sesion'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Reservas de espacios comunes.
@@ -84,6 +85,7 @@ function ReservasPropietario() {
   }, [filtro])
 
   useEffect(() => { cargar() }, [cargar])
+  useSincronizar(cargar)
 
   if (error) return <div className="alert alert-warning">{error}</div>
   if (!datos) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>
@@ -405,6 +407,7 @@ function GestionReservas() {
   }, [consorcio, filtroEspacio, avisar])
 
   useEffect(() => { cargar() }, [cargar])
+  useSincronizar(cargar)
 
   if (!datos) return <div className="text-center py-5"><div className="spinner-border text-primary" /></div>
   if (!datos.consorcio) return <div className="alert alert-info">No tenés consorcios a cargo.</div>

@@ -7,6 +7,7 @@ import Modal from '../componentes/Modal'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useSesion } from '../sesion'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Reclamos y notificaciones.
@@ -69,6 +70,7 @@ function ReclamosPropietario() {
 
   const cargar = useCallback(() => api.get('/reclamos/').then(setDatos).catch(err => setError(err.message)), [])
   useEffect(() => { cargar() }, [cargar])
+  useSincronizar(cargar)
 
   if (error) return <ErrorCarga error={error} />
   if (!datos) return <Cargando />
@@ -190,6 +192,7 @@ function BandejaReclamos() {
       .catch(err => setError(err.message))
   }, [consorcio, estado, prioridad])
   useEffect(() => { cargar() }, [cargar])
+  useSincronizar(cargar)
 
   const accion = async (r, a, texto) => {
     try {

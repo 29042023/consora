@@ -29,7 +29,10 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.launch
 
 /** Detalle de una votación: invitados, votar, resultados, votos y documentos. */
-class VotacionDetalleFragment : Fragment() {
+class VotacionDetalleFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
 

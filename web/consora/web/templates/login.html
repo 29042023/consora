@@ -195,7 +195,7 @@
             <div class="modal-body">
                 <p class="modal-description">Completá tus datos para comenzar a utilizar Consora.</p>
 
-                <form id="registerForm" method="post" action="{% url 'registro_administracion' %}" enctype="multipart/form-data" novalidate>
+                <form id="registerForm" method="post" action="{% url 'registro_administracion' %}" data-proveedor="{% url 'registro_proveedor' %}" enctype="multipart/form-data" novalidate>
                     {% csrf_token %}
 
                     <div class="mb-3">
@@ -248,6 +248,40 @@
                             <label class="form-label" for="registerCertificado">Certificado o matrícula de administrador</label>
                             <input type="file" id="registerCertificado" name="certificado" class="form-control modal-input" accept=".pdf,.jpg,.jpeg,.png">
                             <small class="text-secondary">PDF o imagen, hasta 10 MB.</small>
+                        </div>
+                    </div>
+
+                    <!-- Proveedor: el equipo de CONSORA revisa los datos antes de crear la cuenta -->
+                    <div id="registerProveedorFields" class="d-none">
+                        <div class="register-info">
+                            <i class="bi bi-shield-check"></i>
+                            <span>Revisamos tus datos antes de habilitar la cuenta. Te avisamos por mail y tu perfil aparece en el Marketplace.</span>
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerProvDni">DNI o CUIT</label>
+                                <input type="text" id="registerProvDni" name="dni" class="form-control modal-input" inputmode="numeric" maxlength="13" placeholder="Sin puntos ni guiones">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerProvPhone">Teléfono</label>
+                                <input type="tel" id="registerProvPhone" name="telefono" class="form-control modal-input" maxlength="30" placeholder="11 5555-1234">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerServicio">Servicio que ofrecés</label>
+                                <input type="text" id="registerServicio" name="servicio" class="form-control modal-input" maxlength="100" placeholder="Ej.: plomería y gas">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="registerZona">Zona de trabajo</label>
+                                <input type="text" id="registerZona" name="zona" class="form-control modal-input" maxlength="150" placeholder="Ej.: CABA y zona norte">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerDescripcion">Qué trabajos hacés</label>
+                            <textarea id="registerDescripcion" name="descripcion" class="form-control modal-input" rows="3" minlength="20" maxlength="2000" placeholder="Contá tu experiencia y los trabajos que hacés en edificios"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="registerLink">Web o red social <small class="text-secondary">(opcional)</small></label>
+                            <input type="url" id="registerLink" name="link" class="form-control modal-input" maxlength="255" placeholder="https://">
                         </div>
                     </div>
 
@@ -336,7 +370,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="{% static 'js/obligatorios.js' %}?v=1"></script>
-<script src="{% static 'js/login.js' %}?v=7"></script>
+<script src="{% static 'js/login.js' %}?v=8"></script>
 
 </body>
 </html>

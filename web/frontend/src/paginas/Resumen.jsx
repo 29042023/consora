@@ -6,6 +6,7 @@ import { useTitulo } from '../componentes/Layout'
 import { fecha, moneda, plural } from '../formatos'
 import { PRIORIDAD } from './Reclamos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Resumen mensual de los edificios (administración y asistentes): gastos, deudas, contratos,
@@ -72,6 +73,8 @@ export default function Resumen() {
     setDatos(null)
     api.get('/resumen/?' + params).then(setDatos).catch(e => setError(e.message))
   }, [params])
+  // Con cambios en la base se actualiza sin vaciar la pantalla
+  useSincronizar(() => api.get('/resumen/?' + params).then(setDatos).catch(() => {}))
 
   const filtro = (k, v) => {
     const p = new URLSearchParams(params)

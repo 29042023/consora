@@ -985,6 +985,23 @@
     margin: 0 auto;
 }
 
+/* Formulario de contacto */
+.l-contacto {
+    position: relative;
+    z-index: 1;
+    max-width: 720px;
+    margin: 48px auto 0;
+    padding: 28px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, .08);
+    border: 1px solid rgba(255, 255, 255, .18);
+}
+.l-contacto h3 { font-weight: 800; font-size: 1.4rem; margin-bottom: 6px; }
+.l-cta .l-contacto p { margin: 0 0 18px; font-size: 1rem; max-width: none; }
+.l-contacto .form-label { color: rgba(255, 255, 255, .85); font-weight: 600; font-size: .9rem; }
+.l-contacto-ok { color: #a7f3d0; }
+.l-contacto-error { color: #fecaca; }
+
 /* =========================
    RESPONSIVE
 ========================= */

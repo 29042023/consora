@@ -6,6 +6,7 @@ import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { fecha, iconoArchivo, plural } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Documentación de los edificios: en un solo lugar, los documentos propios del edificio (reglamento,
@@ -128,6 +129,7 @@ export default function Documentacion() {
     const t = setTimeout(cargar, 250)
     return () => clearTimeout(t)
   }, [cargar])
+  useSincronizar(cargar)
 
   const filtro = (k, v) => {
     const p = new URLSearchParams(params)

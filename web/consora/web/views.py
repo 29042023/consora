@@ -159,6 +159,9 @@ def dashboard(request):
         return _inicio_proveedor(request, usuario)
     if rol == PROPIETARIO:
         return _inicio_propietario(request, usuario)
+    # La administración y el equipo de CONSORA trabajan en la app (el dashboard clásico era de muestra)
+    if rol in ROLES_ADMIN:
+        return redirect('/app/')
 
     return render(request, 'admin/dashboard.html', {
         'page_title': 'Dashboard',
@@ -726,6 +729,9 @@ def _perfil_visible(usuario, dueno):
     (un chat en común, el consorcio que administra o una reunión compartida)."""
     if dueno.pk == usuario.pk:
         return True
+    # El equipo de CONSORA ve los perfiles del Marketplace (proveedores y administraciones)
+    if usuario.rol.rol == 'Administrador del sistema' and (dueno.rol.rol == PROVEEDOR or dueno.rol.rol == 'Administrador/a'):
+        return True
     if dueno.estado_cuenta and dueno.estado_cuenta.estado != 'Activa':
         return False
     if dueno.rol.rol == PROVEEDOR:
@@ -763,7 +769,7 @@ def proveedor_perfil(request, id_user):
         accion = request.POST.get('accion')
 
         # Reseña: cada usuario deja una sola por cuenta (si ya tenía, se edita)
-        if accion == 'resena' and not es_propio:
+        if accion == 'resena' and not es_propio and usuario.rol.rol != 'Administrador del sistema':
             try:
                 estrellas = int(request.POST.get('estrellas', 0))
             except ValueError:
@@ -2727,6 +2733,11 @@ def app_react(request, ruta=''):
         return serve(request, ruta, document_root=carpeta)
     indice = os.path.join(carpeta, 'index.html')
     if not os.path.isfile(indice):
+        # En el servidor de la API (Render) la app no se compila: la publica el sitio web (Vercel)
+        from urllib.parse import urlparse
+        sitio = settings.SITIO_URL.rstrip('/')
+        if urlparse(sitio).netloc and urlparse(sitio).netloc != request.get_host():
+            return redirect(f'{sitio}/app/{ruta}')
         raise Http404('Falta compilar el front: npm run build en la carpeta frontend.')
     return FileResponse(open(indice, 'rb'), content_type='text/html')
 

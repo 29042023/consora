@@ -44,7 +44,10 @@ import java.time.ZoneOffset
  * Reuniones de los consorcios (todas, o las de un consorcio si se abre desde su tarjeta).
  * El proveedor ve las reuniones a las que lo invitaron. Solo el administrador las crea.
  */
-class ReunionesFragment : Fragment() {
+class ReunionesFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val repo by lazy { ReunionRepository(requireContext()) }

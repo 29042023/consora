@@ -6,6 +6,7 @@ import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import TabsConsorcio from '../componentes/TabsConsorcio'
 import { diaMes, fecha, moneda } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 /** Campos que se completan solos al leer el comprobante (nunca la deuda ni el proveedor). */
 const ETIQUETAS_LEIDAS = {
@@ -161,6 +162,7 @@ export default function Facturacion() {
     api.get(`/consorcios/${id}/facturacion/`).then(setDatos).catch(e => setError(e.message))
   }, [id])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   useTitulo(datos?.consorcio.nombre || 'Facturación', datos?.consorcio.direccion || '')
 

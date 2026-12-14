@@ -3,6 +3,7 @@ import { api } from '../api'
 import { Cargando, ErrorCarga } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import { fecha, moneda } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Planes y precios de CONSORA (tabla plan_suscripcion). Solo el administrador del sistema.
@@ -21,6 +22,7 @@ export default function Planes() {
 
   const cargar = useCallback(() => { api.get('/planes/').then(setD).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   const enviar = async (id, datos) => {
     setOcupado(true)

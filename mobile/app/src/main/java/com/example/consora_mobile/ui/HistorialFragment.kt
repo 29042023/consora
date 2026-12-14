@@ -38,7 +38,10 @@ import java.util.Locale
  * Historial de los edificios (todos los que ve el usuario, o uno si se abre desde su tarjeta):
  * contratos, pagos, votaciones, reuniones y obras, agrupados por mes. El administrador carga obras a mano.
  */
-class HistorialFragment : Fragment() {
+class HistorialFragment : Fragment(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val main get() = requireActivity() as MainActivity
     private val repo by lazy { HistorialRepository(requireContext()) }

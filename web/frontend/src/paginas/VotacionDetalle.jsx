@@ -10,6 +10,7 @@ import { useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { Indicadores } from './Administracion'
 import { fecha, fechaHora, iconoArchivo, moneda } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 export default function VotacionDetalle() {
   const { id } = useParams()
@@ -24,6 +25,7 @@ export default function VotacionDetalle() {
     api.get(`/votaciones/${id}/`).then(d => { setV(d); setVoto(d.mi_voto || '') }).catch(e => setError(e.message))
   }, [id])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion(`/votaciones/${id}/`, cargar)
 
   useTitulo(v ? `Votación · ${v.consorcio.nombre}` : 'Votación', v?.tipo_texto || '')

@@ -6,6 +6,7 @@ import Modal from '../componentes/Modal'
 import { MOTIVOS, categoriaDe, formatearIniciales } from './carteleraDatos'
 import { haceCuanto } from './Reclamos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Cartelera del edificio: los vecinos publican avisos (comunicados, ventas, objetos perdidos, eventos)
@@ -30,6 +31,7 @@ export default function Cartelera() {
     api.get('/cartelera/' + (consorcio ? `?consorcio=${consorcio}` : '')).then(setD).catch(e => setError(e.message))
   }, [consorcio])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   const notas = d?.notas || []
   const categorias = d?.categorias || []

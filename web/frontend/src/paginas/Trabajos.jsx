@@ -7,6 +7,7 @@ import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import { fecha, moneda } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 export default function Trabajos() {
   const [params, setParams] = useSearchParams()
@@ -25,6 +26,7 @@ export default function Trabajos() {
   }, [vista, consorcio, q])
 
   useEffect(() => { const t = setTimeout(cargar, 250); return () => clearTimeout(t) }, [cargar])
+  useSincronizar(cargar)
 
   useTitulo(datos?.es_proveedor ? 'Mis trabajos' : 'Trabajos', 'Trabajos contratados a proveedores: en proceso y terminados')
 

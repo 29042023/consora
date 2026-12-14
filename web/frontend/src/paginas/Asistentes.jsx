@@ -6,6 +6,7 @@ import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useTitulo } from '../componentes/Layout'
 import { fecha, fechaHora, plural } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
+import { useSincronizar } from '../sincronizar'
 
 const CATEGORIAS = {
   acceso: ['Acceso', 'bi-person-check'],
@@ -192,6 +193,7 @@ export default function Asistentes() {
   const [error, setError] = useState('')
   const cargar = useCallback(() => { api.get('/asistentes/').then(setDatos).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
   const [accion, ocupado] = useAccion('/asistentes/', cargar)
   useTitulo('Asistentes', 'Gestioná las cuentas de tu equipo y sus permisos')
 

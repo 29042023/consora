@@ -37,7 +37,10 @@ import java.time.LocalDate
  * Espacios comunes de un consorcio, para el administrador (o su asistente): define qué se puede reservar
  * (pileta, SUM, gimnasio...), con qué horarios y reglas, y ve quién reservó cada turno.
  */
-class EspaciosFragment : ReservasBase() {
+class EspaciosFragment : ReservasBase(), Recargable {
+
+    // Sincronización en vivo: MainActivity la llama cuando hay cambios en el servidor
+    override fun recargar() { if (view != null) cargar() }
 
     private val repo by lazy { ReservaRepository(requireContext()) }
     private val main get() = requireActivity() as MainActivity

@@ -1056,6 +1056,29 @@ def marketplace(request):
     return Response({'proveedores': salida})
 
 
+@api_view(['GET'])
+def marketplace_administraciones(request):
+    """Administraciones de CONSORA con su perfil del Marketplace: las ve el equipo de CONSORA."""
+    if request.user.rol.rol != 'Administrador del sistema':
+        return _error('Solo el equipo de CONSORA ve el listado de administraciones.', status=403)
+    admins = (Usuario.objects.filter(rol__rol='Administrador/a')
+              .filter(Q(estado_cuenta__isnull=True) | Q(estado_cuenta__estado='Activa'))
+              .select_related('administrador', 'cuenta_marketplace').order_by('name_surname'))
+    q = (request.query_params.get('q') or '').strip().lower()
+    salida = []
+    for a in admins:
+        cuenta = getattr(a, 'cuenta_marketplace', None)
+        fotos = list(cuenta.publicaciones.all()) if cuenta else []
+        dato = {**_persona(a), 'mail': a.mail, 'descripcion': (cuenta.descripcion if cuenta else '') or '',
+                'matricula': getattr(getattr(a, 'administrador', None), 'matricula', None),
+                'edificios': a.consorcios_administrados.count(),
+                'tema': views.TEMAS_MARKETPLACE[a.id_user % len(views.TEMAS_MARKETPLACE)],
+                'foto': img_url(fotos[0].img) if fotos else '', 'cant_publicaciones': len(fotos)}
+        if not q or q in (a.name_surname + ' ' + dato['descripcion']).lower():
+            salida.append(dato)
+    return Response({'administraciones': salida})
+
+
 def _busqueda_json(b, completa=False):
     datos = {'id': b.id_busqueda, 'nombre': b.nombre, 'zona': b.zona, 'direccion': b.direccion,
              'icono': b.icono, 'tema': b.tema, 'texto': b.resumen,

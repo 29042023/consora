@@ -10,6 +10,7 @@ import { TarjetaContrato } from './Contratos'
 import { LOGO_MEET } from './Reuniones'
 import { categoriaDe } from './carteleraDatos'
 import { haceCuanto } from './Reclamos'
+import { useCambios, useSincronizar } from '../sincronizar'
 
 function Tarjeta({ titulo, a, accion, children }) {
   return (
@@ -304,12 +305,68 @@ function InicioProveedor({ d, usuario }) {
   )
 }
 
+/** Inicio del administrador del sistema: altas, consultas y números de la plataforma (no gestiona edificios). */
+function InicioSistema() {
+  const [d, setD] = useState(null)
+  const [error, setError] = useState('')
+  const cambios = useCambios()
+  useEffect(() => { api.get('/sistema/resumen/').then(setD).catch(e => setError(e.message)) }, [cambios])
+  useTitulo('Inicio', 'Equipo de CONSORA')
+  if (error) return <ErrorCarga error={error} />
+  if (!d) return <Cargando />
+  const altas = d.solicitudes_administracion + d.solicitudes_edificio + d.solicitudes_proveedor
+  return (
+    <>
+      <div className="row g-3 mb-4">
+        <Metrica icono="bi-person-check" valor={altas} texto="Solicitudes de alta pendientes" a="/solicitudes" alerta={altas > 0} />
+        <Metrica icono="bi-chat-square-text" valor={d.consultas_sin_responder} texto="Consultas sin responder" a="/consultas" alerta={d.consultas_sin_responder > 0} />
+        <Metrica icono="bi-tags" valor={d.suscripciones_activas} texto="Suscripciones activas" a="/planes" />
+        <Metrica icono="bi-shop" valor={d.proveedores} texto="Proveedores en el Marketplace" a="/marketplace" />
+      </div>
+      <div className="row g-4">
+        <div className="col-lg-7">
+          <Tarjeta titulo="Consultas sin responder" a="/consultas" accion="Ver consultas">
+            {d.ultimas_consultas.length ? d.ultimas_consultas.map(c => (
+              <Link to="/consultas" key={c.id} className="invoice-row text-decoration-none text-reset">
+                <div className="invoice-icon pending"><i className="bi bi-chat-square-text" /></div>
+                <div className="min-w-0 flex-grow-1">
+                  <div className="fw-semibold text-truncate">{c.asunto}</div>
+                  <small className="text-secondary">{c.nombre} · {c.rol} · {fechaHora(c.creada_en)}</small>
+                </div>
+              </Link>
+            )) : <Vacio chico icono="bi-check2-circle" texto="No hay consultas pendientes." />}
+          </Tarjeta>
+        </div>
+        <div className="col-lg-5">
+          <Tarjeta titulo="La plataforma">
+            {[['bi-building', 'Administraciones activas', d.administraciones], ['bi-buildings', 'Edificios', d.edificios],
+              ['bi-people', 'Propietarios y residentes activos', d.propietarios], ['bi-person-workspace', 'Proveedores activos', d.proveedores],
+              ['bi-person-check', 'Altas de administraciones pendientes', d.solicitudes_administracion],
+              ['bi-house-add', 'Altas de edificios pendientes', d.solicitudes_edificio],
+              ['bi-tools', 'Altas de proveedores pendientes', d.solicitudes_proveedor]].map(([i, t, v]) => (
+              <div key={t} className="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <span><i className={'bi ' + i + ' me-2 text-primary'} />{t}</span><strong>{v}</strong>
+              </div>
+            ))}
+          </Tarjeta>
+        </div>
+      </div>
+    </>
+  )
+}
+
 export default function Inicio() {
   const { usuario } = useSesion()
+  if (usuario.es_sistema) return <InicioSistema />
+  return <InicioRol usuario={usuario} />
+}
+
+function InicioRol({ usuario }) {
   const [d, setD] = useState(null)
   const [error, setError] = useState('')
   const cargar = useCallback(() => { api.get('/inicio/').then(setD).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
+  useSincronizar(cargar)
 
   useTitulo(usuario.es_admin ? 'Dashboard' : usuario.es_proveedor ? usuario.nombre : `Hola, ${usuario.nombre.split(' ')[0]}`,
     usuario.es_admin ? 'Resumen general de tus consorcios'

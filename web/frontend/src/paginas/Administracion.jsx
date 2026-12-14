@@ -6,6 +6,7 @@ import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
 import Modal from '../componentes/Modal'
 import { fecha, fechaHora, moneda } from '../formatos'
+import { useSincronizar } from '../sincronizar'
 
 /*
  * Contrato de administración de cada consorcio y su renovación.
@@ -281,6 +282,7 @@ export default function Administracion() {
   useTitulo('Contrato de administración', 'Vencimiento, propuestas y renovación')
   const cargar = () => api.get('/administracion/').then(setDatos).catch(e => setError(e.message))
   useEffect(() => { cargar() }, [])
+  useSincronizar(cargar)
 
   if (error) return <ErrorCarga error={error} />
   if (!datos) return <Cargando />
