@@ -193,6 +193,7 @@ function MenuAdmin() {
       {usuario.es_sistema && (
         <Grupo titulo="SISTEMA">
           <Item a="/solicitudes" icono="bi-person-check">Solicitudes de alta</Item>
+          <Item a="/planes" icono="bi-tags">Planes y precios</Item>
         </Grupo>
       )}
       <Grupo titulo="MOVIMIENTOS">

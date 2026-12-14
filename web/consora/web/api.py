@@ -21,7 +21,7 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from . import api_auth, comprobantes, estado, google_meet, mercadopago, remocion, renovacion, seguridad, views
+from . import api_auth, avisos, cambio_cuenta, comprobantes, estado, google_meet, mercadopago, remocion, renovacion, seguridad, views
 from .comprobantes import MEDIOS_PAGO, datos_pago
 from .models import (
     Usuario, Consorcio, Factura, FormaPagoContrato, ContratoProveedor, Historial, HistorialConsorcio, VotacionContrato,
@@ -548,7 +548,7 @@ def _votacion(v, usuario=None):
         'id': v.pk, 'tipo': v.tipo, 'tipo_texto': v.get_tipo_display(), 'detalle': v.detalle,
         'fecha': _hora_local(v.fecha), 'fecha_limite': _hora_local(v.fecha_limite),
         'abierta': v.abierta, 'lanzada': v.lanzada, 'consorcio': _consorcio(v.consorcio),
-        'gestiona': usuario is not None and v.consorcio.representante_id == usuario.pk and v.tipo not in (Votacion.RENOVACION, Votacion.REMOCION),
+        'gestiona': usuario is not None and v.consorcio.representante_id == usuario.pk and v.tipo not in (Votacion.RENOVACION, Votacion.REMOCION, Votacion.CAMBIO_CUENTA),
     }
 
 
@@ -630,6 +630,7 @@ def votacion_detalle(request, id_votacion):
         'contrato_id': contrato.pk if contrato else None,
         'renovacion': renovacion.datos_votacion(v) if v.tipo == Votacion.RENOVACION else None,
         'remocion': remocion.datos_votacion(v, u) if v.tipo == Votacion.REMOCION else None,
+        'cambio_cuenta': cambio_cuenta.datos_votacion(v) if v.tipo == Votacion.CAMBIO_CUENTA else None,
     })
 
 
@@ -1561,6 +1562,7 @@ def reclamos(request):
                 consorcio=unidad.consorcio, usuario=u, unidad=unidad.unidad, tipo=tipo, prioridad=tipo.prioridad,
                 ubicacion=(request.data.get('ubicacion') or '').strip()[:80] or None, descripcion=descripcion[:2000],
             )
+            avisos.reclamo_nuevo(r)
             mensaje = 'Le avisamos al administrador.'
             if tipo.prioridad == TipoReclamo.ALTA:
                 mensaje += ' Si hay riesgo, llamá también a emergencias.'
@@ -1577,6 +1579,7 @@ def reclamos(request):
 
     if not _rol_permitido(u, ASISTENTE):
         return _error('No tenés acceso a los reclamos.', status=403)
+    avisos.actualizar()
     if request.method != 'GET':
         return _error('Los reclamos los cargan los propietarios.', status=405)
     mis_consorcios = list(_consorcios_del_usuario(u).order_by('name_consorcio'))

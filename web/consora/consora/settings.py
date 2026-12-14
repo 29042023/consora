@@ -58,7 +58,7 @@ if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 
 # Dominios desde los que se aceptan formularios y llamadas a la API (por ejemplo, el de Vercel).
-# Ej.: CSRF_TRUSTED_ORIGINS=https://consora.vercel.app,https://consora-web.onrender.com
+# Ej.: CSRF_TRUSTED_ORIGINS=https://consora-web-demo.vercel.app,https://consora-web.onrender.com
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 
@@ -198,6 +198,12 @@ if os.environ.get('EMAIL_HOST'):
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'CONSORA <no-responder@consora.com.ar>')
+
+# Avisos automáticos por mail (reclamos urgentes, recordatorios de expensas). SITIO_URL arma el enlace de cada mail.
+# Con datos de ejemplo (SEED_DEMO) solo se manda a las direcciones de AVISOS_MAIL_SOLO_A, separadas por coma.
+SITIO_URL = os.environ.get('SITIO_URL', 'http://127.0.0.1:8000' if DEBUG else 'https://consora-web-demo.vercel.app')
+AVISOS_POR_MAIL = os.environ.get('AVISOS_POR_MAIL', '1') == '1'
+AVISOS_MAIL_SOLO_A = [m.strip().lower() for m in os.environ.get('AVISOS_MAIL_SOLO_A', '').split(',') if m.strip()]
 
 # Archivos que suben los usuarios (fotos de publicaciones y consorcios, facturas).
 # Misma estructura de carpetas que en la app mobile: img/usuarios, img/publicaciones,

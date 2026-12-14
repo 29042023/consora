@@ -152,6 +152,30 @@ class VotacionDetalleFragment : Fragment() {
             }
         }
 
+        // Cambio de la cuenta del consorcio: se aplica solo si votan "Sí" todos los propietarios
+        d.cambioCuenta?.let { c ->
+            tarjeta().apply {
+                addView(texto("Cambio de la cuenta del consorcio", R.color.consora_navy, bold = true, sp = 16f))
+                addView(texto("Lo pidió ${c.getString("solicitante")}" + (c.optString("motivo").takeUnless { c.isNull("motivo") || it.isBlank() }
+                    ?.let { ": $it" } ?: "."), R.color.consora_gray, sp = 13f).conMargen(top = 4))
+                fun cuenta(titulo: String, k: org.json.JSONObject, color: Int) {
+                    addView(texto(titulo, color, bold = true, sp = 13f).conMargen(top = 10))
+                    addView(texto("${k.optString("banco")}\nTitular: ${k.optString("titular")}\nCUIT: ${k.optString("cuit")}\n" +
+                        "CBU/CVU: ${k.optString("cbu")}" + (k.optString("alias").takeUnless { k.isNull("alias") || it.isBlank() }
+                        ?.let { "\nAlias: $it" } ?: ""), R.color.consora_navy, sp = 13f))
+                }
+                c.optJSONObject("cuenta_actual")?.let { cuenta("Cuenta actual", it, R.color.consora_gray) }
+                cuenta("Cuenta nueva", c.getJSONObject("cuenta_nueva"), R.color.consora_pendiente)
+                addView(texto("Revisá que la cuenta nueva sea a nombre del consorcio y no de una persona. Si tenés dudas, votá «No»: " +
+                    "la cuenta sigue igual.", R.color.consora_pendiente, bold = true, sp = 13f).conMargen(top = 10))
+                val no = c.optInt("votos_no")
+                addView(texto("Se cambia solo si votan «Sí» los ${c.optInt("propietarios")} propietarios. Van ${c.optInt("votos_si")} «Sí»" +
+                    (if (no > 0) " y $no «No»." else "."), R.color.consora_navy, bold = true, sp = 13f).conMargen(top = 6))
+                if (c.optString("estado") != "votacion")
+                    addView(texto("Resultado: ${c.optString("estado_texto")}.", R.color.consora_navy, bold = true, sp = 13f).conMargen(top = 4))
+            }
+        }
+
         // Proveedores invitados (contratación): la invitación les llega por chat
         if (v.esContratacion) tarjeta(R.string.votacion_invitados).apply {
             d.propuestas.forEach { addView(filaPropuesta(it, v.abierta, gestiona)) }
@@ -228,7 +252,10 @@ class VotacionDetalleFragment : Fragment() {
 
         // Asistente: ve la votación de sus edificios, pero no vota
         if (!gestiona && !d.puedoVotar) tarjeta().apply {
-            addView(texto(getString(R.string.votacion_solo_lectura), R.color.consora_gray))
+            // En la renovación, la remoción y el cambio de cuenta votan solo los propietarios
+            val soloPropietarios = d.renovacion != null || d.remocion != null || d.cambioCuenta != null
+            addView(texto(if (soloPropietarios) "👁  Ves esta votación porque es de tu edificio. En esta votación votan solo los propietarios."
+                else getString(R.string.votacion_solo_lectura), R.color.consora_gray))
         }
 
         // Acciones (solo el administrador del consorcio)

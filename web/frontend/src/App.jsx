@@ -27,6 +27,7 @@ import Reclamos from './paginas/Reclamos'
 import Manual from './paginas/Manual'
 import Expensas from './paginas/Expensas'
 import Solicitudes from './paginas/Solicitudes'
+import Planes from './paginas/Planes'
 import Cartelera from './paginas/Cartelera'
 import EdificioMarketplace from './paginas/EdificioMarketplace'
 import Administracion from './paginas/Administracion'
@@ -74,6 +75,7 @@ export default function App() {
       <Route path="/cartelera" element={<Protegida><Cartelera /></Protegida>} />
       <Route path="/expensas" element={<Protegida><Expensas /></Protegida>} />
       <Route path="/solicitudes" element={<Protegida><Solicitudes /></Protegida>} />
+      <Route path="/planes" element={<Protegida><Planes /></Protegida>} />
       <Route path="/manual" element={<Protegida><Manual /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

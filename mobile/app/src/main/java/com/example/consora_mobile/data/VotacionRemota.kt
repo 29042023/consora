@@ -55,6 +55,7 @@ class VotacionRemota(private val context: Context) {
             habilitados = d.optJSONObject("participacion")?.optInt("habilitados") ?: 0,
             renovacion = d.optJSONObject("renovacion"),
             remocion = d.optJSONObject("remocion"),
+            cambioCuenta = d.optJSONObject("cambio_cuenta"),
         )
     } catch (e: ApiConsora.ApiException) {
         avisar(e.message)

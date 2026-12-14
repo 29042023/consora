@@ -40,7 +40,7 @@ export default function VotacionDetalle() {
         <div className="col-lg-7">
           <div className="panel-card mb-4" style={{ height: 'auto' }}>
             <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <span className={'vote-type ' + v.tipo}><i className={'bi ' + (contratacion ? 'bi-briefcase' : v.renovacion ? 'bi-arrow-repeat' : v.remocion ? 'bi-person-x' : 'bi-check2-square')} /> {v.tipo_texto}</span>
+              <span className={'vote-type ' + v.tipo}><i className={'bi ' + (contratacion ? 'bi-briefcase' : v.renovacion ? 'bi-arrow-repeat' : v.remocion ? 'bi-person-x' : v.cambio_cuenta ? 'bi-bank' : 'bi-check2-square')} /> {v.tipo_texto}</span>
               {v.abierta
                 ? <span className="vote-state open">{v.lanzada ? <><i className="bi bi-circle-fill" /> Abierta hasta {fechaHora(v.fecha_limite)}</> : 'Esperando proveedores'}</span>
                 : <span className="vote-state closed">Cerró el {fechaHora(v.fecha_limite)}</span>}
@@ -97,6 +97,31 @@ export default function VotacionDetalle() {
                 </>
               ) : <p className="small text-secondary mb-0">Todavía no subió su descargo.</p>}
               {v.remocion.soy_administracion && <Link to="/administracion" className="btn btn-outline-dark btn-sm mt-2">Subir o actualizar mi descargo</Link>}
+            </div>
+          )}
+
+          {/* Cambio de la cuenta del consorcio: se aplica solo si votan "Sí" todos los propietarios */}
+          {v.cambio_cuenta && (
+            <div className="panel-card mb-4" style={{ height: 'auto' }}>
+              <div className="panel-card-header"><h5 className="mb-0">Cambio de la cuenta del consorcio</h5></div>
+              <p className="small mb-2">Lo pidió <strong>{v.cambio_cuenta.solicitante}</strong>{v.cambio_cuenta.motivo ? `: ${v.cambio_cuenta.motivo}` : '.'}</p>
+              <div className="row g-3">
+                {v.cambio_cuenta.cuenta_actual && (
+                  <div className="col-md-6">
+                    <div className="small fw-semibold mb-1">Cuenta actual</div>
+                    <CuentaVotacion cuenta={v.cambio_cuenta.cuenta_actual} />
+                  </div>
+                )}
+                <div className={v.cambio_cuenta.cuenta_actual ? 'col-md-6' : 'col-12'}>
+                  <div className="small fw-semibold mb-1">Cuenta nueva</div>
+                  <CuentaVotacion cuenta={v.cambio_cuenta.cuenta_nueva} nueva />
+                </div>
+              </div>
+              <div className="alert alert-warning small py-2 mt-3 mb-2">
+                <i className="bi bi-shield-exclamation me-1" />Revisá que la cuenta nueva sea a nombre del consorcio y no de una persona. Si tenés dudas, votá "No": la cuenta sigue igual.
+              </div>
+              <div className="small">Se cambia solo si votan "Sí" los <strong>{v.cambio_cuenta.propietarios}</strong> propietarios. Van {v.cambio_cuenta.votos_si} "Sí"{v.cambio_cuenta.votos_no > 0 && ` y ${v.cambio_cuenta.votos_no} "No"`}.</div>
+              {v.cambio_cuenta.estado !== 'votacion' && <div className="small fw-semibold mt-2">Resultado: {v.cambio_cuenta.estado_texto}.</div>}
             </div>
           )}
 
@@ -259,5 +284,17 @@ export default function VotacionDetalle() {
         <ElegirProveedores proveedores={v.proveedores} elegidos={elegido} onCambiar={setElegido} multiple={false} />
       </Modal>
     </>
+  )
+}
+
+function CuentaVotacion({ cuenta, nueva }) {
+  return (
+    <div className="p-2 rounded-3" style={{ background: nueva ? '#fff7ed' : '#f8fafc', border: '1px solid ' + (nueva ? '#fed7aa' : '#e2e8f0') }}>
+      <div className="data-row"><span>Banco</span><span>{cuenta.banco}</span></div>
+      <div className="data-row"><span>Titular</span><span className="text-end">{cuenta.titular}</span></div>
+      <div className="data-row"><span>CUIT</span><span>{cuenta.cuit}</span></div>
+      <div className="data-row"><span>CBU/CVU</span><span className="text-break">{cuenta.cbu}</span></div>
+      {cuenta.alias && <div className="data-row"><span>Alias</span><span>{cuenta.alias}</span></div>}
+    </div>
   )
 }

@@ -60,10 +60,6 @@
                     <label class="form-label fw-semibold" for="antiguedad">Antigüedad <small class="text-secondary fw-normal">(años, opcional)</small></label>
                     <input class="form-control" id="antiguedad" name="antiguedad" inputmode="numeric" value="{{ datos.antiguedad|default:'' }}">
                 </div>
-                <div class="col-md-3 col-6">
-                    <label class="form-label fw-semibold" for="cuit">CUIT del consorcio <small class="text-secondary fw-normal">(opcional)</small></label>
-                    <input class="form-control" id="cuit" name="cuit" inputmode="numeric" maxlength="13" value="{{ datos.cuit|default:'' }}">
-                </div>
                 <div class="col-md-6">
                     <label class="form-label fw-semibold" for="mail_administracion">Mail de la administración <small class="text-secondary fw-normal">(si ya usa CONSORA)</small></label>
                     <input type="email" class="form-control" id="mail_administracion" name="mail_administracion" maxlength="150" value="{{ datos.mail_administracion|default:'' }}" placeholder="Dejalo vacío si no tienen">
@@ -71,6 +67,31 @@
                 <div class="col-12">
                     <label class="form-label fw-semibold" for="comentarios">Comentarios <small class="text-secondary fw-normal">(opcional)</small></label>
                     <textarea class="form-control" id="comentarios" name="comentarios" rows="2" maxlength="2000" placeholder="Amenities, si buscan administración, lo que quieras contarnos">{{ datos.comentarios|default:'' }}</textarea>
+                </div>
+            </div>
+
+            <h2 class="registro-titulo mt-4"><i class="bi bi-bank"></i> Cuenta del consorcio</h2>
+            <p class="small text-secondary">La cuenta donde los propietarios pagan las expensas, por transferencia desde su banco o desde Mercado Pago. La maneja la administración: la plata no pasa por CONSORA.</p>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="cuenta_banco">Banco o billetera</label>
+                    <input class="form-control" id="cuenta_banco" name="cuenta_banco" maxlength="100" required value="{{ datos.cuenta_banco|default:'' }}" placeholder="Banco Nación, Mercado Pago...">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold" for="cuenta_titular">Titular</label>
+                    <input class="form-control" id="cuenta_titular" name="cuenta_titular" maxlength="150" required value="{{ datos.cuenta_titular|default:'' }}" placeholder="Consorcio de Propietarios Las Acacias">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" for="cuit">CUIT del consorcio</label>
+                    <input class="form-control" id="cuit" name="cuit" inputmode="numeric" maxlength="13" required value="{{ datos.cuit|default:'' }}" placeholder="30-12345678-9">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" for="cuenta_cbu">CBU o CVU</label>
+                    <input class="form-control" id="cuenta_cbu" name="cuenta_cbu" inputmode="numeric" maxlength="26" required value="{{ datos.cuenta_cbu|default:'' }}" placeholder="22 números">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold" for="cuenta_alias">Alias <small class="text-secondary fw-normal">(opcional)</small></label>
+                    <input class="form-control" id="cuenta_alias" name="cuenta_alias" maxlength="20" value="{{ datos.cuenta_alias|default:'' }}" placeholder="acacias.expensas">
                 </div>
             </div>
 

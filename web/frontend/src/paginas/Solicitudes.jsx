@@ -226,6 +226,7 @@ function SolicitudesEdificios() {
                   <div className="data-row"><span>Personas</span><span>{s.personas} aprox.</span></div>
                   {s.antiguedad != null && <div className="data-row"><span>Antigüedad</span><span>{s.antiguedad} años</span></div>}
                   {s.cuit && <div className="data-row"><span>CUIT</span><span>{s.cuit}</span></div>}
+                  {s.cuenta && <div className="data-row"><span>Cuenta para expensas</span><span className="text-end">{s.cuenta.banco} · {s.cuenta.titular}<br /><small className="text-secondary">CBU/CVU {s.cuenta.cbu}{s.cuenta.alias ? ` · alias ${s.cuenta.alias}` : ''}</small></span></div>}
                   <div className="data-row"><span>Pidió el alta</span><span className="text-end">{s.solicitante.nombre} · {s.solicitante.unidad}<br /><small className="text-secondary">{s.solicitante.mail} · {s.solicitante.telefono}</small></span></div>
                   <div className="data-row"><span>Administración</span><span>{s.administracion || s.mail_administracion || 'No tiene en CONSORA'}</span></div>
                   {s.comentarios && <div className="data-row"><span>Comentarios</span><span className="text-end">{s.comentarios}</span></div>}

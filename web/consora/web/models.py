@@ -538,8 +538,9 @@ class Votacion(models.Model):
     CONTRATACION = 'contratacion'
     RENOVACION = 'renovacion'   # renovación del contrato de administración (se crea sola, ver renovacion.py)
     REMOCION = 'remocion'       # remoción de la administración, pedida por los propietarios (ver remocion.py)
+    CAMBIO_CUENTA = 'cambio_cuenta'   # cambio de la cuenta del consorcio, unánime (ver cambio_cuenta.py)
     TIPOS = [(COMUN, 'Común'), (CONTRATACION, 'Contratación'), (RENOVACION, 'Renovación de administración'),
-             (REMOCION, 'Remoción de administración')]
+             (REMOCION, 'Remoción de administración'), (CAMBIO_CUENTA, 'Cambio de cuenta del consorcio')]
 
     id_votacion = models.AutoField(primary_key=True)
     # No está en el diagrama, pero cada votación pertenece a un consorcio
@@ -1212,6 +1213,43 @@ class PedidoRemocion(models.Model):
         return f"Remoción en {self.consorcio.name_consorcio} ({self.estado})"
 
 
+class CambioCuentaConsorcio(models.Model):
+    """Pedido de la administración para cambiar la cuenta donde se pagan las expensas (ver cambio_cuenta.py).
+    Para evitar que se cambie por una cuenta propia, solo se aplica si todos los propietarios votan "Sí"."""
+    VOTACION = 'votacion'
+    APROBADO = 'aprobado'
+    RECHAZADO = 'rechazado'
+    CANCELADO = 'cancelado'
+    ESTADOS = [(VOTACION, 'En votación'), (APROBADO, 'Aprobado'), (RECHAZADO, 'Rechazado'), (CANCELADO, 'Cancelado')]
+
+    id_cambio_cuenta = models.AutoField(primary_key=True)
+    consorcio = models.ForeignKey(
+        Consorcio, on_delete=models.CASCADE, related_name='cambios_cuenta', db_column='id_consorcio',
+    )
+    solicitante = models.ForeignKey(
+        Usuario, on_delete=models.CASCADE, related_name='cambios_cuenta', db_column='id_solicitante',
+    )
+    banco = models.CharField(max_length=100)
+    titular = models.CharField(max_length=150)
+    cuit = models.CharField('CUIT', max_length=13)
+    cbu = models.CharField('CBU/CVU', max_length=22)
+    alias = models.CharField(max_length=60, blank=True, null=True)
+    motivo = models.CharField(max_length=255, blank=True, null=True)
+    estado = models.CharField(max_length=10, choices=ESTADOS, default=VOTACION)
+    votacion = models.ForeignKey(
+        Votacion, on_delete=models.SET_NULL, related_name='+', db_column='id_votacion', blank=True, null=True,
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+    resuelto_en = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        db_table = 'cambio_cuenta_consorcio'
+        ordering = ['-creado_en']
+
+    def __str__(self):
+        return f"Cambio de cuenta en {self.consorcio.name_consorcio} ({self.estado})"
+
+
 class AdhesionRemocion(models.Model):
     id_adhesion = models.AutoField(primary_key=True)
     pedido = models.ForeignKey(PedidoRemocion, on_delete=models.CASCADE, related_name='adhesiones', db_column='id_pedido')
@@ -1778,6 +1816,16 @@ class PlanSuscripcion(models.Model):
     descripcion = models.CharField(max_length=255, blank=True, null=True)
     activo = models.BooleanField(default=True)
     orden = models.PositiveSmallIntegerField(default=0)
+    # Cambio de precios que programa el administrador del sistema: rige desde el 1.º de un mes siguiente,
+    # para que las cuentas se enteren antes. Hasta esa fecha se factura con los precios de arriba.
+    precio_mensual_nuevo = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    precio_edificio_nuevo = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    precio_asistente_nuevo = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    precios_nuevos_desde = models.DateField(blank=True, null=True)
+    precios_actualizados_por = models.ForeignKey(
+        'Usuario', on_delete=models.SET_NULL, related_name='planes_actualizados', db_column='precios_actualizados_por',
+        blank=True, null=True,
+    )
 
     class Meta:
         db_table = 'plan_suscripcion'
@@ -1917,6 +1965,11 @@ class SolicitudEdificio(models.Model):
     cuit = models.CharField(max_length=11, blank=True, null=True)
     mail_administracion = models.EmailField(max_length=150, blank=True, null=True)   # si ya tiene administración en CONSORA
     comentarios = models.TextField(blank=True, null=True)
+    # Cuenta del consorcio donde los propietarios pagan las expensas (banco o Mercado Pago)
+    cuenta_banco = models.CharField(max_length=100, blank=True, null=True)
+    cuenta_titular = models.CharField(max_length=150, blank=True, null=True)
+    cuenta_cbu = models.CharField('CBU/CVU', max_length=22, blank=True, null=True)
+    cuenta_alias = models.CharField(max_length=60, blank=True, null=True)
     solicitante_nombre = models.CharField(max_length=150)
     solicitante_mail = models.EmailField(max_length=150)
     solicitante_telefono = models.CharField(max_length=30)
@@ -1991,3 +2044,21 @@ class InvitacionPropietario(models.Model):
 
     def __str__(self):
         return f"{self.mail} → {self.unidad_funcional}"
+
+
+class AvisoEnviado(models.Model):
+    """Registro de los avisos automáticos ya mandados (recordatorios de expensas, reclamos sin atender),
+    para no repetirlos. La clave identifica el aviso, por ejemplo "expensa-mora-15-1"."""
+    id_aviso = models.AutoField(primary_key=True)
+    clave = models.CharField(max_length=150, unique=True)
+    usuario = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, related_name='avisos_enviados', db_column='id_user', blank=True, null=True,
+    )
+    enviado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'aviso_enviado'
+        ordering = ['-enviado_en']
+
+    def __str__(self):
+        return self.clave

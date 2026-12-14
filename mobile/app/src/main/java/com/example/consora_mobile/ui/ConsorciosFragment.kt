@@ -253,6 +253,21 @@ class ConsorciosFragment : Fragment() {
                 ivIlustracion.visibility = View.GONE
             }
         }
+        // Cuenta del consorcio donde se pagan las expensas: la ve y pide cambiarla el administrador
+        if (main.usuario?.esAdmin == true) {
+            // Debajo de la fila de accesos (Facturas, Votaciones...), que es horizontal
+            val fila = item.findViewById<View>(R.id.tvHistorial).parent as ViewGroup
+            val tarjeta = fila.parent as ViewGroup
+            tarjeta.addView(TextView(requireContext()).apply {
+                text = "🏦  Cuenta del consorcio"
+                setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.consora_teal_dark))
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                textSize = 13f
+                val d = resources.displayMetrics.density
+                setPadding((16 * d).toInt(), 0, (16 * d).toInt(), (14 * d).toInt())
+                setOnClickListener { main.showOverlay(CuentaConsorcioFragment.newInstance(c.id, c.nombre)) }
+            }, tarjeta.indexOfChild(fila) + 1)
+        }
         // Solo el administrador cambia la foto del consorcio
         item.findViewById<View>(R.id.btnFoto).visibility = if (main.usuario?.esAdmin == true) View.VISIBLE else View.GONE
         item.findViewById<View>(R.id.btnFoto).setOnClickListener {

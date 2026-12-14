@@ -9,6 +9,7 @@
   reserva; la administración registra los usos, que se les avisan a los vecinos.
 - Suscripción: genera el pago mensual de un administrador o proveedor con los precios del plan.
 """
+import re
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -17,7 +18,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from .models import (
-    CargoParticular, Consorcio, ExpensaUnidad, GastoLiquidacion, GastosFijosConsorcio, LiquidacionExpensa,
+    CargoParticular, Consorcio, CuentaBancariaConsorcio, ExpensaUnidad, GastoLiquidacion, GastosFijosConsorcio, LiquidacionExpensa,
     MovimientoFondoReserva, Notificacion, PagoExpensa, PagoSuscripcion, RubroExpensa, Suscripcion, UnidadFuncional,
 )
 
@@ -214,6 +215,57 @@ def pesos_ar(valor):
     return f'{valor:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
 
 
+# ---------- Cuenta del consorcio ----------
+# Los propietarios pagan la expensa a esta cuenta, por transferencia desde su banco o desde Mercado Pago.
+# La plata no pasa por CONSORA: la cuenta la maneja la administración por fuera del sistema.
+
+ALIAS_OK = re.compile(r'^[A-Za-z0-9.\-]{6,20}$')
+
+
+def validar_cuenta(banco, titular, cuit, cbu, alias):
+    """Revisa los datos de la cuenta del consorcio. Devuelve (datos limpios, errores)."""
+    datos = {
+        'banco': ' '.join((banco or '').split())[:100],
+        'titular': ' '.join((titular or '').split())[:150],
+        'cuit': re.sub(r'\D', '', cuit or ''),
+        'cbu': re.sub(r'\D', '', cbu or ''),
+        'alias': (alias or '').strip().lower()[:60],
+    }
+    errores = []
+    if len(datos['banco']) < 2:
+        errores.append('Escribí el banco o la billetera de la cuenta del consorcio (por ejemplo, «Banco Nación» o «Mercado Pago»).')
+    if len(datos['titular']) < 3:
+        errores.append('Escribí el titular de la cuenta del consorcio.')
+    if len(datos['cuit']) != 11:
+        errores.append('El CUIT del consorcio tiene que tener 11 números.')
+    if len(datos['cbu']) != 22:
+        errores.append('El CBU o CVU de la cuenta tiene que tener 22 números.')
+    if datos['alias'] and not ALIAS_OK.match(datos['alias']):
+        errores.append('El alias tiene que tener entre 6 y 20 caracteres: letras, números, puntos o guiones.')
+    datos['alias'] = datos['alias'] or None
+    return datos, errores
+
+
+def formato_cuit(cuit):
+    """30714444444 -> 30-71444444-4 (si no tiene 11 números lo deja como está)."""
+    d = re.sub(r'\D', '', cuit or '')
+    return f'{d[:2]}-{d[2:10]}-{d[10]}' if len(d) == 11 else cuit
+
+
+def guardar_cuenta(consorcio, datos):
+    """Deja esta cuenta como la principal del consorcio (la que ven los propietarios para pagar)."""
+    datos = {**datos, 'cuit': formato_cuit(datos.get('cuit'))}
+    cuenta = CuentaBancariaConsorcio.objects.filter(consorcio=consorcio, activa=True).order_by('-principal').first()
+    if cuenta is None:
+        cuenta = CuentaBancariaConsorcio(consorcio=consorcio)
+    for campo, valor in datos.items():
+        setattr(cuenta, campo, valor)
+    cuenta.principal, cuenta.activa = True, True
+    cuenta.save()
+    CuentaBancariaConsorcio.objects.filter(consorcio=consorcio).exclude(pk=cuenta.pk).update(principal=False)
+    return cuenta
+
+
 @transaction.atomic
 def registrar_pago(expensa, usuario, medio, importe=None, fecha=None, comprobante=None, nro_operacion=None,
                    mp_payment_id=None):
@@ -289,18 +341,26 @@ def cargo_por_reserva(reserva, usuario=None):
 # Suscripción a CONSORA
 # ---------------------------------------------------------------------------
 
-def importes_suscripcion(suscripcion):
-    """Lo que se factura este mes con los precios actuales: el plan, un cargo por cada edificio
-    administrado y otro por cada asistente. Todo sin IVA, más el IVA."""
+def precios_plan(plan, periodo=None):
+    """(mensual, por edificio, por asistente) del plan en ese mes: los nuevos si ya rigen."""
+    periodo = (periodo or timezone.localdate()).replace(day=1)
+    if plan.precios_nuevos_desde and periodo >= plan.precios_nuevos_desde:
+        return (plan.precio_mensual_nuevo, plan.precio_edificio_nuevo, plan.precio_asistente_nuevo)
+    return (plan.precio_mensual, plan.precio_edificio, plan.precio_asistente)
+
+
+def importes_suscripcion(suscripcion, periodo=None):
+    """Lo que se factura en el mes: el plan, un cargo por cada edificio administrado y otro por cada
+    asistente, con los precios vigentes en ese mes. Todo sin IVA, más el IVA."""
     plan = suscripcion.plan
+    mensual, por_edificio, por_asistente = precios_plan(plan, periodo)
     es_admin = plan.destinatario == plan.ADMINISTRADOR
     edificios = Consorcio.objects.filter(representante=suscripcion.usuario).count() if es_admin else 0
     asistentes = suscripcion.usuario.asistentes_a_cargo.count() if es_admin else 0
-    subtotal = _redondear(Decimal(plan.precio_mensual) + Decimal(plan.precio_edificio) * edificios
-                          + Decimal(plan.precio_asistente) * asistentes)
+    subtotal = _redondear(Decimal(mensual) + Decimal(por_edificio) * edificios + Decimal(por_asistente) * asistentes)
     iva = _redondear(subtotal * IVA)
-    return {'plan_nombre': plan.nombre, 'precio_plan': _redondear(plan.precio_mensual), 'edificios': edificios,
-            'precio_edificio': _redondear(plan.precio_edificio), 'asistentes': asistentes,
+    return {'plan_nombre': plan.nombre, 'precio_plan': _redondear(mensual), 'edificios': edificios,
+            'precio_edificio': _redondear(por_edificio), 'asistentes': asistentes,
             'subtotal': subtotal, 'iva': iva, 'total': subtotal + iva}
 
 
@@ -308,7 +368,7 @@ def generar_pago_suscripcion(suscripcion, periodo=None):
     """Crea (o devuelve) el pago del mes. Mientras está pendiente se recalcula con los precios
     y la cantidad de edificios actuales; uno ya pagado queda como se facturó."""
     periodo = (periodo or timezone.localdate()).replace(day=1)
-    importes = importes_suscripcion(suscripcion)
+    importes = importes_suscripcion(suscripcion, periodo)
     existente = PagoSuscripcion.objects.filter(suscripcion=suscripcion, periodo=periodo).first()
     if existente:
         if existente.estado == PagoSuscripcion.PENDIENTE and any(
@@ -333,7 +393,7 @@ def costo_plataforma(consorcio, periodo=None):
     pago = PagoSuscripcion.objects.filter(suscripcion=s, periodo=periodo).first()
     datos = ({k: getattr(pago, k) for k in ('plan_nombre', 'precio_plan', 'edificios', 'precio_edificio')}
              if pago and pago.estado == PagoSuscripcion.PAGADO and pago.edificios and pago.precio_plan is not None
-             else importes_suscripcion(s))
+             else importes_suscripcion(s, periodo))
     if not datos['edificios']:
         return Decimal('0.00'), None
     # Los asistentes no se reparten: son un costo propio de la administración

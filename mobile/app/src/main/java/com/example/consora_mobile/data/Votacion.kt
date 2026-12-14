@@ -37,12 +37,14 @@ data class Votacion(
         const val CONTRATACION = "contratacion"
         const val RENOVACION = "renovacion"
         const val REMOCION = "remocion"
+        const val CAMBIO_CUENTA = "cambio_cuenta"
 
         /** Nombre del tipo para mostrar. */
         fun tipoTexto(tipo: String) = when (tipo) {
             CONTRATACION -> "Contratación"
             RENOVACION -> "Renovación de administración"
             REMOCION -> "Remoción de administración"
+            CAMBIO_CUENTA -> "Cambio de cuenta del consorcio"
             else -> "Común"
         }
         const val NINGUNO = "ninguno"
@@ -85,6 +87,8 @@ data class DetalleVotacion(
     val renovacion: org.json.JSONObject? = null,
     /** Remoción de la administración (solo desde la API): motivo, indicadores y descargo. */
     val remocion: org.json.JSONObject? = null,
+    /** Cambio de la cuenta del consorcio (solo desde la API): cuenta actual, cuenta nueva y votos "Sí". */
+    val cambioCuenta: org.json.JSONObject? = null,
 )
 
 /** Proveedor que se puede invitar a una contratación. */

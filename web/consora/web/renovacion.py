@@ -203,8 +203,10 @@ def _resolver(contrato):
 
 def actualizar():
     """Avanza las etapas de los contratos que están a 2 meses o menos de vencer."""
-    from . import remocion
+    from . import avisos, cambio_cuenta, remocion
+    avisos.actualizar()
     remocion.actualizar()
+    cambio_cuenta.actualizar()
     hoy = timezone.localdate()
     pendientes = (ContratoAdministracion.objects.exclude(estado=ContratoAdministracion.FINALIZADO)
                   .filter(fin__lte=hoy + timedelta(days=DIAS_MARKETPLACE))

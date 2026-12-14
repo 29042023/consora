@@ -1,7 +1,7 @@
 """Alta de edificios pedida por sus vecinos (tablas solicitud_edificio, unidad_solicitada e invitacion_propietario).
 
 1. Un vecino completa /registro/edificio/ con los datos del edificio y un mail por unidad (sin repetir unidades
-   ni mails). Queda una solicitud pendiente y se avisa al administrador del sistema.
+   ni mails) y la cuenta del consorcio donde se pagan las expensas. Queda una solicitud pendiente y se avisa al administrador del sistema.
 2. El administrador del sistema la revisa en /app/solicitudes (pestaña Edificios).
    - Si la aprueba, se crean el consorcio y sus unidades (coeficientes iguales, que la administración ajusta después)
      y a cada mail le llega un enlace para crear su cuenta en su unidad. Si el edificio no tiene administración en
@@ -72,9 +72,8 @@ def _validar(d, filas):
             continue
         if not valor.isdigit() or not minimo <= int(valor) <= maximo:
             errores.append(f'Revisá {texto}.')
-    cuit = re.sub(r'\D', '', d.get('cuit') or '')
-    if cuit and len(cuit) != 11:
-        errores.append('El CUIT del consorcio tiene que tener 11 números.')
+    errores += exp.validar_cuenta(d.get('cuenta_banco'), d.get('cuenta_titular'), d.get('cuit'),
+                                  d.get('cuenta_cbu'), d.get('cuenta_alias'))[1]
     mail_admin = (d.get('mail_administracion') or '').strip()
     if mail_admin and not MAIL_OK.match(mail_admin):
         errores.append('El mail de la administración no es válido.')
@@ -135,11 +134,14 @@ def solicitar(request):
     if errores:
         return render(request, 'registro/edificio.html', {'errores': errores, 'datos': d, 'filas': filas, 'tipos': UnidadFuncional.TIPOS})
     num = lambda c: int(d[c]) if (d.get(c) or '').strip().isdigit() else None   # noqa: E731
+    cuenta, _ = exp.validar_cuenta(d.get('cuenta_banco'), d.get('cuenta_titular'), d.get('cuit'),
+                                   d.get('cuenta_cbu'), d.get('cuenta_alias'))
     with transaction.atomic():
         s = SolicitudEdificio.objects.create(
             nombre=' '.join(d['nombre'].split())[:150], direccion=' '.join(d['direccion'].split())[:255],
             localidad=' '.join(d['localidad'].split())[:120], pisos=num('pisos'), personas=num('personas'),
-            antiguedad=num('antiguedad'), cuit=re.sub(r'\D', '', d.get('cuit') or '') or None,
+            antiguedad=num('antiguedad'), cuit=cuenta['cuit'],
+            cuenta_banco=cuenta['banco'], cuenta_titular=cuenta['titular'], cuenta_cbu=cuenta['cbu'], cuenta_alias=cuenta['alias'],
             mail_administracion=(d.get('mail_administracion') or '').strip().lower() or None,
             comentarios=(d.get('comentarios') or '').strip()[:2000] or None,
             solicitante_nombre=' '.join(d['solicitante_nombre'].split())[:150],
@@ -168,6 +170,8 @@ def _solicitud(s):
     return {
         'id': s.pk, 'nombre': s.nombre, 'direccion': s.direccion, 'localidad': s.localidad, 'pisos': s.pisos,
         'personas': s.personas, 'antiguedad': s.antiguedad, 'cuit': s.cuit, 'mail_administracion': s.mail_administracion,
+        'cuenta': {'banco': s.cuenta_banco, 'titular': s.cuenta_titular, 'cbu': s.cuenta_cbu, 'alias': s.cuenta_alias}
+        if s.cuenta_cbu else None,
         'comentarios': s.comentarios, 'solicitante': {'nombre': s.solicitante_nombre, 'mail': s.solicitante_mail,
                                                        'telefono': s.solicitante_telefono, 'unidad': s.solicitante_unidad},
         'unidades': [{'nombre': u.nombre, 'tipo': TIPOS[u.tipo], 'mail': u.mail} for u in unidades],
@@ -219,6 +223,9 @@ def aprobar(request, s, revisor, admin=None):
         c = Consorcio.objects.create(
             representante=admin, name_consorcio=s.nombre, direccion=f'{s.direccion}, {s.localidad}',
             descripcion=f'{len(unidades)} unidades' + (f' · {s.pisos} pisos' if s.pisos else '') + f' · {s.personas} personas aprox.')
+        if s.cuenta_cbu:
+            exp.guardar_cuenta(c, {'banco': s.cuenta_banco, 'titular': s.cuenta_titular, 'cuit': s.cuit or '',
+                                   'cbu': s.cuenta_cbu, 'alias': s.cuenta_alias})
         for u, coef in zip(unidades, _coeficientes(len(unidades))):
             uf = UnidadFuncional.objects.create(consorcio=c, nombre=u.nombre, tipo=u.tipo, coeficiente=coef)
             existente = Usuario.objects.filter(mail__iexact=u.mail).select_related('rol').first()

@@ -1319,9 +1319,9 @@ def _invitar_proveedor(votacion, proveedor, admin):
 
 def _votantes(votacion):
     """Quiénes votan: los propietarios del consorcio y su administrador.
-    En la renovación o la remoción de la administración votan solo los propietarios."""
+    En la renovación o la remoción de la administración y en el cambio de cuenta votan solo los propietarios."""
     ids = set(votacion.consorcio.propietarios.values_list('usuario_id', flat=True))
-    if votacion.tipo not in (Votacion.RENOVACION, Votacion.REMOCION):
+    if votacion.tipo not in (Votacion.RENOVACION, Votacion.REMOCION, Votacion.CAMBIO_CUENTA):
         ids.add(votacion.consorcio.representante_id)
     return ids
 
@@ -1339,6 +1339,9 @@ def _resultados(votacion):
     elif votacion.tipo == Votacion.REMOCION:
         from . import remocion
         opciones = [(valor, texto, None) for valor, texto in remocion.OPCIONES]
+    elif votacion.tipo == Votacion.CAMBIO_CUENTA:
+        from . import cambio_cuenta
+        opciones = [(valor, texto, None) for valor, texto in cambio_cuenta.OPCIONES]
     else:
         opciones = [(valor, texto, None) for valor, texto in VotacionUser.OPCIONES_COMUN]
 
@@ -1466,7 +1469,7 @@ def votacion_detalle(request, id_votacion):
 
     if request.method == 'POST':
         accion = request.POST.get('accion')
-        if votacion.tipo in (Votacion.RENOVACION, Votacion.REMOCION) and accion != 'votar':
+        if votacion.tipo in (Votacion.RENOVACION, Votacion.REMOCION, Votacion.CAMBIO_CUENTA) and accion != 'votar':
             messages.error(request, 'Esta votación se maneja sola: no se puede cerrar ni borrar.')
             return redirect('votacion_detalle', id_votacion=votacion.pk)
         if accion != 'votar' and not gestiona:
@@ -1485,6 +1488,9 @@ def votacion_detalle(request, id_votacion):
             elif votacion.tipo == Votacion.REMOCION:
                 from . import remocion
                 validos = {valor for valor, _ in remocion.OPCIONES}
+            elif votacion.tipo == Votacion.CAMBIO_CUENTA:
+                from . import cambio_cuenta
+                validos = {valor for valor, _ in cambio_cuenta.OPCIONES}
             else:
                 validos = {valor for valor, _ in VotacionUser.OPCIONES_COMUN}
             if not votacion.abierta:
@@ -1492,7 +1498,9 @@ def votacion_detalle(request, id_votacion):
             elif not votacion.lanzada:
                 messages.error(request, 'La votación se lanza cuando algún proveedor acepte participar.')
             elif usuario.pk not in _votantes(votacion):
-                messages.error(request, 'Solo votan los propietarios del consorcio y su administrador.')
+                messages.error(request, 'En esta votación votan solo los propietarios.'
+                               if votacion.tipo in (Votacion.RENOVACION, Votacion.REMOCION, Votacion.CAMBIO_CUENTA)
+                               else 'Solo votan los propietarios del consorcio y su administrador.')
             elif voto not in validos:
                 messages.error(request, 'Elegí una opción.')
             else:

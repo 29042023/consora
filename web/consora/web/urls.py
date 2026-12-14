@@ -1,5 +1,5 @@
 from django.urls import path, re_path
-from . import api, api_modulos, registro, registro_edificios, remocion, renovacion, views
+from . import api, api_modulos, planes, registro, registro_edificios, remocion, renovacion, views
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -15,6 +15,8 @@ urlpatterns = [
     path('api/solicitudes/edificios/', registro_edificios.solicitudes),
     path('api/solicitudes/edificios/<int:id_solicitud>/', registro_edificios.revisar),
     path('api/solicitudes/', registro.solicitudes),
+    path('api/planes/', planes.planes),
+    path('api/planes/<int:id_plan>/', planes.plan),
     path('api/solicitudes/<int:id_solicitud>/', registro.revisar_solicitud),
     path('panel/', views.dashboard, name='dashboard'),
     path('panel/asistentes/', views.asistentes, name='asistentes'),

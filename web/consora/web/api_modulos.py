@@ -28,7 +28,7 @@ from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from . import api, api_auth, expensas as exp, mercadopago, views
+from . import api, api_auth, avisos as avisos_auto, cambio_cuenta, conciliacion, expensas as exp, mercadopago, views
 from .models import (
     CarteleraConsorcio, CategoriaCartelera, CuentaBancariaConsorcio, ExpensaUnidad, GastoLiquidacion,
     GastosFijosConsorcio, LiquidacionExpensa, MovimientoFondoReserva, Notificacion, PagoExpensa, PropietarioConsorcio, PublicacionCartelera, ReaccionCartelera,
@@ -328,6 +328,8 @@ def expensas_administracion(request):
         return Response({'consorcios': [], 'consorcio': None, 'liquidaciones': [], 'unidades': [], 'a_revisar': []})
     pedido = request.data.get('consorcio') if request.method == 'POST' else request.query_params.get('consorcio')
     c = next((x for x in mis if str(x.pk) == str(pedido)), mis[0])
+    cambio_cuenta.actualizar()
+    avisos_auto.actualizar()
 
     if request.method == 'POST':
         accion = request.data.get('accion')
@@ -360,6 +362,27 @@ def expensas_administracion(request):
                 for borrador in LiquidacionExpensa.objects.filter(consorcio=c, estado=LiquidacionExpensa.BORRADOR):
                     exp.actualizar_gastos_fijos(borrador)
                 return Response({'ok': True, 'mensaje': 'Guardamos los gastos fijos: se suman solos en cada liquidación.'})
+            if accion == 'cuenta':
+                # La cuenta donde los propietarios pagan las expensas: solo la administración del edificio la cambia
+                if c.representante_id != u.pk:
+                    return _error('Solo la administración del edificio cambia la cuenta del consorcio.', status=403)
+                datos, errores = exp.validar_cuenta(request.data.get('banco'), request.data.get('titular'),
+                                                    request.data.get('cuit'), request.data.get('cbu'), request.data.get('alias'))
+                if errores:
+                    return _error(errores[0])
+                # Si el edificio ya tiene cuenta, el cambio pasa por una votación unánime (ver cambio_cuenta.py)
+                try:
+                    _, mensaje = cambio_cuenta.pedir(c, u, datos, request.data.get('motivo'))
+                except cambio_cuenta.CambioCuentaError as err:
+                    return _error(str(err))
+                return Response({'ok': True, 'mensaje': mensaje})
+            if accion == 'cancelar_cambio_cuenta':
+                if c.representante_id != u.pk:
+                    return _error('Solo la administración del edificio cancela el cambio de cuenta.', status=403)
+                try:
+                    return Response({'ok': True, 'mensaje': cambio_cuenta.cancelar(c)})
+                except cambio_cuenta.CambioCuentaError as err:
+                    return _error(str(err))
             if accion in ('coeficientes', 'invitar'):
                 if c.representante_id != u.pk:
                     return _error('Solo la administración del edificio cambia las unidades y las invitaciones.', status=403)
@@ -399,6 +422,42 @@ def expensas_administracion(request):
                 exp.registrar_movimiento_fondo(c, tipo, valor, request.data.get('concepto'), u, fecha, ruta)
                 return Response({'ok': True, 'mensaje': 'Registramos el uso del fondo y les avisamos a los vecinos.'
                                  if tipo == MovimientoFondoReserva.USO else 'Cargamos el saldo inicial del fondo.'})
+            if accion == 'recordatorio':
+                # Recordatorio de pago a una unidad con la expensa vencida (por la plataforma y por mail)
+                e = ExpensaUnidad.objects.filter(pk=request.data.get('expensa'), liquidacion__consorcio=c) \
+                    .select_related('liquidacion', 'unidad').first()
+                if e is None:
+                    return _error('No encontramos esa expensa.', status=404)
+                n, mensaje = avisos_auto.recordatorio_manual(e, u)
+                return Response({'ok': True, 'mensaje': mensaje}) if n else _error(mensaje)
+            if accion == 'conciliar_leer':
+                archivo = request.FILES.get('extracto')
+                if archivo is None:
+                    return _error('Elegí el archivo del extracto (CSV).')
+                if not archivo.name.lower().endswith(('.csv', '.txt')):
+                    return _error('El extracto tiene que estar en CSV. En Excel: Archivo → Guardar como → CSV.')
+                if archivo.size > 2 * 1024 * 1024:
+                    return _error('El extracto no puede pesar más de 2 MB.')
+                try:
+                    movimientos = conciliacion.proponer(c, conciliacion.leer_extracto(archivo.read()))
+                except conciliacion.ConciliacionError as err:
+                    return _error(str(err))
+                asociados = sum(1 for m in movimientos if m['propuesta'])
+                ingresos = sum(1 for m in movimientos if m['importe'] > 0)
+                return Response({'ok': True, 'movimientos': movimientos,
+                                 'mensaje': f'Leímos {len(movimientos)} movimientos: {asociados} de {ingresos} ingresos '
+                                            f'tienen una propuesta. Revisalos y confirmá.'})
+            if accion == 'conciliar_confirmar':
+                items = request.data.get('items')
+                if not isinstance(items, list) or not items:
+                    return _error('Elegí al menos un movimiento para conciliar.')
+                n, errores = conciliacion.confirmar(c, u, items)
+                if not n:
+                    return _error(*(errores or ['No se concilió ningún movimiento.']))
+                texto = f'Conciliamos {n} pago{"s" if n != 1 else ""} y les avisamos a los propietarios.'
+                if errores:
+                    texto += ' ' + ' '.join(errores)
+                return Response({'ok': True, 'mensaje': texto})
             liq = LiquidacionExpensa.objects.filter(pk=request.data.get('liquidacion'), consorcio=c).first()
             if liq is None:
                 return _error('No encontramos esa liquidación.', status=404)
@@ -448,7 +507,9 @@ def expensas_administracion(request):
                              'vecino': ocupante.usuario.name_surname if ocupante else None,
                              'total': _num(e.total), 'saldo_anterior': _num(e.saldo_anterior),
                              'pagado': _num(sum((p.importe for p in e.pagos.all() if p.estado == PagoExpensa.APROBADO), Decimal(0))),
-                             'estado': e.estado})
+                             'estado': e.estado,
+                             'vencida': e.estado == ExpensaUnidad.PENDIENTE and actual.estado != LiquidacionExpensa.BORRADOR
+                                        and actual.primer_vencimiento < timezone.localdate()})
         unidades.sort(key=lambda x: (int(''.join(ch for ch in x['unidad'] if ch.isdigit()) or 0), x['unidad']))
     a_revisar = PagoExpensa.objects.filter(expensa__liquidacion__consorcio=c, estado=PagoExpensa.EN_REVISION) \
         .select_related('expensa__unidad', 'expensa__liquidacion', 'usuario').order_by('fecha_pago')
@@ -468,6 +529,8 @@ def expensas_administracion(request):
                        'periodo_texto': exp.nombre_periodo(p.expensa.liquidacion.periodo),
                        'total_expensa': _num(p.expensa.total)} for p in a_revisar],
         'cuenta': _cuenta_bancaria(c),
+        'cuenta_editable': c.representante_id == u.pk,
+        'cambio_cuenta': cambio_cuenta.estado_consorcio(c),
         'padron': {'puede_editar': c.representante_id == u.pk, 'unidades': _padron(c)},
         'fondo': {**_fondo(c, completo=True), 'puede_editar': c.representante_id == u.pk,
                   'modo': cfg.fondo_modo, 'valor': _num(cfg.fondo_valor),
@@ -479,6 +542,9 @@ def expensas_administracion(request):
             'plataforma': {'importe': _num(plataforma), 'plan': detalle['plan_nombre'], 'precio_plan': _num(detalle['precio_plan']),
                            'edificios': detalle['edificios'], 'precio_edificio': _num(detalle['precio_edificio'])} if detalle else None,
         },
+        'morosas': ExpensaUnidad.objects.filter(liquidacion__consorcio=c, estado=ExpensaUnidad.PENDIENTE,
+                                                liquidacion__estado=LiquidacionExpensa.EMITIDA,
+                                                liquidacion__primer_vencimiento__lt=timezone.localdate()).count(),
         'hoy': _fecha(timezone.localdate()),
     })
 

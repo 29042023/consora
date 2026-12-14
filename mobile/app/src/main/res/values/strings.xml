@@ -742,7 +742,7 @@
     <string name="expensas_titulo">Expensas</string>
     <string name="expensas_boton">Expensas</string>
     <string name="expensa_transferencia">Transferencia bancaria</string>
-    <string name="expensa_transferencia_detalle">A la cuenta del consorcio; después adjuntás el comprobante</string>
+    <string name="expensa_transferencia_detalle">Desde tu banco o desde Mercado Pago, a la cuenta del consorcio; después adjuntás el comprobante</string>
 
     <!-- Cartelera del edificio (parte visual) -->
     <string name="cartelera_titulo">Cartelera</string>

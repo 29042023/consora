@@ -336,7 +336,7 @@ class NotificacionAdmin(admin.ModelAdmin):
 
 @admin.register(PlanSuscripcion)
 class PlanSuscripcionAdmin(admin.ModelAdmin):
-    list_display = ('nombre', 'destinatario', 'precio_mensual', 'precio_asistente', 'activo')
+    list_display = ('nombre', 'destinatario', 'precio_mensual', 'precio_edificio', 'precio_asistente', 'precios_nuevos_desde', 'activo')
     list_filter = ('destinatario', 'activo')
 
 

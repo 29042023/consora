@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
 import { useAvisos, useTitulo } from '../componentes/Layout'
@@ -12,7 +12,8 @@ import SelectorEdificio from '../componentes/SelectorEdificio'
 /*
  * Expensas (tablas liquidacion_expensa, expensa_unidad y pago_expensa).
  * Propietario: la expensa del mes con el detalle por rubro, el historial y el pago.
- * Administración: liquidaciones del edificio, cobranza por unidad y transferencias a revisar.
+ * Administración: liquidaciones del edificio, cobranza por unidad, transferencias a revisar, recordatorios a las
+ * unidades morosas y conciliación del extracto bancario.
  */
 
 const ESTADO = {
@@ -30,7 +31,7 @@ const ESTADO_LIQUIDACION = {
 
 const MEDIOS = [
   { id: 'mercado_pago', nombre: 'Mercado Pago', logo: '/static/img/logos/logo_mercado_pago.png', detalle: 'Con dinero en cuenta, tarjeta de débito o crédito.' },
-  { id: 'transferencia', nombre: 'Transferencia bancaria', icono: 'bi-bank', detalle: 'A la cuenta del consorcio; después adjuntás el comprobante.' },
+  { id: 'transferencia', nombre: 'Transferencia bancaria', icono: 'bi-bank', detalle: 'Desde tu banco o desde Mercado Pago, a la cuenta del consorcio; después adjuntás el comprobante.' },
 ]
 
 function Metrica({ icono, fondo, color, valor, texto }) {
@@ -267,7 +268,7 @@ function ExpensasPropietario() {
           {d.cuenta && (
             <div className="panel-card mt-4" style={{ height: 'auto' }}>
               <div className="panel-card-header"><h5 className="mb-0">Cuenta del consorcio</h5></div>
-              <p className="small text-secondary mb-2">Para pagar por transferencia desde cualquier banco.</p>
+              <p className="small text-secondary mb-2">Para pagar por transferencia desde tu banco o desde Mercado Pago.</p>
               <DatosCuenta cuenta={d.cuenta} avisar={avisar} />
             </div>
           )}
@@ -532,6 +533,11 @@ function ExpensasAdministracion() {
         </div>
       )}
 
+      <ConciliacionBancaria key={'cb' + d.consorcio.id} ocupado={ocupado}
+        onLeer={archivo => { const f = new FormData(); f.append('consorcio', d.consorcio.id); f.append('accion', 'conciliar_leer'); f.append('extracto', archivo); return enviar('/expensas/administracion/', f, { recargar: false }) }}
+        onConfirmar={items => accion('conciliar_confirmar', { items })} />
+      <CuentaConsorcio key={'c' + d.consorcio.id} cuenta={d.cuenta} editable={d.cuenta_editable} ocupado={ocupado} avisar={avisar}
+        cambio={d.cambio_cuenta} onGuardar={campos => accion('cuenta', campos)} onCancelarCambio={() => accion('cancelar_cambio_cuenta')} />
       <GastosFijos key={d.consorcio.id} datos={d.gastos_fijos} ocupado={ocupado} onGuardar={campos => accion('gastos_fijos', campos)} />
       <FondoReserva key={'f' + d.consorcio.id} datos={d.fondo} ocupado={ocupado}
         onEnviar={datos => { datos.append('consorcio', d.consorcio.id); return enviar('/expensas/administracion/', datos) }} />
@@ -591,7 +597,10 @@ function ExpensasAdministracion() {
 
             <div className="col-lg-6">
               <div className="panel-card" style={{ height: 'auto' }}>
-                <div className="panel-card-header"><h5 className="mb-0">Cobranza por unidad</h5></div>
+                <div className="panel-card-header d-flex align-items-center justify-content-between gap-2">
+                  <h5 className="mb-0">Cobranza por unidad</h5>
+                  {d.morosas > 0 && <span className="chip-soft text-danger" title="Unidades con expensas vencidas e impagas en el edificio">{d.morosas} con deuda vencida</span>}
+                </div>
                 {!d.unidades.length && <Vacio chico icono="bi-house" texto={borrador ? 'Las expensas de cada unidad se calculan al emitir.' : 'Sin expensas.'} />}
                 <div style={{ maxHeight: 520, overflowY: 'auto' }}>
                   {d.unidades.map(u => (
@@ -603,8 +612,12 @@ function ExpensasAdministracion() {
                       </div>
                       <div className="text-end">
                         <div className="fw-semibold">{moneda(u.total)}</div>
-                        <Estado estado={u.estado} />
+                        {u.vencida ? <span className="expensa-estado pendiente text-danger"><i className="bi bi-exclamation-circle" /> Vencida</span> : <Estado estado={u.estado} />}
                       </div>
+                      {u.vencida && u.vecino && (
+                        <button type="button" className="btn-icon-soft" title="Mandar recordatorio de pago (por la plataforma y por mail)" disabled={ocupado}
+                          onClick={() => accion('recordatorio', { expensa: u.id })}><i className="bi bi-bell" /></button>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -618,6 +631,90 @@ function ExpensasAdministracion() {
         onRechazar={async motivo => { if (await enviar(`/expensas/pagos/${rechazando.id}/`, { accion: 'rechazar', motivo })) setRechazando(null) }} />
       <NuevoGasto abierto={nuevoGasto} rubros={d.rubros} onCerrar={() => setNuevoGasto(false)}
         onAgregar={async g => { if (await accion('agregar_gasto', g)) setNuevoGasto(false) }} />
+    </div>
+  )
+}
+
+const TIPO_MOVIMIENTO = {
+  pago_informado: { texto: 'Transferencia informada', clase: 'pagada' },
+  expensa: { texto: 'Expensa de una unidad', clase: 'pagada' },
+  varias: { texto: 'Varias posibles', clase: 'revision' },
+  sin_coincidencia: { texto: 'Sin coincidencia', clase: 'pendiente' },
+  ya_registrado: { texto: 'Ya registrado', clase: 'arrastrada' },
+  egreso: { texto: 'Egreso', clase: 'arrastrada' },
+}
+
+/** Conciliación del extracto bancario: el sistema propone a qué pago o expensa corresponde cada ingreso. */
+function ConciliacionBancaria({ ocupado, onLeer, onConfirmar }) {
+  const [archivo, setArchivo] = useState(null)
+  const [movs, setMovs] = useState(null)
+  const [eleccion, setEleccion] = useState({})   // fila -> "tipo:id" o ''
+
+  const leer = async () => {
+    const r = await onLeer(archivo)
+    if (!r) return
+    setMovs(r.movimientos)
+    setEleccion(Object.fromEntries(r.movimientos.map(m => [m.fila, m.propuesta ? `${m.propuesta.tipo}:${m.propuesta.id}` : ''])))
+  }
+  const confirmar = async () => {
+    const items = movs.filter(m => eleccion[m.fila]).map(m => {
+      const [tipo, id] = eleccion[m.fila].split(':')
+      return { tipo, id: Number(id), importe: String(m.importe), fecha: m.fecha, referencia: m.referencia }
+    })
+    if (await onConfirmar(items)) { setMovs(null); setArchivo(null) }
+  }
+  const elegidos = movs ? movs.filter(m => eleccion[m.fila]).length : 0
+
+  return (
+    <div className="panel-card mb-4" style={{ height: 'auto' }}>
+      <div className="panel-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h5 className="mb-0">Conciliación bancaria</h5>
+        {movs && <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => { setMovs(null); setArchivo(null) }}>Cargar otro extracto</button>}
+      </div>
+      {!movs ? (
+        <>
+          <p className="text-secondary small mb-2">Subí el extracto de la cuenta del consorcio en CSV (en el home banking: exportar movimientos; en Excel: Guardar como → CSV).
+            Con columnas de fecha, descripción, importe (o crédito y débito) y número de operación, CONSORA propone a qué transferencia informada o a qué expensa corresponde cada ingreso, y vos confirmás.</p>
+          <div className="d-flex flex-wrap gap-2 align-items-center">
+            <input type="file" accept=".csv,.txt" className="form-control w-auto" onChange={e => setArchivo(e.target.files[0] || null)} />
+            <button type="button" className="btn btn-primary btn-sm" disabled={ocupado || !archivo} onClick={leer}><i className="bi bi-search me-1" />Leer extracto</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="table-responsive" style={{ maxHeight: 460, overflowY: 'auto' }}>
+            <table className="table table-sm align-middle mb-2">
+              <thead><tr><th>Fecha</th><th>Movimiento</th><th className="text-end">Importe</th><th>Resultado</th><th style={{ minWidth: 260 }}>Asociar con</th></tr></thead>
+              <tbody>
+                {movs.map(m => {
+                  const t = TIPO_MOVIMIENTO[m.tipo]
+                  const opciones = [...(m.propuesta ? [m.propuesta] : []), ...m.opciones.filter(o => !m.propuesta || o.id !== m.propuesta.id || o.tipo !== m.propuesta.tipo)]
+                  const cerrado = m.tipo === 'egreso' || m.tipo === 'ya_registrado'
+                  return (
+                    <tr key={m.fila} className={cerrado ? 'text-secondary' : ''}>
+                      <td className="text-nowrap">{fecha(m.fecha)}</td>
+                      <td><div className="text-truncate" style={{ maxWidth: 260 }} title={m.descripcion}>{m.descripcion || '—'}</div>{m.referencia && <small className="text-secondary">Op. {m.referencia}</small>}</td>
+                      <td className={'text-end text-nowrap fw-semibold' + (m.importe < 0 ? ' text-danger' : '')}>{moneda(m.importe)}</td>
+                      <td><span className={'expensa-estado ' + t.clase}>{t.texto}</span></td>
+                      <td>{cerrado ? <small>No se asocia</small> : (
+                        <select className="form-select form-select-sm" value={eleccion[m.fila] || ''} onChange={e => setEleccion({ ...eleccion, [m.fila]: e.target.value })}>
+                          <option value="">No asociar</option>
+                          {opciones.map(o => <option key={o.tipo + o.id} value={`${o.tipo}:${o.id}`}>{o.texto}</option>)}
+                        </select>
+                      )}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <small className="text-secondary">Al confirmar, las transferencias informadas se aprueban y las expensas quedan pagadas por transferencia. Se avisa a cada propietario.</small>
+            <button type="button" className="btn btn-primary btn-sm px-3" disabled={ocupado || !elegidos} onClick={confirmar}>
+              <i className="bi bi-check2-all me-1" />Confirmar {elegidos} pago{elegidos !== 1 ? 's' : ''}</button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -728,6 +825,78 @@ function PadronUnidades({ datos, ocupado, onGuardar, onInvitar }) {
 const ORIGEN = { plataforma: 'se suma solo cada mes', sueldo: 'sueldo fijo, se suma solo cada mes', fondo: 'aporte al fondo, se suma solo cada mes' }
 
 /** Gastos que la administración fija una vez y se agregan solos en cada liquidación del edificio. */
+/** Cuenta del consorcio donde los propietarios pagan las expensas. La maneja la administración por fuera de CONSORA. */
+function CuentaConsorcio({ cuenta, editable, ocupado, avisar, cambio, onGuardar, onCancelarCambio }) {
+  const vacia = { banco: '', titular: '', cuit: '', cbu: '', alias: '', motivo: '' }
+  const enVotacion = cambio?.estado === 'votacion'
+  const [editando, setEditando] = useState(false)
+  const [f, setF] = useState(vacia)
+  const abrir = () => { setF(cuenta ? { ...vacia, ...cuenta, alias: cuenta.alias || '', motivo: '' } : vacia); setEditando(true) }
+  const campo = (nombre, etiqueta, extra = {}) => (
+    <div className={extra.col || 'col-sm-6'}>
+      <label className="form-label small fw-semibold">{etiqueta}</label>
+      <input className="form-control form-control-sm" value={f[nombre]} maxLength={extra.max || 150} inputMode={extra.num ? 'numeric' : undefined}
+        placeholder={extra.ph} onChange={e => setF({ ...f, [nombre]: e.target.value })} />
+    </div>
+  )
+  const guardar = async () => {
+    const r = await onGuardar(f)
+    if (r) setEditando(false)
+  }
+
+  return (
+    <div className="panel-card mb-4" style={{ height: 'auto' }}>
+      <div className="panel-card-header d-flex align-items-center justify-content-between gap-2">
+        <h5 className="mb-0">Cuenta del consorcio</h5>
+        {editable && !editando && !enVotacion && (
+          <button type="button" className="btn btn-outline-primary btn-sm" disabled={ocupado} onClick={abrir}>
+            <i className={'bi ' + (cuenta ? 'bi-pencil' : 'bi-plus-lg') + ' me-1'} />{cuenta ? 'Pedir cambio' : 'Cargar cuenta'}
+          </button>
+        )}
+      </div>
+      <p className="small text-secondary mb-2">Los propietarios pagan la expensa a esta cuenta, por transferencia desde su banco o desde Mercado Pago, y adjuntan el comprobante. La plata no pasa por CONSORA.</p>
+      {editando ? (
+        <>
+          <div className="row g-2">
+            {campo('banco', 'Banco o billetera', { max: 100, ph: 'Banco Nación, Mercado Pago...' })}
+            {campo('titular', 'Titular', { ph: 'Consorcio de Propietarios ...' })}
+            {campo('cuit', 'CUIT del consorcio', { col: 'col-sm-4', max: 13, num: true })}
+            {campo('cbu', 'CBU o CVU', { col: 'col-sm-4', max: 26, num: true, ph: '22 números' })}
+            {campo('alias', 'Alias (opcional)', { col: 'col-sm-4', max: 20 })}
+            {cuenta && campo('motivo', 'Motivo del cambio', { col: 'col-12', max: 255, ph: 'Ej.: el banco cerró la cuenta, pasamos a Mercado Pago' })}
+          </div>
+          {cuenta && (
+            <div className="alert alert-warning small py-2 mt-3 mb-0">
+              <i className="bi bi-shield-lock me-1" />Para evitar estafas, el cambio no es inmediato: se abre una votación y la cuenta se cambia solo si votan "Sí" todos los propietarios.
+            </div>
+          )}
+          <div className="d-flex justify-content-end gap-2 mt-3">
+            <button type="button" className="btn btn-outline-secondary btn-sm" disabled={ocupado} onClick={() => setEditando(false)}>Cancelar</button>
+            <button type="button" className="btn btn-primary btn-sm px-3" disabled={ocupado} onClick={guardar}>{cuenta ? 'Enviar a votación' : 'Guardar cuenta'}</button>
+          </div>
+        </>
+      ) : cuenta ? <DatosCuenta cuenta={cuenta} avisar={avisar} />
+        : <p className="small text-danger mb-0"><i className="bi bi-exclamation-triangle me-1" />El edificio no tiene cuenta cargada: los propietarios no pueden pagar por transferencia.</p>}
+      {cambio && !editando && (
+        <div className={'alert small py-2 mt-3 mb-0 ' + (enVotacion ? 'alert-info' : cambio.estado === 'aprobado' ? 'alert-success' : 'alert-secondary')}>
+          {enVotacion ? (
+            <div className="d-flex flex-wrap align-items-center gap-2">
+              <span className="flex-grow-1">
+                <i className="bi bi-hourglass-split me-1" />Cambio en votación a <strong>{cambio.cuenta_nueva.banco} · {cambio.cuenta_nueva.alias || cambio.cuenta_nueva.cbu}</strong>.
+                Van {cambio.votos_si} de {cambio.propietarios} votos "Sí"; cierra el {fecha(cambio.votacion.cierra.slice(0, 10))}.
+              </span>
+              <Link to={`/votaciones/${cambio.votacion.id}`} className="btn btn-outline-primary btn-sm">Ver votación</Link>
+              {editable && <button type="button" className="btn btn-outline-danger btn-sm" disabled={ocupado} onClick={onCancelarCambio}>Cancelar pedido</button>}
+            </div>
+          ) : cambio.estado === 'aprobado'
+            ? <><i className="bi bi-check-circle me-1" />Los {cambio.propietarios} propietarios aprobaron el cambio de cuenta.</>
+            : <><i className="bi bi-x-circle me-1" />No se aprobó el cambio a {cambio.cuenta_nueva.banco} · {cambio.cuenta_nueva.alias || cambio.cuenta_nueva.cbu}: la cuenta sigue igual.</>}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function GastosFijos({ datos, ocupado, onGuardar }) {
   const [concepto, setConcepto] = useState(datos.sueldo_concepto)
   const [importe, setImporte] = useState(datos.sueldo_importe ? String(datos.sueldo_importe) : '')
