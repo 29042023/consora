@@ -182,7 +182,7 @@ export default function Chat() {
         <div className="chat-list-search">
           <div className="input-wrap">
             <i className="bi bi-search" />
-            <input type="text" placeholder="Buscar conversación..." value={buscar} onChange={e => setBuscar(e.target.value)} />
+            <input type="search" placeholder="Buscar conversación..." value={buscar} onChange={e => setBuscar(e.target.value)} />
           </div>
         </div>
         <div className="chat-filters">
@@ -242,7 +242,7 @@ export default function Chat() {
               <input type="file" ref={inputArchivo} hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,image/jpeg,image/png,image/gif,image/webp"
                 onChange={e => setArchivo(e.target.files[0] || null)} />
               <button type="button" className="btn-icon" title="Adjuntar archivo" onClick={() => inputArchivo.current.click()}><i className="bi bi-paperclip" /></button>
-              <input type="text" placeholder="Escribí un mensaje..." value={texto} onChange={e => setTexto(e.target.value)} />
+              <input type="text" data-opcional placeholder="Escribí un mensaje..." value={texto} onChange={e => setTexto(e.target.value)} />
               <button type="submit" className="chat-send-btn" disabled={enviando}><i className="bi bi-send-fill" /></button>
             </form>
           </>

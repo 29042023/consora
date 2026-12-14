@@ -192,7 +192,7 @@ class ReclamosFragment : ReclamosBase() {
                 if (lineas > 1) { minLines = lineas; gravity = Gravity.TOP }
             }
         }
-        val etDonde = campo("¿Dónde? (ej.: palier del 3° piso)", 1)
+        val etDonde = campo("¿Dónde? (opcional, ej.: palier del 3° piso)", 1)
         val etQue = campo("Contá qué pasa", 4)
         val tvError = texto("", 0, 13f, colorDirecto = 0xFFDC2626.toInt()).apply { visibility = View.GONE; gravity = Gravity.START }
         caja.addView(tvError)
@@ -200,6 +200,7 @@ class ReclamosFragment : ReclamosBase() {
             text = "Enviar aviso al administrador"
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(6) }
             setOnClickListener {
+                if (!Obligatorios.completos(caja)) return@setOnClickListener
                 val descripcion = etQue.text?.toString()?.trim().orEmpty()
                 if (descripcion.length < 5) {
                     tvError.text = "Contá en pocas palabras qué pasa."; tvError.visibility = View.VISIBLE

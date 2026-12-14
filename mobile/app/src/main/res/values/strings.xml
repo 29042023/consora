@@ -163,7 +163,7 @@
     <string name="pago_titular">Titular</string>
     <string name="pago_cuit">CUIT / CUIL</string>
     <string name="pago_cbu">CBU / CVU</string>
-    <string name="pago_alias">Alias</string>
+    <string name="pago_alias">Alias (opcional)</string>
     <string name="pago_banco">Banco o billetera</string>
     <string name="pago_observaciones">Observaciones (opcional)</string>
     <string name="pago_error_cbu">El CBU/CVU tiene que tener 22 números</string>
@@ -401,7 +401,9 @@
     <string name="perfil_titulo">Mi perfil</string>
     <string name="perfil_editar">Editar mis datos</string>
     <string name="perfil_nombre">Nombre y apellido</string>
-    <string name="perfil_nacimiento_formato">Nacimiento (dd/mm/aaaa)</string>
+    <string name="perfil_nacimiento_formato">Nacimiento (dd/mm/aaaa, opcional)</string>
+    <string name="perfil_telefono_opcional">Teléfono (opcional)</string>
+    <string name="perfil_dni_opcional">DNI (opcional)</string>
     <string name="perfil_alta_formato">Alta de matrícula (dd/mm/aaaa)</string>
     <string name="perfil_datos_ok">Tus datos se guardaron.</string>
     <string name="perfil_cambiar_foto">Cambiar foto de perfil</string>

@@ -194,16 +194,14 @@ class AsistentePerfilFragment : Fragment() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.tarea_nueva)
             .setView(contenedor)
-            .setPositiveButton(R.string.tarea_asignar) { _, _ ->
+            .setNegativeButton(R.string.cancel, null)
+            .mostrarValidando(R.string.tarea_asignar, contenedor) {
                 val descripcion = et.text.toString().trim()
-                if (descripcion.isEmpty()) return@setPositiveButton
                 viewLifecycleOwner.lifecycleScope.launch {
                     tareasRepo.crear(asistenteId, descripcion)
                     cargarStats()
                 }
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun itemEdificio(parent: ViewGroup, c: Consorcio): View =

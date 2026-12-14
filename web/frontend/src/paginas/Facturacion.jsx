@@ -140,7 +140,7 @@ function CargarFactura({ id, pendientes, medios, hoy, abierto, onCerrar, onCarga
         <div className="col-sm-6">{etiqueta('Titular')}{campo('titular', { placeholder: 'A nombre de quién está la cuenta' })}</div>
         <div className="col-sm-6">{etiqueta('CUIT / CUIL')}{campo('cuit', { placeholder: '30-12345678-9', inputMode: 'numeric' })}</div>
         <div className="col-sm-6">{etiqueta('CBU / CVU')}{campo('cbu_cvu', { placeholder: '22 números', inputMode: 'numeric', maxLength: 26 })}</div>
-        <div className="col-sm-6">{etiqueta('Alias')}{campo('alias', { placeholder: 'NOMBRE.ALIAS.CUENTA' })}</div>
+        <div className="col-sm-6">{etiqueta('Alias (opcional)')}{campo('alias', { placeholder: 'NOMBRE.ALIAS.CUENTA' })}</div>
         <div className="col-sm-6">{etiqueta('Banco o billetera')}{campo('banco', { placeholder: 'Ej.: Banco Nación, Mercado Pago' })}</div>
         <div className="col-12">
           {etiqueta('Observaciones (opcional)')}

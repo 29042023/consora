@@ -7,6 +7,7 @@ import App from './App'
 import BaseCaida from './componentes/BaseCaida'
 import { SesionProvider } from './sesion'
 import './app.css'
+import './obligatorios.js'
 
 /** Si la API avisa que la base de datos no responde, se reemplaza toda la app por la pantalla de mantenimiento. */
 function Raiz() {

@@ -22,6 +22,7 @@ import com.example.consora_mobile.data.ApiConsora
 import com.example.consora_mobile.data.Archivos
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import androidx.appcompat.app.AlertDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import kotlinx.coroutines.launch
@@ -227,17 +228,23 @@ class AdministracionFragment : Fragment() {
         val form = formulario(honorarios, mensaje, boton("Elegir propuesta en PDF", outlined = true) {
             elegir("application/pdf") { pdf = it; elegido.text = "PDF elegido ✔" }
         }, elegido)
-        MaterialAlertDialogBuilder(requireContext()).setTitle("Propuesta para $nombre").setView(form)
-            .setPositiveButton("Enviar") { _, _ ->
+        val dialogo = MaterialAlertDialogBuilder(requireContext()).setTitle("Propuesta para $nombre").setView(form)
+            .setPositiveButton("Enviar", null)
+            .setNegativeButton(R.string.cancel, null).create()
+        dialogo.setOnShowListener {
+            dialogo.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!Obligatorios.completos(form)) return@setOnClickListener
                 val archivo = pdf
-                if (archivo == null) { aviso("Adjuntá la propuesta en PDF."); return@setPositiveButton }
+                if (archivo == null) { aviso("Adjuntá la propuesta en PDF."); return@setOnClickListener }
+                dialogo.dismiss()
                 enviar {
                     ApiConsora.postMultipart(requireContext(), "/api/marketplace/consorcios/$idBusqueda/postular/",
                         mapOf("honorarios" to honorarios.text.toString(), "mensaje" to mensaje.text.toString()),
                         Triple("pdf", "propuesta.pdf", archivo))
                 }
             }
-            .setNegativeButton(R.string.cancel, null).show()
+        }
+        dialogo.show()
     }
 
     private fun pedirRemocion(c: JSONObject) {
@@ -248,7 +255,8 @@ class AdministracionFragment : Fragment() {
             elegir("application/pdf", "image/*") { prueba = it; elegido.text = "Prueba elegida ✔" }
         }, elegido)
         MaterialAlertDialogBuilder(requireContext()).setTitle("Pedir la remoción").setView(form)
-            .setPositiveButton("Enviar") { _, _ ->
+            .setNegativeButton(R.string.cancel, null)
+            .mostrarValidando("Enviar", form) {
                 val archivo = prueba
                 val tipo = archivo?.let { requireContext().contentResolver.getType(it) }
                 val nombre = if (tipo?.startsWith("image/") == true) "prueba." + tipo.substringAfter('/') else "prueba.pdf"
@@ -257,7 +265,6 @@ class AdministracionFragment : Fragment() {
                         mapOf("motivo" to motivo.text.toString()), archivo?.let { Triple("prueba", nombre, it) })
                 }
             }
-            .setNegativeButton(R.string.cancel, null).show()
     }
 
     private fun descargo(p: JSONObject) {
@@ -268,13 +275,13 @@ class AdministracionFragment : Fragment() {
             elegir("application/pdf") { pdf = it; elegido.text = "PDF elegido ✔" }
         }, elegido)
         MaterialAlertDialogBuilder(requireContext()).setTitle("Mi descargo").setView(form)
-            .setPositiveButton("Enviar") { _, _ ->
+            .setNegativeButton(R.string.cancel, null)
+            .mostrarValidando("Enviar", form) {
                 enviar {
                     ApiConsora.postMultipart(requireContext(), "/api/remocion/${p.getInt("id")}/descargo/",
                         mapOf("descargo" to texto.text.toString()), pdf?.let { Triple("pdf", "descargo.pdf", it) })
                 }
             }
-            .setNegativeButton(R.string.cancel, null).show()
     }
 
     private fun enviar(accion: suspend () -> JSONObject) {

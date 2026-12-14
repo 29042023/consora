@@ -125,7 +125,7 @@ export default function ReunionDetalle() {
                   <>
                     <div className="row g-2">
                       <div className="col-sm-7"><input type="url" className="form-control form-control-sm" placeholder="https://meet.google.com/abc-defg-hij" value={link.meet_link} onChange={e => setLink(l => ({ ...l, meet_link: e.target.value }))} /></div>
-                      <div className="col-sm-3"><input className="form-control form-control-sm" placeholder="Código" value={link.meet_codigo} onChange={e => setLink(l => ({ ...l, meet_codigo: e.target.value }))} /></div>
+                      <div className="col-sm-3"><input className="form-control form-control-sm" placeholder="Código (opcional)" value={link.meet_codigo} onChange={e => setLink(l => ({ ...l, meet_codigo: e.target.value }))} /></div>
                       <div className="col-sm-2 d-grid"><button type="button" className="btn btn-outline-primary btn-sm" disabled={ocupado} onClick={() => accion({ accion: 'guardar_link', ...link })}>Guardar</button></div>
                     </div>
                     {!r.google_vinculada && <div className="form-text">Para generarlo automáticamente, vinculá tu cuenta de Google desde <Link to="/cuenta">Mi cuenta</Link>.</div>}

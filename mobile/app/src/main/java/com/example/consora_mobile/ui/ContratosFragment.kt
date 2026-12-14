@@ -283,6 +283,7 @@ class ContratosFragment : Fragment() {
                 .create()
             dialog.setOnShowListener {
                 dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    if (!Obligatorios.completos(view)) return@setOnClickListener
                     val descripcion = tilDescripcion.editText?.text?.toString()?.trim().orEmpty()
                     val p = precio()
                     tilDescripcion.error = null

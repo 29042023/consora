@@ -121,7 +121,7 @@ def solicitar(request):
           f'Hola, {nombre.split()[0]}:\n\nRecibimos tu solicitud de alta como administración en CONSORA. '
           'Vamos a revisar tu matrícula y tu certificado y te avisamos por este medio.\n\nEl equipo de CONSORA')
     return JsonResponse({'ok': True, 'id': s.pk, 'mensaje':
-                         'Recibimos tu solicitud. Vamos a verificar tu matrícula y te avisamos por mail cuando esté aprobada.'})
+                         'El equipo de CONSORA va a verificar tu matrícula y tu certificado para habilitar la cuenta. Te avisamos por mail cuando esté aprobada.'})
 
 
 # ---------- 2. Revisión del administrador del sistema ----------

@@ -185,6 +185,7 @@ class AgendaFragment : Fragment() {
         // Se reemplaza el listener para que el diálogo no se cierre si falta el título
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!Obligatorios.completos(view)) return@setOnClickListener
                 val titulo = tilTitulo.editText?.text?.toString()?.trim().orEmpty()
                 if (titulo.isEmpty()) {
                     tilTitulo.error = getString(R.string.error_requerido)

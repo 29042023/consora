@@ -8,4 +8,6 @@
     <item name="nav_reservas" type="id" />
     <!-- Pestaña "Altas" (administrador del sistema: solicitudes de administraciones y edificios) -->
     <item name="nav_solicitudes" type="id" />
+    <!-- Marca interna: el campo ya tiene el aviso de "Completá este campo" -->
+    <item name="obligatorio_vigilado" type="id" />
 </resources>

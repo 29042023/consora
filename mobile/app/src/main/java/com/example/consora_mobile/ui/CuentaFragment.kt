@@ -184,6 +184,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             .create()
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!Obligatorios.completos(vista)) return@setOnClickListener
                 viewLifecycleOwner.lifecycleScope.launch {
                     val error = guardar()
                     if (error != null) Toast.makeText(requireContext(), error, Toast.LENGTH_LONG).show() else dialog.dismiss()
@@ -196,8 +197,8 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
     private fun editarDatos(u: Usuario) {
         val nombre = campo(R.string.perfil_nombre, u.nameSurname)
         val mail = campo(R.string.account_mail, u.mail, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
-        val phone = campo(R.string.account_phone, u.phone, InputType.TYPE_CLASS_PHONE)
-        val dni = campo(R.string.account_dni, u.dni, InputType.TYPE_CLASS_NUMBER)
+        val phone = campo(R.string.perfil_telefono_opcional, u.phone, InputType.TYPE_CLASS_PHONE)
+        val dni = campo(R.string.perfil_dni_opcional, u.dni, InputType.TYPE_CLASS_NUMBER)
         val nacimiento = campo(R.string.perfil_nacimiento_formato, u.dateNacimiento?.let(::formatDate), InputType.TYPE_CLASS_DATETIME)
         val admin = u.administrador
         val matricula = admin?.let { campo(R.string.account_matricula, it.matricula, InputType.TYPE_CLASS_TEXT) }

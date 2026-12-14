@@ -201,15 +201,15 @@
                         <input type="email" name="mail" class="form-control" value="{{ usuario.mail }}" maxlength="150" required>
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label small fw-semibold">Teléfono</label>
+                        <label class="form-label small fw-semibold">Teléfono (opcional)</label>
                         <input type="tel" name="phone" class="form-control" value="{{ usuario.phone|default:'' }}" maxlength="30" placeholder="+54 9 11 ...">
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label small fw-semibold">DNI</label>
+                        <label class="form-label small fw-semibold">DNI (opcional)</label>
                         <input type="text" name="dni" class="form-control" value="{{ usuario.dni|default:'' }}" maxlength="20" inputmode="numeric">
                     </div>
                     <div class="col-sm-6">
-                        <label class="form-label small fw-semibold">Fecha de nacimiento</label>
+                        <label class="form-label small fw-semibold">Fecha de nacimiento (opcional)</label>
                         <input type="date" name="date_nacimiento" class="form-control" value="{{ usuario.date_nacimiento|date:'Y-m-d' }}">
                     </div>
 

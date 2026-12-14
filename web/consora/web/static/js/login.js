@@ -115,8 +115,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Los propietarios los da de alta su administración; las administraciones pasan por la verificación
     const AVISOS_ROL = {
-        propietario: 'Las cuentas de propietarios y residentes las crea la administración de tu edificio. ¿Tu edificio todavía no está en CONSORA? <a href="/registro/edificio/">Pedí el alta del edificio</a> y a cada vecino le llega su acceso.',
-        proveedor: "Por ahora las cuentas de proveedor las da de alta el equipo de CONSORA. Escribinos desde la sección Contacto de la página de inicio.",
+        propietario: 'Las cuentas de propietarios y residentes las habilita el equipo de CONSORA junto con la administración de tu edificio: cuando el edificio está dado de alta, a cada vecino le llega su acceso por mail. ¿Tu edificio todavía no está en CONSORA? <a href="/registro/edificio/">Pedí el alta del edificio</a>.',
+        proveedor: "Las cuentas de proveedor las habilita el equipo de CONSORA. Escribinos desde la sección Contacto de la página de inicio y te damos el alta.",
+    };
+
+    // Aviso emergente: cierra el registro y muestra el mensaje en su propia ventana
+    const avisoAltaElement = document.getElementById("avisoAltaModal");
+    const avisoAlta = new bootstrap.Modal(avisoAltaElement);
+    const mostrarAvisoAlta = (titulo, html) => {
+        document.getElementById("avisoAltaTitulo").textContent = titulo;
+        document.getElementById("avisoAltaTexto").innerHTML = html;
+        registerModalElement.addEventListener("hidden.bs.modal", () => avisoAlta.show(), { once: true });
+        registerModal.hide();
     };
 
     const actualizarRol = () => {
@@ -126,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
         camposAdmin.forEach((campo) => { campo.required = esAdmin; });
         registerRoleInfo.classList.toggle("d-none", !AVISOS_ROL[rol]);
         registerRoleInfo.innerHTML = AVISOS_ROL[rol] ? `<i class="bi bi-info-circle"></i><span>${AVISOS_ROL[rol]}</span>` : "";
-        registerSubmit.disabled = Boolean(AVISOS_ROL[rol]);
+        registerSubmit.disabled = false;
         registerSubmit.querySelector("span").textContent = esAdmin ? "Enviar solicitud" : "Crear cuenta";
     };
     registerRole.addEventListener("change", actualizarRol);
@@ -148,7 +158,9 @@ document.addEventListener("DOMContentLoaded", () => {
             showMessage(registerMessage, "Las contraseñas no coinciden.", "danger");
             return;
         }
-        if (registerRole.value !== "administracion") {
+        // Propietarios y proveedores no se registran solos: con el formulario completo, se avisa quién habilita la cuenta
+        if (AVISOS_ROL[registerRole.value]) {
+            mostrarAvisoAlta("La habilita el equipo de CONSORA", AVISOS_ROL[registerRole.value]);
             return;
         }
 
@@ -168,11 +180,12 @@ document.addEventListener("DOMContentLoaded", () => {
             registerForm.reset();
             registerForm.classList.remove("was-validated");
             actualizarRol();
-            showMessage(registerMessage, datos.mensaje, "success");
+            showMessage(registerMessage, "", "success");
+            mostrarAvisoAlta("Recibimos tu solicitud", datos.mensaje);
         } catch (error) {
             showMessage(registerMessage, "No pudimos conectarnos. Probá de nuevo en unos minutos.", "danger");
         } finally {
-            registerSubmit.disabled = Boolean(AVISOS_ROL[registerRole.value]);
+            registerSubmit.disabled = false;
         }
     });
 

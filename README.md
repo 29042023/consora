@@ -53,6 +53,7 @@ Todos con la contraseña `consora123`:
 
 | Rol | Email |
 |---|---|
+| Administrador del sistema | `soporte@consora.com.ar` |
 | Administración | `tomasfrancorusso@gmail.com` |
 | Propietario | `carlos.perez@mail.com` · `ana.fernandez@mail.com` |
 | Asistente | `valentina.lopez@consora.com.ar` |

@@ -178,7 +178,7 @@ export default function ContratoDetalle() {
                 <>
                   <p className="mb-2"><span className="text-warning-emphasis fw-semibold"><i className="bi bi-tools" /> En proceso</span></p>
                   {(c.gestiona || c.es_el_proveedor) && (
-                    <div className="d-flex gap-2 align-items-center">
+                    <div className="d-flex gap-2 align-items-center" data-formulario>
                       <input type="date" className="form-control form-control-sm" style={{ maxWidth: 160 }} value={fechaFin} max={c.hoy} onChange={e => setFechaFin(e.target.value)} />
                       <button type="button" className="btn btn-success btn-sm text-nowrap" disabled={ocupado} onClick={() => accion('terminar_trabajo', { fecha: fechaFin })}>
                         <i className="bi bi-check2" /> Marcar terminado

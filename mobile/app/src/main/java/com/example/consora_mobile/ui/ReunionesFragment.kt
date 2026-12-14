@@ -221,6 +221,7 @@ class ReunionesFragment : Fragment() {
         // Se reemplaza el listener para que el diálogo no se cierre si falta algo
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!com.example.consora_mobile.ui.Obligatorios.completos(view)) return@setOnClickListener
                 val titulo = tilTitulo.editText?.text?.toString()?.trim().orEmpty()
                 val descripcion = tilDescripcion.editText?.text?.toString()?.trim().orEmpty().ifEmpty { null }
                 val link = linkValido(tilLink.editText?.text?.toString())

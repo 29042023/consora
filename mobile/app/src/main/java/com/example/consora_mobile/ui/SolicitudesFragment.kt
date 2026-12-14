@@ -163,12 +163,10 @@ class SolicitudesFragment : Fragment() {
         }
         MaterialAlertDialogBuilder(requireContext()).setTitle("Rechazar la solicitud de $nombre")
             .setView(campo)
-            .setPositiveButton("Rechazar y avisar") { _, _ ->
-                val motivo = (campo.editText as? TextInputEditText)?.text?.toString()?.trim().orEmpty()
-                if (motivo.isEmpty()) Toast.makeText(requireContext(), "Escribí el motivo para poder rechazarla.", Toast.LENGTH_LONG).show()
-                else alAceptar(motivo)
+            .setNegativeButton("Cancelar", null)
+            .mostrarValidando("Rechazar y avisar", campo) {
+                alAceptar((campo.editText as? TextInputEditText)?.text?.toString()?.trim().orEmpty())
             }
-            .setNegativeButton("Cancelar", null).show()
     }
 
     private fun revisar(ruta: String, datos: JSONObject) {

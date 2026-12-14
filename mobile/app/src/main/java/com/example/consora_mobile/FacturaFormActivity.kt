@@ -225,6 +225,7 @@ class FacturaFormActivity : AppCompatActivity() {
 
     private fun guardar() {
         listOf(tilConsorcio, tilDeuda, tilProveedor, tilNro, tilImporte).forEach { it.error = null }
+        if (!com.example.consora_mobile.ui.Obligatorios.completos(findViewById(android.R.id.content))) return
 
         val consorcio = consorcioSeleccionado
         val deuda = deudaSeleccionada

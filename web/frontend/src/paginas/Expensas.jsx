@@ -845,7 +845,7 @@ function CuentaConsorcio({ cuenta, editable, ocupado, avisar, cambio, onGuardar,
   }
 
   return (
-    <div className="panel-card mb-4" style={{ height: 'auto' }}>
+    <div className="panel-card mb-4" style={{ height: 'auto' }} data-formulario>
       <div className="panel-card-header d-flex align-items-center justify-content-between gap-2">
         <h5 className="mb-0">Cuenta del consorcio</h5>
         {editable && !editando && !enVotacion && (
@@ -1035,7 +1035,7 @@ function FondoReserva({ datos, ocupado, onEnviar }) {
         <div className="col-sm-4"><Metrica icono="bi-arrow-up-right" fondo="#fef2f2" color="#dc2626" valor={moneda(datos.usado_12m)} texto="usado en los últimos 12 meses" /></div>
       </div>
       <div className="row g-4">
-        <div className="col-lg-5">
+        <div className="col-lg-5" data-formulario>
           <div className="invoice-title mb-2">Aporte de cada mes</div>
           {editar ? (
             <>

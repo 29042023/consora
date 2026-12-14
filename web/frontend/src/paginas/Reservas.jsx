@@ -327,7 +327,7 @@ function FormEspacio({ abierto, inicial, tipos, onCerrar, onGuardar }) {
           <input className="form-control" value={f.nombre} onChange={e => set('nombre', e.target.value)} placeholder="Ej.: Pileta, SUM, Cancha de pádel" maxLength={60} />
         </div>
         <div className="col-md-7">
-          <label className="form-label">Descripción</label>
+          <label className="form-label">Descripción (opcional)</label>
           <input className="form-control" value={f.descripcion} onChange={e => set('descripcion', e.target.value)} placeholder="Qué tiene, dónde está" maxLength={255} />
         </div>
       </div>
@@ -372,7 +372,7 @@ function FormEspacio({ abierto, inicial, tipos, onCerrar, onGuardar }) {
           <input type="number" min="0" className="form-control" value={f.max_invitados} onChange={e => set('max_invitados', e.target.value)} />
         </div>
         <div className="col-md-4">
-          <label className="form-label">Costo por turno</label>
+          <label className="form-label">Costo por turno (opcional)</label>
           <div className="input-group">
             <span className="input-group-text">$</span>
             <input type="number" min="0" className="form-control" value={f.costo} onChange={e => set('costo', e.target.value)} placeholder="Sin cargo" />
@@ -380,8 +380,8 @@ function FormEspacio({ abierto, inicial, tipos, onCerrar, onGuardar }) {
         </div>
       </div>
 
-      <div className="form-section">Normas</div>
-      <textarea className="form-control mb-3" rows={3} value={f.normas} onChange={e => set('normas', e.target.value)} placeholder="Una norma por renglón" />
+      <div className="form-section">Normas (opcional)</div>
+      <textarea className="form-control mb-3" rows={3} value={f.normas} onChange={e => set('normas', e.target.value)} placeholder="Una norma por renglón (opcional)" />
       <div className="form-check form-switch">
         <input className="form-check-input" type="checkbox" id="esp-activo" checked={f.activo} onChange={e => set('activo', e.target.checked)} />
         <label className="form-check-label" htmlFor="esp-activo">Disponible para reservar</label>

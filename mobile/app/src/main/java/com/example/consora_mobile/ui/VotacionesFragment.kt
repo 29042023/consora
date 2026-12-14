@@ -222,6 +222,7 @@ class VotacionesFragment : Fragment() {
         // Se reemplaza el listener para que el diálogo no se cierre si falta algo
         dialog.setOnShowListener {
             dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!Obligatorios.completos(view)) return@setOnClickListener
                 val detalle = tilDetalle.editText?.text?.toString()?.trim().orEmpty()
                 val limite = fecha.atTime(hora)
                 val invitados = elegidos.toList()

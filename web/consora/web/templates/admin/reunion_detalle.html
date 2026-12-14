@@ -91,7 +91,7 @@
                 {% csrf_token %}
                 <input type="hidden" name="accion" value="guardar_link">
                 <div class="col-sm-7"><input type="url" name="meet_link" class="form-control form-control-sm" value="{{ reunion.meet_link|default:'' }}" placeholder="https://meet.google.com/abc-defg-hij"></div>
-                <div class="col-sm-3"><input type="text" name="meet_codigo" class="form-control form-control-sm" value="{{ reunion.meet_codigo|default:'' }}" placeholder="Código"></div>
+                <div class="col-sm-3"><input type="text" name="meet_codigo" class="form-control form-control-sm" value="{{ reunion.meet_codigo|default:'' }}" placeholder="Código (opcional)"></div>
                 <div class="col-sm-2 d-grid"><button type="submit" class="btn btn-outline-primary btn-sm">Guardar</button></div>
             </form>
             {% if not google_vinculada %}<div class="form-text">Para generarlo automáticamente, vinculá tu cuenta de Google desde <a href="{% url 'cuenta' %}">Mi cuenta</a>.</div>{% endif %}

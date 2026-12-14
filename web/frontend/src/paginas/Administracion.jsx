@@ -302,7 +302,7 @@ export default function Administracion() {
       <div className="col-lg-4">
         <div className="panel-card" style={{ height: 'auto' }}>
           <div className="panel-card-header"><h5 className="mb-0">Administraciones en CONSORA</h5></div>
-          <input className="form-control form-control-sm mb-2" placeholder="Buscar administración" value={q} onChange={e => setQ(e.target.value)} />
+          <input type="search" className="form-control form-control-sm mb-2" placeholder="Buscar administración" value={q} onChange={e => setQ(e.target.value)} />
           {admins.map(a => (
             <div className="invoice-row" key={a.id}>
               <Avatar img={a.img} iniciales={a.iniciales} />

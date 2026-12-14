@@ -279,6 +279,25 @@
     </div>
 </div>
 
+<!-- AVISO DE ALTA DE CUENTAS -->
+<div class="modal fade" id="avisoAltaModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content register-modal">
+            <div class="modal-header border-0">
+                <div>
+                    <span class="section-label">ALTA DE CUENTAS</span>
+                    <h5 class="modal-title" id="avisoAltaTitulo">La habilita el equipo de CONSORA</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="register-info"><i class="bi bi-info-circle"></i><span id="avisoAltaTexto"></span></div>
+                <button type="button" class="login-btn mt-2" data-bs-dismiss="modal"><span>Entendido</span></button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- FORGOT PASSWORD MODAL -->
 <div class="modal fade" id="forgotModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -316,7 +335,8 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/login.js' %}?v=5"></script>
+<script src="{% static 'js/obligatorios.js' %}?v=1"></script>
+<script src="{% static 'js/login.js' %}?v=7"></script>
 
 </body>
 </html>

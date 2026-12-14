@@ -326,7 +326,7 @@ class EspaciosFragment : ReservasBase() {
         form.addView(grilla)
 
         val (tilNombre, etNombre) = campo("Nombre (ej.: Pileta, SUM, Cancha de pádel)", inicial?.nombre)
-        val (tilDescripcion, etDescripcion) = campo("Descripción", inicial?.descripcion)
+        val (tilDescripcion, etDescripcion) = campo("Descripción (opcional)", inicial?.descripcion)
         form.addView(tilNombre.apply { (layoutParams as LinearLayout.LayoutParams).topMargin = px(12) })
         form.addView(tilDescripcion)
 
@@ -346,11 +346,11 @@ class EspaciosFragment : ReservasBase() {
         val (tilInvitados, etInvitados) = campo("Invitados por reserva", (inicial?.maxInvitados ?: 0).toString(), numero, peso = 1f)
         form.addView(filaDe(tilCapacidad, tilInvitados))
         val (tilReservas, etReservas) = campo("Reservas por vecino", (inicial?.maxReservas ?: 2).toString(), numero, peso = 1f)
-        val (tilCosto, etCosto) = campo("Costo por turno ($)", inicial?.costo?.toLong()?.toString(), numero, peso = 1f)
+        val (tilCosto, etCosto) = campo("Costo por turno ($, opcional)", inicial?.costo?.toLong()?.toString(), numero, peso = 1f)
         form.addView(filaDe(tilReservas, tilCosto))
 
         seccion("Normas")
-        val (tilNormas, etNormas) = campo("Una norma por renglón", inicial?.normas?.joinToString("\n"),
+        val (tilNormas, etNormas) = campo("Normas, una por renglón (opcional)", inicial?.normas?.joinToString("\n"),
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE, 3)
         form.addView(tilNormas)
 
@@ -367,6 +367,7 @@ class EspaciosFragment : ReservasBase() {
             text = if (inicial == null) "Crear espacio" else "Guardar cambios"
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(14) }
             setOnClickListener {
+                if (!Obligatorios.completos(form)) return@setOnClickListener
                 val desde = horas.indexOf(acDesde.text.toString())
                 val hasta = horas.indexOf(acHasta.text.toString())
                 val duracion = duraciones.indexOf(acDuracion.text.toString()) + 1

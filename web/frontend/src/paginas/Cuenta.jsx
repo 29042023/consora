@@ -211,7 +211,7 @@ export default function Cuenta() {
       <Modal titulo="Editar mis datos" abierto={modal === 'perfil'} onCerrar={() => setModal(null)} pie={
         <button type="button" className="btn btn-primary btn-sm px-3" disabled={ocupado} onClick={() => guardar({ accion: 'perfil', ...form })}>Guardar</button>
       }>
-        {[['name_surname', 'Nombre y apellido'], ['mail', 'Email', 'email'], ['phone', 'Teléfono'], ['dni', 'DNI'], ['date_nacimiento', 'Fecha de nacimiento', 'date']]
+        {[['name_surname', 'Nombre y apellido'], ['mail', 'Email', 'email'], ['phone', 'Teléfono (opcional)'], ['dni', 'DNI (opcional)'], ['date_nacimiento', 'Fecha de nacimiento (opcional)', 'date']]
           .map(([k, t, tipo]) => (
             <div className="mb-2" key={k}>
               <label className="form-label small fw-semibold">{t}</label>

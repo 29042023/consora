@@ -115,7 +115,7 @@
                 <div id="proveedoresBox" class="mb-3" hidden>
                     <label class="form-label small fw-semibold">Proveedores a invitar</label>
                     <p class="small text-secondary mb-2">Les llega una invitación por chat. La votación se lanza cuando alguno acepte.</p>
-                    <input type="text" class="form-control form-control-sm mb-2" placeholder="Buscar proveedor..." id="buscarProveedor">
+                    <input type="search" class="form-control form-control-sm mb-2" placeholder="Buscar proveedor..." id="buscarProveedor">
                     <div class="provider-picker">
                         {% for p in proveedores %}
                         <label class="provider-option" data-nombre="{{ p.name_surname|lower }}">

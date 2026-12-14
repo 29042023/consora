@@ -120,6 +120,7 @@ class CuentaConsorcioFragment : Fragment() {
                     "votan «Sí» todos los propietarios.", R.color.consora_pendiente, bold = true, sp = 13f).margen(8))
             }
             addView(boton(if (cuenta == null) "Guardar cuenta" else "Enviar a votación") {
+                if (!Obligatorios.completos(this)) return@boton
                 enviar(JSONObject().put("accion", "cuenta").put("banco", banco.text.toString()).put("titular", titular.text.toString())
                     .put("cuit", cuit.text.toString()).put("cbu", cbu.text.toString()).put("alias", alias.text.toString())
                     .put("motivo", motivo.text.toString()))

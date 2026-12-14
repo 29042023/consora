@@ -149,7 +149,7 @@ function ReclamosPropietario() {
                 <button type="button" className="btn-close" title="Elegir otro" onClick={() => setTipo(null)} />
               </div>
               <p className="small text-secondary mb-3"><i className="bi bi-info-circle me-1" />{elegido.descripcion}</p>
-              <label className="form-label">¿Dónde?</label>
+              <label className="form-label">¿Dónde? (opcional)</label>
               <input className="form-control mb-3" maxLength={80} value={ubicacion} onChange={e => setUbicacion(e.target.value)}
                 placeholder="Ej.: palier del 3° piso, cochera, mi unidad" />
               <label className="form-label">Contá qué pasa</label>

@@ -158,7 +158,7 @@
                 </div>
                 <div id="proveedoresBox" class="mb-3" hidden>
                     <p class="small text-secondary mb-2">Le llega una invitación por chat. Se suma a la reunión (y ve el link) cuando la acepta.</p>
-                    <input type="text" class="form-control form-control-sm mb-2" placeholder="Buscar proveedor..." id="buscarProveedor">
+                    <input type="search" class="form-control form-control-sm mb-2" placeholder="Buscar proveedor..." id="buscarProveedor">
                     <div class="provider-picker">
                         {% for p in proveedores %}
                         <label class="provider-option" data-nombre="{{ p.name_surname|lower }}">
