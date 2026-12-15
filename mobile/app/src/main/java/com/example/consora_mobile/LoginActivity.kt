@@ -91,8 +91,8 @@ class LoginActivity : AppCompatActivity() {
         setLoading(true)
         lifecycleScope.launch {
             try {
-                val email = GoogleLogin.elegirCuenta(this@LoginActivity)
-                val usuario = UsuarioRepository(this@LoginActivity).loginConGoogle(email)
+                val cuenta = GoogleLogin.elegirCuenta(this@LoginActivity)
+                val usuario = UsuarioRepository(this@LoginActivity).loginConGoogle(cuenta)
                 session.save(usuario.id)
                 openHome()
             } catch (e: GoogleLogin.Cancelado) {

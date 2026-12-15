@@ -25,8 +25,11 @@ object GoogleLogin {
 
     val configurado: Boolean get() = BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotBlank()
 
-    /** Abre el selector de cuentas de Google y devuelve el mail elegido. */
-    suspend fun elegirCuenta(activity: Activity): String {
+    /** Cuenta elegida: el mail y el ID token firmado por Google, que el servidor valida. */
+    data class Cuenta(val email: String, val idToken: String)
+
+    /** Abre el selector de cuentas de Google y devuelve la cuenta elegida. */
+    suspend fun elegirCuenta(activity: Activity): Cuenta {
         val opcion = GetSignInWithGoogleOption.Builder(BuildConfig.GOOGLE_WEB_CLIENT_ID).build()
         val pedido = GetCredentialRequest.Builder().addCredentialOption(opcion).build()
         val respuesta = try {
@@ -40,8 +43,8 @@ object GoogleLogin {
         }
         val credencial = respuesta.credential
         if (credencial is CustomCredential && credencial.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-            // Cuando el login pase por la API de Django, se manda credencial.idToken para validarlo en el servidor
-            return GoogleIdTokenCredential.createFrom(credencial.data).id
+            val google = GoogleIdTokenCredential.createFrom(credencial.data)
+            return Cuenta(google.id, google.idToken)
         }
         throw Error("Google devolvió una credencial que no se reconoce.")
     }

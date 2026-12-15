@@ -82,8 +82,24 @@ class UsuarioRepository(private val context: Context) {
         findById(row.first)!!
     }
 
-    /** Login con la cuenta de Google ya verificada por Credential Manager: busca la cuenta por mail. */
-    suspend fun loginConGoogle(email: String): Usuario = withContext(Dispatchers.IO) {
+    /**
+     * Login con Google. Con servidor, Django valida el ID token y devuelve el usuario; sin servidor
+     * (modo local), se busca la cuenta por el mail que confirmó Credential Manager.
+     */
+    suspend fun loginConGoogle(cuenta: GoogleLogin.Cuenta): Usuario =
+        if (ApiConsora.configurado) loginGoogleRemoto(cuenta.idToken) else loginGoogleLocal(cuenta.email)
+
+    private suspend fun loginGoogleRemoto(idToken: String): Usuario {
+        val remoto = try {
+            ApiConsora.loginGoogle(context, idToken)
+        } catch (e: ApiConsora.ApiException) {
+            throw LoginException(e.message ?: context.getString(R.string.error_login_invalid), credencialesInvalidas = false)
+        }
+        // La copia local no se usa para entrar con contraseña: queda con una clave al azar
+        return asegurarLocal(remoto, java.util.UUID.randomUUID().toString())
+    }
+
+    private suspend fun loginGoogleLocal(email: String): Usuario = withContext(Dispatchers.IO) {
         val row = db.rawQuery(
             """SELECT u.id_user, e.estado
                FROM user u LEFT JOIN estados_cuenta e ON e.id_estado_cuenta = u.id_estado_cuenta

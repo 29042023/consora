@@ -44,6 +44,13 @@ object ApiConsora {
         return r.getJSONObject("usuario")
     }
 
+    /** Login con Google: el servidor valida el ID token y devuelve el token de CONSORA, como el login común. */
+    suspend fun loginGoogle(context: Context, idToken: String): JSONObject {
+        val r = pedir(context, "POST", "/api/app/login/google/", JSONObject().put("id_token", idToken), conToken = false)
+        prefs(context).edit().putString(CLAVE_TOKEN, r.getString("token")).apply()
+        return r.getJSONObject("usuario")
+    }
+
     suspend fun get(context: Context, ruta: String): JSONObject = pedir(context, "GET", ruta, null, conToken = true)
 
     suspend fun post(context: Context, ruta: String, datos: JSONObject): JSONObject = pedir(context, "POST", ruta, datos, conToken = true)

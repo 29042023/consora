@@ -63,6 +63,7 @@ urlpatterns = [
     path('pagos/mercadopago/retorno/', views.mercadopago_retorno, name='mercadopago_retorno'),
     path('api/login/', api.login),
     path('api/app/login/', api.login_app),
+    path('api/app/login/google/', api.login_app_google),
     path('api/logout/', api.logout),
     path('api/yo/', api.yo),
     path('api/consorcios/', api.consorcios),

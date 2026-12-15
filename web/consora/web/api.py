@@ -12,6 +12,7 @@ from datetime import date, datetime, time, timedelta
 from django.db import transaction
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.contrib.messages import get_messages
 from django.core.files.storage import default_storage
 from django.db.models import Avg, Count, Q, Sum
@@ -128,6 +129,41 @@ def login_app(request):
     seguridad.limpiar_intentos(request, email)
     if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
         return _error('Tu cuenta no está activa. Contactá al soporte.', status=403)
+    return Response({'token': api_auth.crear_token(usuario), 'usuario': _yo(usuario)})
+
+
+def _verificar_id_token_google(token):
+    """Valida con las claves públicas de Google la firma, el emisor, el vencimiento y que el token
+    sea para el cliente web de CONSORA (la app lo pide con ese ID). Si no es válido, lanza ValueError."""
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token
+    return id_token.verify_oauth2_token(token, google_requests.Request(), audience=settings.GOOGLE_CLIENT_ID)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def login_app_google(request):
+    """Login de la app con Google: recibe el ID token de Credential Manager, lo valida en el servidor
+    y devuelve el token de CONSORA, igual que el login con contraseña. No crea cuentas nuevas."""
+    if not settings.GOOGLE_CLIENT_ID:
+        return _error('El ingreso con Google todavía no está habilitado en el servidor.', status=503)
+    token = (request.data.get('id_token') or '').strip()
+    if not token:
+        return _error('Falta el token de Google.', status=400)
+    try:
+        datos = _verificar_id_token_google(token)
+    except Exception:  # noqa: BLE001 - firma, vencimiento o audiencia inválidos, o Google sin responder
+        logger.info('ID token de Google rechazado')
+        return _error('No se pudo validar la cuenta de Google. Probá de nuevo.', status=401)
+    email = (datos.get('email') or '').strip()
+    if not email or not datos.get('email_verified'):
+        return _error('La cuenta de Google no tiene un mail verificado.', status=401)
+    usuario = Usuario.objects.select_related('rol', 'estado_cuenta').filter(mail__iexact=email).first()
+    if usuario is None:
+        return _error(f'No hay una cuenta de CONSORA con {email}. Ingresá con tu email y contraseña.', status=404)
+    if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
+        return _error('Tu cuenta no está activa. Contactá al soporte.', status=403)
+    seguridad.limpiar_intentos(request, email)
     return Response({'token': api_auth.crear_token(usuario), 'usuario': _yo(usuario)})
 
 
