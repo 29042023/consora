@@ -225,6 +225,14 @@ def _url_consora(ruta=''):
     return f'{base}{ruta}'
 
 
+def cuenta_de(reunion):
+    """Cuenta de Google con la que se maneja el evento: la del organizador o, si la reunión la creó
+    un asistente sin Google vinculado, la de la administración del consorcio."""
+    from .models import GoogleCuenta
+    return (GoogleCuenta.objects.filter(usuario_id=reunion.organizador_id).first()
+            or GoogleCuenta.objects.filter(usuario_id=reunion.consorcio.representante_id).first())
+
+
 def _descripcion_evento(reunion):
     """Descripción del evento con formato de CONSORA. Google Calendar acepta un HTML básico
     (negrita, cursiva, saltos de línea, listas y links) y la muestra igual en el mail de invitación."""
@@ -237,7 +245,9 @@ def _descripcion_evento(reunion):
         '<b>CONSORA</b> · Gestión inteligente de consorcios',
         '━━━━━━━━━━━━━━━━━━━━',
         f'🏢 <b>{escape(c.name_consorcio)}</b>' + (f' · {escape(c.direccion)}' if c.direccion else ''),
-        f'👤 Organiza: <b>{escape(organizador.name_surname)}</b>, administrador del consorcio',
+        f'👤 Organiza: <b>{escape(organizador.name_surname)}</b>, '
+        + ('asistente de la administración' if organizador.pk != c.representante_id and hasattr(organizador, 'asistente')
+           else 'administrador del consorcio'),
     ]
     if reunion.descripcion:
         partes += ['', '<b>📋 Orden del día</b>', '<br>'.join(escape(reunion.descripcion).splitlines())]
@@ -278,7 +288,7 @@ def actualizar_evento(reunion, avisar=False):
         return
     cuerpo = _cuerpo_evento(reunion, [])
     cuerpo.pop('attendees')
-    servicio = _servicio(reunion.organizador.google_cuenta)
+    servicio = _servicio(cuenta_de(reunion))
     _ejecutar(servicio.events().patch(
         calendarId='primary', eventId=reunion.google_event_id, body=cuerpo,
         sendUpdates='all' if avisar else 'none',
@@ -287,7 +297,7 @@ def actualizar_evento(reunion, avisar=False):
 
 def crear_evento(reunion, emails):
     """Crea el evento con su Meet en el calendario del organizador. Devuelve (link, código, id del evento)."""
-    servicio = _servicio(reunion.organizador.google_cuenta)
+    servicio = _servicio(cuenta_de(reunion))
     cuerpo = _cuerpo_evento(reunion, emails)
     cuerpo['conferenceData'] = {'createRequest': {
         'requestId': uuid.uuid4().hex,
@@ -305,7 +315,7 @@ def agregar_invitado(reunion, email):
     """Suma un invitado al evento (por ejemplo, el proveedor que aceptó); Google le manda la invitación."""
     if not reunion.google_event_id or not email:
         return
-    servicio = _servicio(reunion.organizador.google_cuenta)
+    servicio = _servicio(cuenta_de(reunion))
     evento = _ejecutar(servicio.events().get(calendarId='primary', eventId=reunion.google_event_id))
     invitados = evento.get('attendees', [])
     if any(a.get('email', '').lower() == email.lower() for a in invitados):
@@ -321,5 +331,5 @@ def cancelar_evento(reunion):
     """Borra el evento del calendario; Google avisa a los invitados."""
     if not reunion.google_event_id:
         return
-    servicio = _servicio(reunion.organizador.google_cuenta)
+    servicio = _servicio(cuenta_de(reunion))
     _ejecutar(servicio.events().delete(calendarId='primary', eventId=reunion.google_event_id, sendUpdates='all'))

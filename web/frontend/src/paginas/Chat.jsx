@@ -124,10 +124,37 @@ function Burbuja({ m, recargar }) {
   )
 }
 
+/** Compañeros de trabajo (administración y asistentes del mismo equipo), para escribirles directo. */
+function PanelEquipo({ equipo, idActivo, onAbrir }) {
+  const [abierto, setAbierto] = useState(true)
+  if (!equipo?.length) return null
+  return (
+    <div className="chat-equipo">
+      <button type="button" className="chat-equipo-titulo" onClick={() => setAbierto(x => !x)}>
+        <span><i className="bi bi-people-fill me-1" /> Tu equipo <span className="text-secondary fw-normal">({equipo.length})</span></span>
+        <i className={'bi ' + (abierto ? 'bi-chevron-up' : 'bi-chevron-down')} />
+      </button>
+      {abierto && equipo.map(p => (
+        <button type="button" key={p.id} className={'chat-equipo-item' + (p.chat_id && String(p.chat_id) === String(idActivo) ? ' selected' : '')}
+          onClick={() => onAbrir(p)} title={`Escribirle a ${p.nombre}`}>
+          <span className={'chat-equipo-avatar bg-' + (p.es_admin ? 'admin' : 'asistente')}><Avatar img={p.img} iniciales={p.iniciales} clase="" /></span>
+          <span className="chat-equipo-textos">
+            <span className="chat-equipo-nombre">{p.nombre}</span>
+            <span className="chat-equipo-rol">{p.es_admin ? 'Administración' : 'Asistente'}</span>
+          </span>
+          <i className={'bi ' + (p.chat_id ? 'bi-chat-dots' : 'bi-chat-left-text') + ' chat-equipo-icono'} />
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function Chat() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [chats, setChats] = useState(null)
+  const [equipo, setEquipo] = useState([])
+  const avisarEquipo = useAvisos()
   const [activo, setActivo] = useState(null)
   const [buscar, setBuscar] = useState('')
   const [filtro, setFiltro] = useState('')
@@ -139,7 +166,15 @@ export default function Chat() {
 
   useTitulo('Chat', 'Comunicate con propietarios, proveedores y tu equipo')
 
-  const cargarLista = useCallback(() => api.get('/chats/').then(d => setChats(d.chats)).catch(() => {}), [])
+  const cargarLista = useCallback(() => api.get('/chats/').then(d => { setChats(d.chats); setEquipo(d.equipo || []) }).catch(() => {}), [])
+  const abrirCompanero = async p => {
+    if (p.chat_id) return navigate(`/chat/${p.chat_id}`)
+    try {
+      const r = await api.post(`/chats/con/${p.id}/`, new FormData())
+      await cargarLista()
+      navigate(`/chat/${r.id}`)
+    } catch (e) { avisarEquipo(e.message, 'error') }
+  }
   const idActivo = id || chats?.[0]?.id
   const cargarActivo = useCallback(() => {
     if (!idActivo) return
@@ -185,6 +220,7 @@ export default function Chat() {
             <input type="search" placeholder="Buscar conversación..." value={buscar} onChange={e => setBuscar(e.target.value)} />
           </div>
         </div>
+        <PanelEquipo equipo={equipo} idActivo={idActivo} onAbrir={abrirCompanero} />
         <div className="chat-filters">
           {FILTROS.map(([v, t]) => (
             <span key={v} className={'chat-filter-chip' + (filtro === v ? ' active' : '')} onClick={() => setFiltro(v)}>{t}</span>

@@ -97,7 +97,7 @@ function NuevaReunion({ datos, consorcioInicial, abierto, onCerrar }) {
         <div className="mb-3">
           {datos.google_vinculada && (
             <div className="meet-note ok mb-2">
-              <img src={LOGO_MEET} alt="" className="meet-logo" /> Se va a crear en tu Google Calendar ({datos.google_vinculada}) con el link de Meet, y les llega la invitación a los participantes.
+              <img src={LOGO_MEET} alt="" className="meet-logo" /> Se va a crear en {datos.google_es_propia ? 'tu Google Calendar' : 'el Google Calendar de la administración'} ({datos.google_vinculada}) con el link de Meet, y les llega la invitación a los participantes.
             </div>
           )}
           {datos.google_vinculada && (
@@ -108,7 +108,7 @@ function NuevaReunion({ datos, consorcioInicial, abierto, onCerrar }) {
           {linkPropio && (
             <>
               <input type="url" className="form-control" placeholder="https://meet.google.com/abc-defg-hij" value={form.meet_link || ''} onChange={e => set('meet_link', e.target.value)} />
-              {!datos.google_vinculada && <div className="form-text">Opcional. Para generarlo solo, vinculá tu cuenta de Google desde <Link to="/cuenta">Mi cuenta</Link>.</div>}
+              {!datos.google_vinculada && <div className="form-text">Opcional. Para generarlo solo, {datos.puede_vincular === false ? 'la administración tiene que vincular su cuenta de Google.' : <>vinculá tu cuenta de Google desde <Link to="/cuenta">Mi cuenta</Link>.</>}</div>}
             </>
           )}
         </div>

@@ -133,6 +133,34 @@ def _rol_permitido(usuario, *roles):
     return _es_admin(usuario) or usuario.rol.rol in roles
 
 
+def _asistente_habilitado(usuario):
+    """Asistente con el acceso habilitado por su administrador."""
+    return usuario.rol.rol == ASISTENTE and Asistente.objects.filter(usuario=usuario, habilitado=True).exists()
+
+
+def _gestiona(usuario):
+    """Crea votaciones y reuniones: la administración y sus asistentes habilitados
+    (estos, solo en los edificios que tienen habilitados)."""
+    return _es_admin(usuario) or _asistente_habilitado(usuario)
+
+
+def _gestiona_consorcio(usuario, consorcio):
+    """El administrador del consorcio o un asistente habilitado en ese edificio."""
+    if consorcio.representante_id == usuario.pk:
+        return True
+    return _asistente_habilitado(usuario) and AsistenteConsorcio.objects.filter(
+        asistente__usuario=usuario, consorcio=consorcio, habilitado=True).exists()
+
+
+def _google_de(usuario):
+    """Cuenta de Google que se usa para crear el Meet: la propia o, para un asistente, la de su administración."""
+    propia = GoogleCuenta.objects.filter(usuario=usuario).first()
+    if propia or usuario.rol.rol != ASISTENTE:
+        return propia
+    a = Asistente.objects.filter(usuario=usuario).first()
+    return GoogleCuenta.objects.filter(usuario_id=a.admin_id).first() if a else None
+
+
 def en_construccion(request):
     usuario = _get_logged_usuario(request)
 
@@ -288,6 +316,10 @@ def asistentes(request):
         return redirect('dashboard')
 
     if request.method == 'POST':
+        if request.POST.get('accion') == 'nuevo_asistente':
+            from . import alta_asistentes
+            nuevo = alta_asistentes.crear(request, usuario)
+            return redirect(f"{reverse('asistentes')}?abrir={nuevo.pk if nuevo else ''}")
         _accion_asistentes(request, usuario)
         # Se vuelve a abrir el detalle del asistente que se estaba editando
         return redirect(f"{reverse('asistentes')}?abrir={request.POST.get('id_asistente', '')}")
@@ -380,6 +412,10 @@ def _accion_asistentes(request, usuario):
 
     elif accion == 'borrar_tarea':
         asistente.usuario.tareas.filter(pk=request.POST.get('id_tarea')).delete()
+
+    elif accion == 'reenviar_enlace':
+        from . import alta_asistentes
+        alta_asistentes.reenviar(request, usuario, asistente)
 
 
 # Archivos que se pueden mandar por chat: PDF, Word, Excel y fotos
@@ -1383,9 +1419,9 @@ def votaciones(request):
 
     mis_consorcios = _consorcios_del_usuario(usuario).order_by('name_consorcio')
 
-    puede_gestionar = _es_admin(usuario)
+    puede_gestionar = _gestiona(usuario)
 
-    # Nueva votación (solo el administrador)
+    # Nueva votación (la administración o un asistente habilitado, en sus edificios)
     if request.method == 'POST' and puede_gestionar:
         consorcio = mis_consorcios.filter(pk=request.POST.get('id_consorcio') or None).first()
         tipo = request.POST.get('tipo')
@@ -1473,7 +1509,7 @@ def votacion_detalle(request, id_votacion):
         pk=id_votacion,
     )
 
-    gestiona = votacion.consorcio.representante_id == usuario.pk
+    gestiona = _gestiona_consorcio(usuario, votacion.consorcio)
 
     if request.method == 'POST':
         accion = request.POST.get('accion')
@@ -1679,7 +1715,7 @@ def _proximas_reuniones(usuario, cantidad=4):
 
 
 def _gestiona_reunion(reunion, usuario):
-    return reunion.organizador_id == usuario.pk or reunion.consorcio.representante_id == usuario.pk
+    return reunion.organizador_id == usuario.pk or _gestiona_consorcio(usuario, reunion.consorcio)
 
 
 def _guardar_doc_reunion(reunion, archivo, tipo):
@@ -1732,7 +1768,7 @@ def _crear_meet_google(request, reunion):
     Si no se puede, la reunión queda creada igual y el link se carga a mano."""
     if not reunion.es_virtual or reunion.google_event_id:
         return False
-    if not google_meet.disponible() or not GoogleCuenta.objects.filter(usuario=reunion.organizador).exists():
+    if not google_meet.disponible() or google_meet.cuenta_de(reunion) is None:
         return False
     emails = [p.usuario.mail for p in reunion.participantes.select_related('usuario')
               if not p.es_opcional and p.usuario_id != reunion.organizador_id]
@@ -1801,9 +1837,9 @@ def reuniones(request):
     if usuario is None:
         return redirect('login')
 
-    # La usan todos los roles; solo el administrador crea reuniones
+    # La usan todos los roles; las crean la administración y sus asistentes habilitados
     mis_consorcios = _consorcios_del_usuario(usuario).order_by('name_consorcio')
-    puede_gestionar = _es_admin(usuario)
+    puede_gestionar = _gestiona(usuario)
 
     if request.method == 'POST' and puede_gestionar:
         datos = request.POST
@@ -1889,7 +1925,7 @@ def reuniones(request):
     for r in lista:
         r.mi_respuesta = mis_respuestas.get(r.pk)
 
-    vinculada = GoogleCuenta.objects.filter(usuario=usuario).first() if puede_gestionar else None
+    vinculada = _google_de(usuario) if puede_gestionar else None
     inicio_sugerido = (timezone.localtime() + timedelta(days=3)).replace(hour=19, minute=0, second=0, microsecond=0)
 
     return render(request, 'admin/reuniones.html', {
@@ -2054,7 +2090,7 @@ def reunion_detalle(request, id_reunion):
         'proveedores': Usuario.objects.filter(rol__rol=PROVEEDOR).exclude(estado_cuenta__estado='Baja')
                        .exclude(pk__in=invitados_ids).order_by('name_surname'),
         'google_disponible': google_meet.disponible(),
-        'google_vinculada': GoogleCuenta.objects.filter(usuario=usuario).exists() if gestiona else False,
+        'google_vinculada': (google_meet.cuenta_de(reunion) or _google_de(usuario)) is not None if gestiona else False,
     })
 
 

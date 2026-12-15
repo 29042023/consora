@@ -528,3 +528,10 @@ html[data-tema="oscuro"] .amarillo { --p-suave: #33290a; --p-borde: #5e4a10; }
 html[data-tema="oscuro"] [class*="tono"], html[data-tema="oscuro"] .amenity-card, html[data-tema="oscuro"] .reserve-icon,
 html[data-tema="oscuro"] .booking-date, html[data-tema="oscuro"] .tipo-opcion, html[data-tema="oscuro"] .tipo-tag { --tono-suave: rgba(148, 163, 184, .12); }
 html[data-tema="oscuro"] .nota-reparto { background: #0c2537; border-color: #164e6b; color: #9fd8f5; }
+
+
+html[data-tema="oscuro"] .chat-equipo { border-bottom: 1px solid #22304a }
+html[data-tema="oscuro"] .chat-equipo-titulo { color: #94a3b8 }
+html[data-tema="oscuro"] .chat-equipo-item:hover { background: #0b1424 }
+html[data-tema="oscuro"] .chat-equipo-item.selected { background: #132a4a }
+html[data-tema="oscuro"] .chat-equipo-icono { color: #5eead4 }

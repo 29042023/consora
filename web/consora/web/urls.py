@@ -1,5 +1,5 @@
 from django.urls import path, re_path
-from . import altas_proveedores, api, sincronizar, api_modulos, consultas, planes, registro, registro_edificios, remocion, renovacion, views
+from . import alta_asistentes, altas_proveedores, api, sincronizar, api_modulos, consultas, planes, registro, registro_edificios, remocion, renovacion, views
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -13,6 +13,7 @@ urlpatterns = [
     path('registro/completar/<str:token>/', registro.completar, name='registro_completar'),
     path('registro/edificio/', registro_edificios.solicitar, name='registro_edificio'),
     path('registro/propietario/<str:token>/', registro_edificios.crear_cuenta, name='registro_propietario'),
+    path('registro/asistente/<str:token>/', alta_asistentes.activar, name='registro_asistente'),
     path('api/solicitudes/proveedores/', altas_proveedores.solicitudes),
     path('api/solicitudes/proveedores/<int:id_solicitud>/', altas_proveedores.revisar),
     path('api/solicitudes/edificios/', registro_edificios.solicitudes),

@@ -3,7 +3,8 @@ import { api } from '../api'
 import { useAccion } from '../acciones'
 import Avatar from '../componentes/Avatar'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
-import { useTitulo } from '../componentes/Layout'
+import { useAvisos, useTitulo } from '../componentes/Layout'
+import Modal from '../componentes/Modal'
 import { fecha, fechaHora, plural } from '../formatos'
 import SelectorEdificio from '../componentes/SelectorEdificio'
 import { useSincronizar } from '../sincronizar'
@@ -100,9 +101,59 @@ function Actividad({ idAsistente }) {
   )
 }
 
+/** Alta de un asistente: se crea su cuenta y le llega un mail para elegir la contraseña. */
+function NuevoAsistente({ abierto, onCerrar, misConsorcios, accion, ocupado }) {
+  const [form, setForm] = useState({})
+  useEffect(() => { if (abierto) setForm({ nombre: '', mail: '', telefono: '', consorcios: [] }) }, [abierto])
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const alternar = id => set('consorcios', form.consorcios.includes(id) ? form.consorcios.filter(x => x !== id) : [...form.consorcios, id])
+  const crear = async e => {
+    e.preventDefault()
+    if (await accion({ accion: 'nuevo_asistente', ...form }, {}, { quedarse: true })) onCerrar()
+  }
+  return (
+    <Modal titulo="Agregar asistente" abierto={abierto} onCerrar={onCerrar} onSubmit={crear} pie={
+      <>
+        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onCerrar}>Cancelar</button>
+        <button type="submit" className="btn btn-primary btn-sm px-3" disabled={ocupado || !form.nombre?.trim() || !form.mail?.trim()}>
+          {ocupado ? 'Agregando…' : 'Agregar y mandar invitación'}
+        </button>
+      </>
+    }>
+      <label className="form-label small fw-semibold">Nombre completo</label>
+      <input className="form-control mb-3" maxLength={150} value={form.nombre || ''} onChange={e => set('nombre', e.target.value)} autoFocus />
+      <div className="row g-3 mb-3">
+        <div className="col-sm-7">
+          <label className="form-label small fw-semibold">Email</label>
+          <input type="email" className="form-control" maxLength={150} value={form.mail || ''} onChange={e => set('mail', e.target.value)} />
+        </div>
+        <div className="col-sm-5">
+          <label className="form-label small fw-semibold">Teléfono <span className="text-secondary fw-normal">(opcional)</span></label>
+          <input type="tel" className="form-control" maxLength={30} value={form.telefono || ''} onChange={e => set('telefono', e.target.value)} />
+        </div>
+      </div>
+      <label className="form-label small fw-semibold">Edificios que le habilitás</label>
+      {misConsorcios.map(c => (
+        <label className="data-row" key={c.id} style={{ cursor: 'pointer' }}>
+          <span className="sr-fila">
+            <Avatar img={c.img} iniciales={c.nombre.slice(0, 2).toUpperCase()} clase="sr-avatar" />
+            <span className="sr-textos"><span className="sr-titulo">{c.nombre}</span>{c.direccion && <span className="sr-sub">{c.direccion}</span>}</span>
+          </span>
+          <input type="checkbox" className="form-check-input m-0" checked={form.consorcios?.includes(c.id) || false} onChange={() => alternar(c.id)} />
+        </label>
+      ))}
+      {!misConsorcios.length && <p className="small text-secondary">Todavía no tenés edificios. Se los podés asignar después.</p>}
+      <div className="form-text mt-2">
+        Le llega un mail con un enlace para elegir su contraseña (vence en 7 días). Cada asistente se suma al costo mensual de tu plan.
+      </div>
+    </Modal>
+  )
+}
+
 /** Un asistente del equipo: acceso general, edificios habilitados, tareas e historial de actividad. */
-function TarjetaAsistente({ a, misConsorcios, accion, ocupado }) {
-  const [abierto, setAbierto] = useState(false)
+function TarjetaAsistente({ a, misConsorcios, accion, ocupado, abrir }) {
+  const avisar = useAvisos()
+  const [abierto, setAbierto] = useState(abrir)
   const [tarea, setTarea] = useState('')
   const [asignar, setAsignar] = useState('')
   const hacer = (campos, opciones) => accion({ id_asistente: a.id, ...campos }, {}, { quedarse: true, ...opciones })
@@ -119,7 +170,18 @@ function TarjetaAsistente({ a, misConsorcios, accion, ocupado }) {
           <div className="small mt-1">
             <span className="chip-soft">{a.consorcios.filter(c => c.habilitado).length} edificio(s)</span>{' '}
             <span className="chip-soft">{enProceso} tarea(s) en proceso</span>
+            {a.pendiente && <>{' '}<span className="chip-soft text-warning-emphasis"><i className="bi bi-hourglass-split" /> Falta activar la cuenta</span></>}
           </div>
+          {a.pendiente && (
+            <div className="d-flex gap-2 mt-2 flex-wrap">
+              <button type="button" className="btn btn-outline-primary btn-sm" disabled={ocupado}
+                onClick={() => hacer({ accion: 'reenviar_enlace' })}><i className="bi bi-envelope" /> Reenviar invitación</button>
+              <button type="button" className="btn btn-outline-secondary btn-sm"
+                onClick={() => navigator.clipboard.writeText(a.enlace).then(() => avisar('Enlace copiado. Pasáselo al asistente para que elija su contraseña.', 'success'))}>
+                <i className="bi bi-link-45deg" /> Copiar enlace
+              </button>
+            </div>
+          )}
         </div>
         <div className="form-check form-switch m-0" title="Acceso a CONSORA">
           <input className="form-check-input" type="checkbox" checked={a.habilitado} disabled={ocupado}
@@ -195,6 +257,7 @@ export default function Asistentes() {
   useEffect(cargar, [cargar])
   useSincronizar(cargar)
   const [accion, ocupado] = useAccion('/asistentes/', cargar)
+  const [nuevo, setNuevo] = useState(false)
   useTitulo('Asistentes', 'Gestioná las cuentas de tu equipo y sus permisos')
 
   if (error) return <ErrorCarga error={error} />
@@ -203,6 +266,11 @@ export default function Asistentes() {
 
   return (
     <>
+      <div className="d-flex justify-content-end mb-3">
+        <button type="button" className="btn btn-primary btn-sm px-3" onClick={() => setNuevo(true)}>
+          <i className="bi bi-person-plus me-1" /> Agregar asistente
+        </button>
+      </div>
       <div className="row g-3 mb-4">
         {[['bi-people', datos.asistentes.length, 'Asistentes'], ['bi-person-check', activos, 'Habilitados'],
           ['bi-buildings', datos.mis_consorcios.length, 'Tus consorcios']].map(([i, v, t]) => (
@@ -214,8 +282,9 @@ export default function Asistentes() {
           </div>
         ))}
       </div>
-      {datos.asistentes.map(a => <TarjetaAsistente key={a.id} a={a} misConsorcios={datos.mis_consorcios} accion={accion} ocupado={ocupado} />)}
-      {!datos.asistentes.length && <Vacio icono="bi-person-badge" titulo="Todavía no tenés asistentes" texto="Las cuentas de tu equipo van a aparecer acá." />}
+      {datos.asistentes.map(a => <TarjetaAsistente key={a.id} a={a} misConsorcios={datos.mis_consorcios} accion={accion} ocupado={ocupado} abrir={false} />)}
+      {!datos.asistentes.length && <Vacio icono="bi-person-badge" titulo="Todavía no tenés asistentes" texto='Sumá a tu equipo con "Agregar asistente".' />}
+      <NuevoAsistente abierto={nuevo} onCerrar={() => setNuevo(false)} misConsorcios={datos.mis_consorcios} accion={accion} ocupado={ocupado} />
     </>
   )
 }

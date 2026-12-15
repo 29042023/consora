@@ -202,3 +202,27 @@ body.modal-open { overflow: hidden; }
 /* Cuenta: aviso del reparto del costo de CONSORA en las expensas */
 .nota-reparto { display: flex; gap: 10px; align-items: flex-start; background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; border-radius: 10px; padding: 10px 12px; font-size: .82rem; }
 .nota-reparto .bi { font-size: 1rem; margin-top: 1px; }
+
+/* Chat: panel "Tu equipo" (administración y asistentes del mismo equipo) */
+.chat-equipo { border-bottom: 1px solid #f1f5f9; padding: 4px 0 6px; max-height: 40%; overflow-y: auto; flex-shrink: 0; }
+.chat-equipo-titulo {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; background: none;
+  padding: 8px 16px 4px; font-size: .78rem; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .02em;
+}
+.chat-equipo-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: none; text-align: left;
+  padding: 6px 16px; position: relative; color: inherit;
+}
+.chat-equipo-item:hover { background: #f8fafc; }
+.chat-equipo-item.selected { background: #eff6ff; }
+.chat-equipo-avatar {
+  width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: .75rem; color: #fff; flex-shrink: 0; overflow: hidden;
+}
+.chat-equipo-avatar.bg-asistente { background: #8b5cf6; }
+.chat-equipo-avatar.bg-admin { background: #0ea5e9; }
+.chat-equipo-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.chat-equipo-textos { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.chat-equipo-nombre { font-weight: 600; font-size: .84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-equipo-rol { font-size: .7rem; color: #94a3b8; }
+.chat-equipo-icono { color: var(--primary, #1e3a5f); font-size: .95rem; }

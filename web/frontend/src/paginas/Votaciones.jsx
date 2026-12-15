@@ -109,7 +109,7 @@ export default function Votaciones() {
       <div className="page-header-row d-flex flex-wrap align-items-center justify-content-between gap-3">
         <div>
           <h2>{filtrado ? `Votaciones de ${filtrado.nombre}` : 'Votaciones'}</h2>
-          <p>Los propietarios votan; el administrador crea, cierra y registra la contratación.</p>
+          <p>Los propietarios votan; la administración y sus asistentes crean, cierran y registran la contratación.</p>
         </div>
         {datos.puede_gestionar && (
           <button type="button" className="btn btn-primary btn-sm px-3" disabled={!datos.mis_consorcios.length} onClick={() => setModal(true)}>

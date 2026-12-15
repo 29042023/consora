@@ -22,7 +22,7 @@ from rest_framework.decorators import api_view, authentication_classes, permissi
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
-from . import api_auth, avisos, cambio_cuenta, comprobantes, estado, google_meet, mercadopago, remocion, renovacion, seguridad, views
+from . import alta_asistentes, api_auth, avisos, cambio_cuenta, comprobantes, estado, google_meet, mercadopago, remocion, renovacion, seguridad, views
 from .comprobantes import MEDIOS_PAGO, datos_pago
 from .models import (
     Usuario, Consorcio, Factura, FormaPagoContrato, ContratoProveedor, Historial, HistorialConsorcio, VotacionContrato,
@@ -584,7 +584,7 @@ def _votacion(v, usuario=None):
         'id': v.pk, 'tipo': v.tipo, 'tipo_texto': v.get_tipo_display(), 'detalle': v.detalle,
         'fecha': _hora_local(v.fecha), 'fecha_limite': _hora_local(v.fecha_limite),
         'abierta': v.abierta, 'lanzada': v.lanzada, 'consorcio': _consorcio(v.consorcio),
-        'gestiona': usuario is not None and v.consorcio.representante_id == usuario.pk and v.tipo not in (Votacion.RENOVACION, Votacion.REMOCION, Votacion.CAMBIO_CUENTA),
+        'gestiona': usuario is not None and views._gestiona_consorcio(usuario, v.consorcio) and v.tipo not in (Votacion.RENOVACION, Votacion.REMOCION, Votacion.CAMBIO_CUENTA),
     }
 
 
@@ -594,8 +594,8 @@ def votaciones(request):
     if not _rol_permitido(u, ASISTENTE, PROPIETARIO):
         return _error('No tenés acceso a las votaciones.', status=403)
     if request.method == 'POST':
-        if not _es_admin(u):
-            return _error('Solo la administración crea votaciones.', status=403)
+        if not views._gestiona(u):
+            return _error('Solo la administración y sus asistentes crean votaciones.', status=403)
         return _delegar(request, views.votaciones)
     renovacion.actualizar()
 
@@ -617,8 +617,8 @@ def votaciones(request):
         'votaciones': [{**_votacion(v, u), 'cant_votos': v.cant_votos, 'cant_propuestas': v.cant_propuestas,
                         'ya_vote': v.pk in mis_votos} for v in lista],
         'mis_consorcios': [_consorcio(c) for c in mis_consorcios],
-        'puede_gestionar': _es_admin(u),
-        'proveedores': _proveedores_activos() if _es_admin(u) else [],
+        'puede_gestionar': views._gestiona(u),
+        'proveedores': _proveedores_activos() if views._gestiona(u) else [],
         'limite_sugerido': (timezone.localtime() + timedelta(days=7)).strftime('%Y-%m-%dT%H:%M'),
         'ahora_min': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
     })
@@ -686,8 +686,8 @@ def _reunion(r):
 def reuniones(request):
     u = request.user
     if request.method == 'POST':
-        if not _es_admin(u):
-            return _error('Solo la administración crea reuniones.', status=403)
+        if not views._gestiona(u):
+            return _error('Solo la administración y sus asistentes crean reuniones.', status=403)
         return _delegar(request, views.reuniones)
 
     mis_consorcios = _consorcios_del_usuario(u).order_by('name_consorcio')
@@ -704,13 +704,15 @@ def reuniones(request):
         lista = lista.filter(fecha_fin__gt=ahora).exclude(estado=Reunion.CANCELADA).order_by('fecha_inicio')
     lista = list(lista)
     respuestas = dict(ReunionParticipante.objects.filter(usuario=u, reunion__in=lista).values_list('reunion_id', 'respuesta'))
-    vinculada = GoogleCuenta.objects.filter(usuario=u).first() if _es_admin(u) else None
+    vinculada = views._google_de(u) if views._gestiona(u) else None
     return Response({
         'reuniones': [{**_reunion(r), 'cant_confirmados': r.cant_confirmados, 'tiene_link': bool(r.meet_link),
                        'mi_respuesta': respuestas.get(r.pk)} for r in lista],
         'mis_consorcios': [_consorcio(c) for c in mis_consorcios],
-        'puede_gestionar': _es_admin(u),
-        'proveedores': _proveedores_activos() if _es_admin(u) else [],
+        'puede_gestionar': views._gestiona(u),
+        'proveedores': _proveedores_activos() if views._gestiona(u) else [],
+        'google_es_propia': vinculada is not None and vinculada.usuario_id == u.pk,
+        'puede_vincular': _es_admin(u),  # el asistente usa la cuenta de Google de su administración
         'duraciones': [{'minutos': m, 'texto': t} for m, t in views.DURACIONES_REUNION],
         'inicio_sugerido': (timezone.localtime() + timedelta(days=3)).replace(hour=19, minute=0).strftime('%Y-%m-%dT%H:%M'),
         'ahora_min': timezone.localtime().strftime('%Y-%m-%dT%H:%M'),
@@ -753,7 +755,7 @@ def reunion_detalle(request, id_reunion):
         'tipos_doc': [{'valor': v, 'texto': t} for v, t in DocReunion.TIPOS],
         'proveedores': _proveedores_activos(excluir=[p.usuario_id for p in participantes]) if gestiona else [],
         'google_disponible': google_meet.disponible(),
-        'google_vinculada': GoogleCuenta.objects.filter(usuario=u).exists() if gestiona else False,
+        'google_vinculada': (google_meet.cuenta_de(r) or views._google_de(u)) is not None if gestiona else False,
     })
 
 
@@ -1014,7 +1016,25 @@ def chats(request):
             '_orden': ultimo.enviado_en if ultimo else ahora,
         })
     salida.sort(key=lambda x: x.pop('_orden'), reverse=True)
-    return Response({'chats': salida})
+    return Response({'chats': salida, 'equipo': _equipo(u, salida)})
+
+
+def _equipo(u, chats):
+    """Compañeros de trabajo para el panel del chat: la administración ve a sus asistentes; el asistente,
+    a su administración y a los demás asistentes del mismo equipo. Con el chat que ya tienen, si existe."""
+    if _es_admin(u):
+        admin_id = u.pk
+    else:
+        a = Asistente.objects.filter(usuario=u).first()
+        if a is None:
+            return []
+        admin_id = a.admin_id
+    personas = [x.usuario for x in Asistente.objects.select_related('usuario__rol').filter(admin_id=admin_id, habilitado=True)
+                .order_by('usuario__name_surname') if x.usuario_id != u.pk and not alta_asistentes.pendiente(x.usuario)]
+    if admin_id != u.pk:
+        personas.insert(0, Usuario.objects.select_related('rol').get(pk=admin_id))
+    chat_de = {c['otro']['id']: c['id'] for c in chats if c['otro']}
+    return [{**_persona(p), 'rol': p.rol.rol, 'es_admin': p.pk == admin_id, 'chat_id': chat_de.get(p.pk)} for p in personas]
 
 
 @api_view(['GET', 'POST'])
@@ -1186,9 +1206,12 @@ def asistentes(request):
     for a in lista:
         tareas = sorted(a.usuario.tareas.all(), key=lambda t: t.completada)
         historial = a.usuario.historial_generado.select_related('motivo').order_by('-creado_en')[:10]
+        pendiente = alta_asistentes.pendiente(a.usuario)
         salida.append({
             'id': a.pk, 'usuario': {**_persona(a.usuario), 'mail': a.usuario.mail, 'telefono': a.usuario.phone},
             'habilitado': a.habilitado, 'creado_en': _fecha(a.creado_en),
+            # Todavía no eligió su contraseña: la administración puede reenviarle o copiarle el enlace
+            'pendiente': pendiente, 'enlace': alta_asistentes.enlace(request, a.usuario) if pendiente else None,
             'consorcios': [{'id_asignacion': x.pk, **_consorcio(x.consorcio), 'habilitado': x.habilitado}
                            for x in a.consorcios_asignados.all()],
             'tareas': [{'id': t.pk, 'descripcion': t.descripcion, 'completada': t.completada, 'fecha': _fecha(t.created_at)} for t in tareas],
