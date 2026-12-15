@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useSesion } from './sesion'
 import Layout, { RUTAS_SISTEMA } from './componentes/Layout'
 import Login from './paginas/Login'
@@ -44,8 +45,24 @@ function Protegida({ children }) {
   return <Layout>{children}</Layout>
 }
 
+/** Le pasa a Sora-bot (static/js/sorabot.js) quién está logueado, en qué pantalla está y cómo navegar. */
+function PuenteSoraBot() {
+  const { usuario } = useSesion()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (usuario === undefined) return
+    const datos = { usuario, ruta: pathname, ir: ruta => navigate(ruta) }
+    window.__soraCtx = datos
+    window.SoraBot?.contexto(datos)
+  }, [usuario, pathname, navigate])
+  return null
+}
+
 export default function App() {
   return (
+    <>
+    <PuenteSoraBot />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Protegida><Inicio /></Protegida>} />
@@ -84,5 +101,6 @@ export default function App() {
       <Route path="/manual" element={<Protegida><Manual /></Protegida>} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   )
 }
