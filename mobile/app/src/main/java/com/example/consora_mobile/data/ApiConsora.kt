@@ -51,6 +51,13 @@ object ApiConsora {
         return r.getJSONObject("usuario")
     }
 
+    /**
+     * Pide el mail para elegir una contraseña nueva. El servidor responde siempre el mismo mensaje,
+     * exista o no la cuenta, para no revelar qué emails están registrados.
+     */
+    suspend fun recuperar(context: Context, email: String): String =
+        pedir(context, "POST", "/api/recuperar/", JSONObject().put("email", email), conToken = false).optString("mensaje")
+
     suspend fun get(context: Context, ruta: String): JSONObject = pedir(context, "GET", ruta, null, conToken = true)
 
     suspend fun post(context: Context, ruta: String, datos: JSONObject): JSONObject = pedir(context, "POST", ruta, datos, conToken = true)

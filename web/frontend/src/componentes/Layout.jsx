@@ -196,6 +196,7 @@ function MenuSistema() {
         <Item a="/" icono="bi-grid-1x2">Inicio</Item>
         <Item a="/solicitudes" icono="bi-person-check">Solicitudes de alta</Item>
         <Item a="/planes" icono="bi-tags">Planes y precios</Item>
+        <Item a="/tipos-reclamo" icono="bi-exclamation-triangle">Tipos de reclamo</Item>
         <Item a="/consultas" icono="bi-chat-square-text">Consultas</Item>
       </Grupo>
       <Grupo titulo="MARKETPLACE">
@@ -211,7 +212,7 @@ function MenuSistema() {
 }
 
 /** Rutas de la app que usa el administrador del sistema; las demás lo llevan al inicio. */
-export const RUTAS_SISTEMA = ['/', '/solicitudes', '/planes', '/consultas', '/marketplace', '/chat', '/cuenta', '/manual']
+export const RUTAS_SISTEMA = ['/', '/solicitudes', '/planes', '/tipos-reclamo', '/consultas', '/marketplace', '/chat', '/cuenta', '/manual']
 
 function MenuAdmin() {
   const { pathname } = useLocation()

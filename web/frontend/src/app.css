@@ -233,3 +233,7 @@ body.modal-open { overflow: hidden; }
 .login-salidas a:hover { text-decoration: underline; }
 .login-options a.secure-login { color: #2563eb; text-decoration: none; }
 .login-options a.secure-login:hover { text-decoration: underline; }
+
+/* Reclamo abierto desde el mail de aviso urgente */
+.reclamo-card.destacado { box-shadow: 0 0 0 3px var(--p-suave), 0 6px 22px rgba(15,23,42,.12); animation: reclamo-destacado 1.6s ease-out 2; }
+@keyframes reclamo-destacado { 0% { box-shadow: 0 0 0 0 var(--p); } 100% { box-shadow: 0 0 0 3px var(--p-suave), 0 6px 22px rgba(15,23,42,.12); } }

@@ -180,7 +180,10 @@ function BandejaReclamos() {
   const [error, setError] = useState('')
   // Desde la tarjeta de un edificio se llega con ?consorcio= (y a veces ?prioridad=)
   const [consorcio, setConsorcio] = useState(params.get('consorcio') || '')
-  const [estado, setEstado] = useState('abiertos')
+  // Desde el mail de un reclamo urgente se llega con ?reclamo=: se muestra resaltado aunque ya esté resuelto
+  const destacado = params.get('reclamo')
+  const enfocado = useRef(false)
+  const [estado, setEstado] = useState(destacado ? 'todos' : 'abiertos')
   const [prioridad, setPrioridad] = useState(PRIORIDAD[params.get('prioridad')] ? params.get('prioridad') : '')
   const [resolver, setResolver] = useState(null)
   const [respuesta, setRespuesta] = useState('')
@@ -193,6 +196,11 @@ function BandejaReclamos() {
   }, [consorcio, estado, prioridad])
   useEffect(() => { cargar() }, [cargar])
   useSincronizar(cargar)
+  useEffect(() => {
+    if (!datos || !destacado || enfocado.current) return
+    const el = document.getElementById('reclamo-' + destacado)
+    if (el) { enfocado.current = true; el.scrollIntoView({ behavior: 'smooth', block: 'center' }) }
+  }, [datos, destacado])
 
   const accion = async (r, a, texto) => {
     try {
@@ -253,7 +261,7 @@ function BandejaReclamos() {
           {datos.reclamos.map(r => {
             const p = PRIORIDAD[r.prioridad]
             return (
-              <div key={r.id} className={`reclamo-card ${p.clase}${r.estado === 'resuelto' ? ' resuelto' : ''}`}>
+              <div key={r.id} id={'reclamo-' + r.id} className={`reclamo-card ${p.clase}${r.estado === 'resuelto' ? ' resuelto' : ''}${String(r.id) === destacado ? ' destacado' : ''}`}>
                 <div className="reclamo-icono"><i className={'bi ' + r.icono} /></div>
                 <div className="flex-grow-1 min-w-0">
                   <div className="d-flex flex-wrap align-items-center gap-2 mb-1">

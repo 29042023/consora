@@ -118,10 +118,21 @@ def equipo(consorcio):
 # ---------------------------------------------------------------------------
 
 def _texto_reclamo(r):
-    lugar = f' en {r.ubicacion}' if r.ubicacion else ''
-    unidad = f' (unidad {r.unidad})' if r.unidad else ''
-    return (f'{r.consorcio.name_consorcio}: {r.usuario.name_surname}{unidad} informó «{r.tipo.nombre}»{lugar}.\n'
-            f'Descripción: {r.descripcion}')
+    """El reclamo completo, para atenderlo desde el mail sin entrar a la plataforma.
+    Las líneas «Dato: valor» se muestran como ficha en el mail con diseño (correo.py)."""
+    v = r.usuario
+    datos = [('Tipo', r.tipo.nombre), ('Prioridad', r.get_prioridad_display()),
+             ('Edificio', f'{r.consorcio.name_consorcio} · {r.consorcio.direccion}' if r.consorcio.direccion
+              else r.consorcio.name_consorcio),
+             ('Unidad', r.unidad), ('Lugar', r.ubicacion), ('Cargado por', v.name_surname),
+             ('Teléfono', v.phone), ('Email', v.mail),
+             ('Fecha', timezone.localtime(r.creado_en).strftime('%d/%m/%Y %H:%M') + ' h')]
+    ficha = '\n'.join(f'{k}: {val}' for k, val in datos if val)
+    return f'{ficha}\n\nLo que contó el vecino:\n«{r.descripcion.strip()}»'
+
+
+def _link_reclamo(r):
+    return f'/app/notificaciones?reclamo={r.pk}'
 
 
 def reclamo_nuevo(r):
@@ -132,10 +143,11 @@ def reclamo_nuevo(r):
     for u in equipo(r.consorcio):
         avisar(u, f'Reclamo urgente · {r.tipo.nombre}',
                f'{r.consorcio.name_consorcio}{" · " + r.ubicacion if r.ubicacion else ""}. Revisá la gravedad.',
-               tipo='reclamo', link='/app/reclamos', consorcio=r.consorcio,
+               tipo='reclamo', link=_link_reclamo(r), consorcio=r.consorcio,
                asunto=f'Reclamo urgente en {r.consorcio.name_consorcio}: {r.tipo.nombre}',
-               texto_mail=_texto_reclamo(r) + '\n\nRevisá la gravedad y atendelo cuanto antes. '
-                                               'Si hay riesgo para las personas, llamá a emergencias.')
+               texto_mail=f'Un vecino cargó un reclamo de prioridad alta en {r.consorcio.name_consorcio}.\n\n'
+                          + _texto_reclamo(r) + '\n\nRevisá la gravedad y atendelo cuanto antes. '
+                                                 'Si hay riesgo para las personas, llamá a emergencias.')
 
 
 def reclamos_sin_atender(ahora=None):
@@ -153,9 +165,9 @@ def reclamos_sin_atender(ahora=None):
         for u in equipo(r.consorcio):
             avisar(u, f'Reclamo urgente sin atender · {r.tipo.nombre}',
                    f'{r.consorcio.name_consorcio}: lleva {horas} h pendiente.', tipo='reclamo',
-                   link='/app/reclamos', consorcio=r.consorcio,
+                   link=_link_reclamo(r), consorcio=r.consorcio,
                    asunto=f'Sigue sin atender: reclamo urgente en {r.consorcio.name_consorcio}',
-                   texto_mail=_texto_reclamo(r) + f'\n\nEl reclamo lleva {horas} horas pendiente. '
+                   texto_mail=f'Este reclamo urgente lleva {horas} horas pendiente.\n\n' + _texto_reclamo(r) + '\n\n'
                                                    'Marcalo «En curso» cuando lo estés atendiendo.')
         n += 1
     return n

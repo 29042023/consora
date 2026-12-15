@@ -238,11 +238,14 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        showMessage(
-            forgotMessage,
-            "Si el email existe, recibirás las instrucciones para recuperar tu cuenta.",
-            "success"
-        );
+        // Pide el enlace al servidor; la respuesta es la misma exista o no la cuenta
+        const boton = forgotForm.querySelector("button[type=submit]");
+        boton.disabled = true;
+        fetch("/recuperar/", { method: "POST", body: new FormData(forgotForm), credentials: "same-origin" })
+            .then((r) => r.json())
+            .then((d) => showMessage(forgotMessage, d.mensaje, "success"))
+            .catch(() => showMessage(forgotMessage, "No pudimos enviar el pedido. Probá de nuevo en unos minutos.", "danger"))
+            .finally(() => { boton.disabled = false; });
     });
 
 });

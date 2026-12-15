@@ -29,6 +29,9 @@
     <string name="forgot_message">Te enviaremos un correo con las instrucciones para restablecer tu contraseña.</string>
     <string name="forgot_send">Enviar</string>
     <string name="cancel">Cancelar</string>
+    <string name="forgot_sin_servidor">La recuperación de la contraseña necesita conexión con el servidor de CONSORA.</string>
+    <string name="forgot_error">No pudimos enviar el pedido. Revisá tu conexión y probá de nuevo.</string>
+    <string name="forgot_entendido">Entendido</string>
     <string name="forgot_sent">Si el correo está registrado, recibirás las instrucciones</string>
 
     <string name="todo_backend">Pendiente: conectar con la API</string>

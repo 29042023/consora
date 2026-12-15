@@ -1,5 +1,5 @@
 from django.urls import path, re_path
-from . import alta_asistentes, altas_proveedores, api, sincronizar, api_modulos, consultas, planes, registro, registro_edificios, remocion, renovacion, views
+from . import alta_asistentes, altas_proveedores, api, sincronizar, api_modulos, consultas, planes, recuperar, registro, tipos_reclamo, registro_edificios, remocion, renovacion, views
 
 urlpatterns = [
     path('', views.index, name='index'),
@@ -14,6 +14,9 @@ urlpatterns = [
     path('registro/edificio/', registro_edificios.solicitar, name='registro_edificio'),
     path('registro/propietario/<str:token>/', registro_edificios.crear_cuenta, name='registro_propietario'),
     path('registro/asistente/<str:token>/', alta_asistentes.activar, name='registro_asistente'),
+    path('recuperar/', recuperar.pedir, name='recuperar_pedir'),
+    path('recuperar/<str:token>/', recuperar.nueva, name='recuperar_nueva'),
+    path('api/recuperar/', recuperar.pedir_api),
     path('api/solicitudes/proveedores/', altas_proveedores.solicitudes),
     path('api/solicitudes/proveedores/<int:id_solicitud>/', altas_proveedores.revisar),
     path('api/solicitudes/edificios/', registro_edificios.solicitudes),
@@ -25,6 +28,8 @@ urlpatterns = [
     path('contacto/', consultas.contacto, name='contacto'),
     path('api/planes/', planes.planes),
     path('api/planes/<int:id_plan>/', planes.plan),
+    path('api/tipos-reclamo/', tipos_reclamo.tipos),
+    path('api/tipos-reclamo/<int:id_tipo>/', tipos_reclamo.tipo),
     path('api/solicitudes/<int:id_solicitud>/', registro.revisar_solicitud),
     path('panel/', views.dashboard, name='dashboard'),
     path('panel/asistentes/', views.asistentes, name='asistentes'),

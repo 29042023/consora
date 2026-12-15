@@ -25,7 +25,7 @@ class ReclamoRemoto(private val context: Context) {
     suspend fun tipos(): List<TipoReclamo> =
         VotacionRemota.objetos(ApiConsora.get(context, "/api/reclamos/").getJSONArray("tipos")).map { t ->
             val local = tipoLocal(t.getString("nombre"))
-            TipoReclamo(-t.getLong("id"), t.optString("codigo"), t.getString("nombre"), t.optString("categoria"),
+            TipoReclamo(-t.getLong("id"), local?.first ?: codigoPorIcono(t.optString("icono")), t.getString("nombre"), t.optString("categoria"),
                 t.optString("descripcion"), local?.second ?: Reclamo.BAJA)
         }
 
@@ -49,9 +49,10 @@ class ReclamoRemoto(private val context: Context) {
                 .firstOrNull { it.getString("nombre").equals(nombre, ignoreCase = true) }?.getLong("id")
                 ?: throw ApiConsora.ApiException(404, "Ese consorcio todavía no está en el servidor.")
         }
-        ApiConsora.post(context, "/api/reclamos/", JSONObject()
+        val respuesta = ApiConsora.post(context, "/api/reclamos/", JSONObject()
             .put("consorcio", idServidor).put("tipo", -tipo.id).put("ubicacion", ubicacion).put("descripcion", descripcion))
-        tipo.prioridad
+        // Los tipos que agrega el administrador del sistema no están en la base local: la prioridad la dice el servidor
+        respuesta.optString("prioridad").ifBlank { tipo.prioridad }
     } catch (e: ApiConsora.ApiException) {
         avisar(e.message)
         null
@@ -102,7 +103,7 @@ class ReclamoRemoto(private val context: Context) {
             vecino = vecino?.getString("nombre") ?: "",
             imgVecino = null,
             unidad = VotacionRemota.texto(j, "unidad"),
-            codigoTipo = local?.first ?: "",
+            codigoTipo = local?.first ?: codigoPorIcono(j.optString("icono")),
             tipo = tipo,
             prioridad = VotacionRemota.texto(j, "prioridad") ?: local?.second ?: Reclamo.BAJA,
             ubicacion = VotacionRemota.texto(j, "ubicacion"),
@@ -116,6 +117,26 @@ class ReclamoRemoto(private val context: Context) {
     }
 
     /** (código, prioridad) del tipo en la base local. */
+    /**
+     * Los tipos que agrega el administrador del sistema no están en la base local: el ícono de la app se elige
+     * por el ícono que se le puso en la web (Bootstrap Icons).
+     */
+    private fun codigoPorIcono(icono: String): String = when {
+        icono.contains("fire") || icono.contains("exclamation-octagon") -> "gas"
+        icono.contains("lightning") -> "electricidad"
+        icono.contains("lightbulb") -> "luz_comun"
+        icono.contains("water") || icono.contains("droplet") -> "inundacion"
+        icono.contains("arrow-down-up") || icono.contains("person-fill-lock") -> "ascensor"
+        icono.contains("door") || icono.contains("key") || icono.contains("shield") || icono.contains("camera") -> "acceso"
+        icono.contains("volume") -> "ruidos"
+        icono.contains("stars") || icono.contains("trash") -> "limpieza"
+        icono.contains("tools") || icono.contains("paint") || icono.contains("tree") || icono.contains("bug") -> "mantenimiento"
+        icono.contains("plug") || icono.contains("wifi") || icono.contains("telephone") || icono.contains("thermometer")
+            || icono.contains("snow") -> "servicio"
+        icono.contains("signpost") -> "pasillo"
+        else -> "otro"
+    }
+
     private suspend fun tipoLocal(nombre: String): Pair<String, String>? = withContext(Dispatchers.IO) {
         db.readableDatabase.rawQuery("SELECT codigo, prioridad FROM tipo_reclamo WHERE nombre = ? COLLATE NOCASE", arrayOf(nombre))
             .use { if (it.moveToFirst()) it.getString(0) to it.getString(1) else null }

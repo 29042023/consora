@@ -22,6 +22,8 @@ def _etiqueta(url):
         return 'Crear mi cuenta'
     if '/login' in url:
         return 'Ingresar a CONSORA'
+    if 'reclamo=' in url:
+        return 'Ver el reclamo'
     return 'Ver en CONSORA'
 
 
@@ -50,6 +52,34 @@ def _parrafo(html, estilo=''):
     return f'<p style="margin:0 0 16px;font-size:15px;line-height:24px;color:#334155;{estilo}">{html}</p>'
 
 
+FILA_FICHA = re.compile(r'^([^:\n]{2,22}): (.+)$')
+
+
+def _ficha(p):
+    """Tres o más renglones «Dato: valor» seguidos (por ejemplo, los datos de un reclamo) se muestran como ficha."""
+    lineas = p.split('\n')
+    filas = [FILA_FICHA.match(x) for x in lineas]
+    if len(lineas) < 3 or not all(filas) or any('://' in m.group(1) for m in filas):
+        return None
+    html = []
+    for m in filas:
+        dato, valor = m.group(1), m.group(2)
+        if dato == 'Prioridad' and valor == 'Alta':
+            valor_html = ('<span style="display:inline-block;padding:2px 10px;border-radius:999px;background:#fee2e2;'
+                          'color:#b91c1c;font-weight:700;font-size:13px">Alta</span>')
+        elif dato in ('Teléfono', 'Email'):
+            destino = ('tel:' + re.sub(r'[^\d+]', '', valor)) if dato == 'Teléfono' else 'mailto:' + valor
+            valor_html = f'<a href="{escape(destino)}" style="color:{AZUL};font-weight:600;text-decoration:none">{escape(valor)}</a>'
+        else:
+            valor_html = f'<b style="color:#0f172a;font-weight:600">{_enlaces(valor)}</b>'
+        html.append(f'<tr><td style="padding:7px 12px 7px 0;font-size:13px;color:#64748b;white-space:nowrap;vertical-align:top;'
+                    f'border-bottom:1px solid #e2e8f0">{escape(dato)}</td>'
+                    f'<td style="padding:7px 0;font-size:14px;line-height:21px;color:#0f172a;border-bottom:1px solid #e2e8f0">{valor_html}</td></tr>')
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            f'style="margin:0 0 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:6px 16px">'
+            f'{"".join(html)}</table>')
+
+
 def _cuerpo(texto):
     bloques, pie = [], ''
     for p in (b.strip() for b in texto.replace('\r\n', '\n').split('\n\n')):
@@ -63,6 +93,10 @@ def _cuerpo(texto):
             continue
         if re.fullmatch(r'Hola(, [^\n]+)?:', p):
             bloques.append(_parrafo(escape(p), 'font-size:17px;font-weight:600;color:#0f172a'))
+            continue
+        ficha = _ficha(p)
+        if ficha:
+            bloques.append(ficha)
             continue
         m = URL.search(p)
         if m and m.end() == len(p) and '\n' not in p:

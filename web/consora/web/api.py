@@ -1648,7 +1648,7 @@ def reclamos(request):
             mensaje = 'Le avisamos al administrador.'
             if tipo.prioridad == TipoReclamo.ALTA:
                 mensaje += ' Si hay riesgo, llamá también a emergencias.'
-            return Response({'ok': True, 'mensaje': mensaje, 'reclamo': _reclamo(r)}, status=201)
+            return Response({'ok': True, 'mensaje': mensaje, 'prioridad': r.prioridad, 'reclamo': _reclamo(r)}, status=201)
 
         mios = Reclamo.objects.filter(usuario=u, consorcio=unidad.consorcio).select_related('tipo', 'consorcio')
         return Response({

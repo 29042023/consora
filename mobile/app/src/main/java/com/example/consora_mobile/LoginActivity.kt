@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import com.example.consora_mobile.data.ApiConsora
 import com.example.consora_mobile.data.EstadoServicios
 import com.example.consora_mobile.data.GoogleLogin
 import com.example.consora_mobile.data.LoginException
@@ -203,10 +204,27 @@ class LoginActivity : AppCompatActivity() {
                 val error = validateEmail(et.text?.toString()?.trim().orEmpty())
                 if (error != null) {
                     til.error = getString(error)
-                } else {
-                    // TODO: llamar al endpoint de recuperación de contraseña
-                    Toast.makeText(this, R.string.forgot_sent, Toast.LENGTH_LONG).show()
+                } else if (!ApiConsora.configurado) {
+                    // Versión de demostración sin servidor: no hay a dónde mandar el mail
+                    Toast.makeText(this, R.string.forgot_sin_servidor, Toast.LENGTH_LONG).show()
                     dialog.dismiss()
+                } else {
+                    val boton = dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                    boton.isEnabled = false
+                    lifecycleScope.launch {
+                        try {
+                            val mensaje = ApiConsora.recuperar(this@LoginActivity, et.text.toString().trim())
+                            MaterialAlertDialogBuilder(this@LoginActivity)
+                                .setTitle(R.string.forgot_title)
+                                .setMessage(mensaje.ifBlank { getString(R.string.forgot_sent) })
+                                .setPositiveButton(R.string.forgot_entendido, null)
+                                .show()
+                            dialog.dismiss()
+                        } catch (e: Exception) {
+                            Toast.makeText(this@LoginActivity, R.string.forgot_error, Toast.LENGTH_LONG).show()
+                            boton.isEnabled = true
+                        }
+                    }
                 }
             }
         }
