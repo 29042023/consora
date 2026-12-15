@@ -146,6 +146,19 @@ def marcar_mercadopago_caido():
     cache.set(CLAVE_MP, True, 120)
 
 
+def _usuario_sesion(request):
+    """Usuario con la sesión iniciada en la web (o None), para el encabezado de las páginas públicas."""
+    pk = request.session.get('usuario_id') if hasattr(request, 'session') else None
+    if not pk:
+        return None
+    from web.models import Usuario
+    u = Usuario.objects.select_related('estado_cuenta').filter(pk=pk).first()
+    if u is None or (u.estado_cuenta and u.estado_cuenta.estado != 'Activa'):
+        return None
+    return u
+
+
 def contexto(request):
-    """Procesador de contexto: `google_caido` y `mp_caido` para las plantillas (se calculan solo si se usan)."""
-    return {'google_caido': SimpleLazyObject(google_caido), 'mp_caido': SimpleLazyObject(mercadopago_caido)}
+    """Procesador de contexto: `google_caido`, `mp_caido` y `usuario_sesion` para las plantillas (se calculan solo si se usan)."""
+    return {'google_caido': SimpleLazyObject(google_caido), 'mp_caido': SimpleLazyObject(mercadopago_caido),
+            'usuario_sesion': SimpleLazyObject(lambda: _usuario_sesion(request))}

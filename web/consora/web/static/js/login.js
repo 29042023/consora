@@ -217,6 +217,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
             forgotModal.show();
         });
+    // Viene de «¿Olvidaste tu contraseña?» de la plataforma (login/?olvide=1): abrir la recuperación
+    if (new URLSearchParams(window.location.search).has("olvide")) {
+        forgotModal.show();
+    }
 
 
     const forgotForm =

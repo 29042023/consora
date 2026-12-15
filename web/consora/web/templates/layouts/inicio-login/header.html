@@ -1,4 +1,4 @@
-{% load static %}
+{% load static consora_tags %}
 <header class="site-header sticky-top">
     <nav class="navbar navbar-expand-lg login-navbar">
         <div class="container">
@@ -32,6 +32,13 @@
                 </ul>
 
                 <div class="nav-actions">
+                    {% if usuario_sesion %}
+                    <!-- Con la sesión iniciada se muestra quién está logueado; al tocarlo vuelve a la plataforma -->
+                    <a href="/app/" class="nav-usuario" title="Volver a CONSORA">
+                        {% if usuario_sesion.img %}<img src="{{ usuario_sesion.img|img_url }}" alt="" class="nav-usuario-foto">{% else %}<span class="nav-usuario-foto">{{ usuario_sesion.iniciales }}</span>{% endif %}
+                        <span class="nav-usuario-texto"><strong>{{ usuario_sesion.name_surname }}</strong><small>{{ usuario_sesion.mail }}</small></span>
+                    </a>
+                    {% else %}
                     <a href="{% url 'login' %}" class="btn btn-outline-primary{% if request.resolver_match.url_name == 'login' %} active{% endif %}">
                         Login
                     </a>
@@ -41,8 +48,17 @@
                     <!-- Desde la landing lleva al login con el formulario de registro abierto -->
                     <a href="{% url 'login' %}?registro=1" class="btn btn-primary">Registrarme</a>
                     {% endif %}
+                    {% endif %}
                 </div>
             </div>
         </div>
     </nav>
 </header>
+<style>
+    .nav-usuario { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; border-radius: 12px; text-decoration: none; color: inherit; }
+    .nav-usuario:hover { background: #f1f5ff; }
+    .nav-usuario-foto { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; display: grid; place-items: center; background: #2563eb; color: #fff; font-weight: 700; font-size: .9rem; }
+    .nav-usuario-texto { display: flex; flex-direction: column; line-height: 1.2; text-align: left; }
+    .nav-usuario-texto strong { font-size: .88rem; color: #111827; white-space: nowrap; }
+    .nav-usuario-texto small { font-size: .8rem; color: #6b7280; white-space: nowrap; }
+</style>

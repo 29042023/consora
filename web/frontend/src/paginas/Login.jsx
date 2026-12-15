@@ -16,6 +16,17 @@ const ERRORES_GOOGLE = {
 export default function Login() {
   const { usuario, ingresar } = useSesion()
   const navigate = useNavigate()
+
+  // La pantalla de ingreso se ve siempre en modo claro, igual que la de la página de presentación
+  useEffect(() => {
+    const html = document.documentElement
+    const tema = html.dataset.tema, bs = html.getAttribute('data-bs-theme')
+    delete html.dataset.tema; html.removeAttribute('data-bs-theme')
+    return () => {
+      if (tema) html.dataset.tema = tema
+      if (bs) html.setAttribute('data-bs-theme', bs)
+    }
+  }, [])
   const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -121,12 +132,19 @@ export default function Login() {
                 <span className="checkmark" />
                 Recordarme
               </label>
-              <span className="secure-login"><i className="bi bi-shield-check" /> Acceso seguro</span>
+              <a className="secure-login" href={`${DJANGO}/login/?olvide=1`}>¿Olvidaste tu contraseña?</a>
             </div>
             <button type="submit" className="login-btn" disabled={enviando}>
               {enviando ? 'Ingresando…' : <>Ingresar <i className="bi bi-arrow-right" /></>}
             </button>
           </form>
+
+          <p className="login-salidas">
+            ¿No tenés cuenta? <a href={`${DJANGO}/login/?registro=1`}>Registrarme</a>
+          </p>
+          <p className="login-salidas">
+            <a href={`${DJANGO}/`}><i className="bi bi-arrow-left" /> Volver al inicio</a>
+          </p>
         </div>
       </section>
     </main>
