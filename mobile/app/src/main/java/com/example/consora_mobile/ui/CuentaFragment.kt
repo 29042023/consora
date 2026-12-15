@@ -127,7 +127,8 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             viewLifecycleOwner.lifecycleScope.launch { perfil.cambiarFoto(u.id, null, u.img); refrescar(R.string.perfil_foto_quitada) }
         }
         accion("🔑  " + getString(R.string.perfil_cambiar_password)) { cambiarPassword(u) }
-        if (!u.esPropietario) accion("🏪  " + getString(R.string.perfil_marketplace)) { editarMarketplace(u) }
+        // Los asistentes trabajan para una administración: no tienen perfil propio en el Marketplace
+        if (!u.esPropietario && !u.esAsistente) accion("🏪  " + getString(R.string.perfil_marketplace)) { editarMarketplace(u) }
 
         // Título del administrador: verlo (para verificarlo), subir otro o eliminarlo
         if (u.administrador != null) viewLifecycleOwner.lifecycleScope.launch {
