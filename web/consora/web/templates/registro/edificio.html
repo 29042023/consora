@@ -105,7 +105,8 @@
                 <button type="button" class="btn btn-outline-primary btn-sm" id="btnGenerar"><i class="bi bi-magic me-1"></i>Generar</button>
             </div>
             <div class="table-responsive">
-                <table class="table align-middle registro-unidades mb-2">
+                <!-- Las filas vacías se ignoran al guardar: no bloquean el envío -->
+                <table class="table align-middle registro-unidades mb-2" data-opcional>
                     <thead><tr><th style="width: 22%">Unidad</th><th style="width: 22%">Tipo</th><th>Mail del propietario</th><th></th></tr></thead>
                     <tbody id="filasUnidades">
                         {% for f in filas %}

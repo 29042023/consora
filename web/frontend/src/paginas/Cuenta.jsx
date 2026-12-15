@@ -118,17 +118,19 @@ export default function Cuenta() {
           </div>
         )}
 
-        {/* Perfil del Marketplace */}
-        <div className="panel-card mb-4" style={{ height: 'auto' }}>
-          <div className="panel-card-header d-flex align-items-center justify-content-between">
-            <h5 className="mb-0">Perfil del Marketplace</h5>
-            <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => abrir('marketplace', { descripcion: c.marketplace?.descripcion || '', link: c.marketplace?.link || '' })}><i className="bi bi-pencil" /> Editar</button>
+        {/* Perfil del Marketplace (los asistentes no tienen: trabajan para una administración) */}
+        {c.rol !== 'Asistente' && (
+          <div className="panel-card mb-4" style={{ height: 'auto' }}>
+            <div className="panel-card-header d-flex align-items-center justify-content-between">
+              <h5 className="mb-0">Perfil del Marketplace</h5>
+              <button type="button" className="btn btn-outline-primary btn-sm" onClick={() => abrir('marketplace', { descripcion: c.marketplace?.descripcion || '', link: c.marketplace?.link || '' })}><i className="bi bi-pencil" /> Editar</button>
+            </div>
+            {c.marketplace?.descripcion ? <p className="mb-1">{c.marketplace.descripcion}</p> : <p className="small text-secondary">Todavía no completaste tu perfil.</p>}
+            {c.marketplace?.link && <a href={c.marketplace.link} target="_blank" rel="noreferrer" className="small">{c.marketplace.link}</a>}
+            <div className="mt-2"><Link to={`/marketplace/proveedor/${c.id}`} className="small fw-semibold">Ver mi perfil <i className="bi bi-arrow-right" /></Link></div>
+            {c.es_admin && <p className="small text-secondary mt-2 mb-0"><i className="bi bi-eye" /> Tu perfil lo ven solo los propietarios de los consorcios; no aparece entre los proveedores.</p>}
           </div>
-          {c.marketplace?.descripcion ? <p className="mb-1">{c.marketplace.descripcion}</p> : <p className="small text-secondary">Todavía no completaste tu perfil.</p>}
-          {c.marketplace?.link && <a href={c.marketplace.link} target="_blank" rel="noreferrer" className="small">{c.marketplace.link}</a>}
-          <div className="mt-2"><Link to={`/marketplace/proveedor/${c.id}`} className="small fw-semibold">Ver mi perfil <i className="bi bi-arrow-right" /></Link></div>
-          {c.es_admin && <p className="small text-secondary mt-2 mb-0"><i className="bi bi-eye" /> Tu perfil lo ven solo los propietarios de los consorcios; no aparece entre los proveedores.</p>}
-        </div>
+        )}
       </div>
 
       <div className="col-lg-6">

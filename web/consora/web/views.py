@@ -760,6 +760,11 @@ def _guardar_archivo(archivo, carpeta):
     return default_storage.save(f"{carpeta}/{uuid.uuid4().hex}{extension}", archivo)
 
 
+def _sin_perfil_marketplace(usuario):
+    """Los asistentes trabajan para una administración: no tienen perfil propio en el Marketplace."""
+    return usuario.rol.rol == ASISTENTE
+
+
 def _perfil_visible(usuario, dueno):
     """Quién puede ver el perfil (con mail y teléfono) de otro usuario.
     Los proveedores son públicos para los usuarios de CONSORA; el perfil de una administración lo ven
@@ -1251,7 +1256,7 @@ def _accion_cuenta(request, usuario):
             messages.success(request, 'Título eliminado.')
 
     # Perfil del Marketplace: descripción y web (se crea si todavía no tenía)
-    elif accion == 'marketplace':
+    elif accion == 'marketplace' and not _sin_perfil_marketplace(usuario):
         link = datos.get('link', '').strip() or None
         if link and not link.startswith(('http://', 'https://')):
             link = 'https://' + link
