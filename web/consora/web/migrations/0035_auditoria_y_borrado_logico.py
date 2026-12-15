@@ -6,6 +6,10 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
+    # Cada tabla se modifica y confirma por separado: en Postgres, una sola transacción con las 72 tablas
+    # se trababa (deadlock) con la versión anterior que seguía atendiendo consultas durante el deploy.
+    atomic = False
+
     dependencies = [
         ('web', '0034_cambio_sistema'),
     ]
