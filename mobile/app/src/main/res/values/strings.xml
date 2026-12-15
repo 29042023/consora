@@ -752,4 +752,14 @@
     <string name="cartelera_publicar">Publicar aviso</string>
     <string name="cartelera_nuevo_comunicado">Nuevo comunicado</string>
     <string name="cambiar_tema">Cambiar entre modo claro y oscuro</string>
+    <!-- Sora-bot, el asistente virtual -->
+    <string name="sorabot_abrir">Abrir chat con Sora-bot</string>
+    <string name="sorabot_nombre">Sora-bot</string>
+    <string name="sorabot_subtitulo">● Asistente virtual de CONSORA</string>
+    <string name="sorabot_reiniciar">Volver a empezar</string>
+    <string name="sorabot_cerrar">Cerrar</string>
+    <string name="sorabot_escribi">Escribí tu pregunta…</string>
+    <string name="sorabot_enviar">Enviar</string>
+    <string name="sorabot_pie">Asistente automático · Para algo puntual, escribile al equipo de CONSORA.</string>
+    <string name="sorabot_volver_inicio">Volver al inicio</string>
 </resources>

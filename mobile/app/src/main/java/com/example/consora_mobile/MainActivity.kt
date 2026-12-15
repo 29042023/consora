@@ -67,6 +67,18 @@ class MainActivity : AppCompatActivity() {
         // Volver a tocar la pestaña actual no hace nada
         bottomNav.setOnItemReselectedListener { }
 
+        // Sora-bot: el botón flotante abre el chat; si la pantalla tiene su propio botón «+», se corre arriba
+        val soraBot = findViewById<View>(R.id.soraBot)
+        soraBot.setOnClickListener {
+            if (usuario != null && supportFragmentManager.findFragmentByTag(SORABOT) == null)
+                com.example.consora_mobile.ui.SoraBotSheet().show(supportFragmentManager, SORABOT)
+        }
+        val contenedor = findViewById<View>(R.id.fragmentContainer)
+        contenedor.viewTreeObserver.addOnGlobalLayoutListener {
+            val fab = contenedor.findViewById<View>(R.id.fab)
+            soraBot.translationY = if (fab != null && fab.isShown) -(fab.height + 12 * resources.displayMetrics.density) else 0f
+        }
+
         val usuarioId = SessionManager(this).usuarioId
         if (usuarioId == null) {
             logout()
@@ -236,6 +248,58 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    /**
+     * Botón de una respuesta de Sora-bot: abre la pantalla de la app equivalente a la de la web.
+     * Lo que la app no tiene (planes, consultas, manual, secciones de la página de inicio) se abre en la web.
+     */
+    fun irDesdeSoraBot(ruta: String?, href: String?, ancla: String?) {
+        val u = usuario
+        fun tab(id: Int): Boolean {
+            if (bottomNav.menu.findItem(id) == null) return false
+            if (bottomNav.selectedItemId == id) showTab(id) else bottomNav.selectedItemId = id
+            return true
+        }
+        fun encima(f: Fragment): Boolean { showOverlay(f); return true }
+        val enApp = ruta != null && u != null && when {
+            ruta == "/" -> tab(bottomNav.menu.getItem(0).itemId)
+            ruta == "/consorcios" -> tab(R.id.nav_consorcios)
+            ruta == "/chat" -> tab(R.id.nav_chats)
+            ruta == "/agenda" -> tab(R.id.nav_agenda)
+            ruta == "/marketplace" -> puedeVerProveedores && tab(R.id.nav_marketplace)
+            ruta == "/asistentes" -> tab(R.id.nav_asistentes)
+            ruta == "/solicitudes" -> tab(R.id.nav_solicitudes)
+            ruta == "/reservas" -> tab(R.id.nav_reservas) || tab(R.id.nav_consorcios)
+            ruta == "/reuniones" -> tab(R.id.nav_reuniones) || encima(com.example.consora_mobile.ui.ReunionesFragment.newInstance())
+            ruta == "/cuenta" -> { showCuenta(); true }
+            ruta == "/expensas" && u.esPropietario -> encima(com.example.consora_mobile.ui.ExpensasFragment())
+            ruta == "/reclamos" && u.esPropietario -> encima(com.example.consora_mobile.ui.ReclamosFragment())
+            ruta == "/notificaciones" && !u.esPropietario -> encima(com.example.consora_mobile.ui.NotificacionesFragment())
+            ruta == "/votaciones" -> encima(com.example.consora_mobile.ui.VotacionesFragment.newInstance())
+            ruta == "/cartelera" && !u.esProveedor -> encima(com.example.consora_mobile.ui.CarteleraFragment())
+            ruta == "/administracion" && !u.esProveedor && !u.esAsistente -> encima(com.example.consora_mobile.ui.AdministracionFragment())
+            ruta == "/contratos" -> encima(com.example.consora_mobile.ui.ContratosFragment.newInstance())
+            ruta == "/trabajos" -> encima(com.example.consora_mobile.ui.TrabajosFragment())
+            ruta == "/historial" -> encima(com.example.consora_mobile.ui.HistorialFragment.newInstance())
+            ruta == "/facturas" && !u.esPropietario -> encima(com.example.consora_mobile.ui.FacturasProcesadasFragment())
+            ruta.startsWith("/marketplace/proveedor/") && u.esProveedor -> encima(ProveedorPerfilFragment.newInstance(u.id, u.nameSurname, u.img))
+            else -> false
+        }
+        if (enApp) return
+        val destino = when {
+            ancla != null -> "/#$ancla"
+            href != null -> href
+            ruta != null -> "/app" + (if (ruta == "/") "/" else ruta.replace("{id}", u?.id?.toString().orEmpty()))
+            else -> return
+        }
+        val web = BuildConfig.CONSORA_WEB_URL.ifBlank { BuildConfig.CONSORA_API_URL }.trimEnd('/')
+        if (web.isBlank()) return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(web + destino)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(this, R.string.archivo_sin_app, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     fun logout() {
         SessionManager(this).clear()
         startActivity(Intent(this, LoginActivity::class.java))
@@ -260,6 +324,7 @@ class MainActivity : AppCompatActivity() {
     enum class Perfil { PROVEEDOR, ASISTENTE }
 
     companion object {
+        private const val SORABOT = "sorabot"
         private const val EXTRA_PERFIL = "perfil"
         private const val EXTRA_ID = "perfil_id"
         private const val EXTRA_NOMBRE = "perfil_nombre"
