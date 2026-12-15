@@ -26,14 +26,14 @@ abstract class ReservasBase : Fragment() {
     data class Estilo(val icono: Int, val tono: Int, val tonoSuave: Int)
 
     protected fun estilo(tipo: String) = when (tipo) {
-        "pileta" -> Estilo(R.drawable.ic_espacio_pileta, 0xFF0891B2.toInt(), 0xFFE0F7FA.toInt())
-        "sum" -> Estilo(R.drawable.ic_espacio_sum, 0xFF7C3AED.toInt(), 0xFFF1ECFF.toInt())
-        "parrilla" -> Estilo(R.drawable.ic_espacio_parrilla, 0xFFEA580C.toInt(), 0xFFFFF1E6.toInt())
-        "gimnasio" -> Estilo(R.drawable.ic_espacio_gimnasio, 0xFF059669.toInt(), 0xFFE3F8EF.toInt())
-        "laundry" -> Estilo(R.drawable.ic_espacio_laundry, 0xFF2563EB.toInt(), 0xFFE8F0FE.toInt())
-        "cowork" -> Estilo(R.drawable.ic_espacio_cowork, 0xFF4F46E5.toInt(), 0xFFEEF2FF.toInt())
-        "cancha" -> Estilo(R.drawable.ic_espacio_cancha, 0xFF16A34A.toInt(), 0xFFE8F8EE.toInt())
-        else -> Estilo(R.drawable.ic_espacio_otro, 0xFF0F766E.toInt(), 0xFFE0F5F3.toInt())
+        "pileta" -> Estilo(R.drawable.ic_espacio_pileta, Tema.c(0xFF0891B2), Tema.c(0xFFE0F7FA))
+        "sum" -> Estilo(R.drawable.ic_espacio_sum, Tema.c(0xFF7C3AED), Tema.c(0xFFF1ECFF))
+        "parrilla" -> Estilo(R.drawable.ic_espacio_parrilla, Tema.c(0xFFEA580C), Tema.c(0xFFFFF1E6))
+        "gimnasio" -> Estilo(R.drawable.ic_espacio_gimnasio, Tema.c(0xFF059669), Tema.c(0xFFE3F8EF))
+        "laundry" -> Estilo(R.drawable.ic_espacio_laundry, Tema.c(0xFF2563EB), Tema.c(0xFFE8F0FE))
+        "cowork" -> Estilo(R.drawable.ic_espacio_cowork, Tema.c(0xFF4F46E5), Tema.c(0xFFEEF2FF))
+        "cancha" -> Estilo(R.drawable.ic_espacio_cancha, Tema.c(0xFF16A34A), Tema.c(0xFFE8F8EE))
+        else -> Estilo(R.drawable.ic_espacio_otro, Tema.c(0xFF0F766E), Tema.c(0xFFE0F5F3))
     }
 
     protected val dp by lazy { resources.displayMetrics.density }
@@ -43,15 +43,15 @@ abstract class ReservasBase : Fragment() {
         val est = estilo(e.tipo)
         val cuerpo = LinearLayout(requireContext()).apply { orientation = LinearLayout.VERTICAL }
         cuerpo.addView(FrameLayout(requireContext()).apply {
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(if (e.activo) est.tonoSuave else 0xFFF3F4F6.toInt(), Color.WHITE))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(if (e.activo) est.tonoSuave else Tema.c(0xFFF3F4F6), Tema.c(0xFFFFFFFF)))
             layoutParams = LinearLayout.LayoutParams(-1, px(78))
-            addView(icono(est.icono, if (e.activo) est.tono else 0xFF9CA3AF.toInt(), 30).apply {
+            addView(icono(est.icono, if (e.activo) est.tono else Tema.c(0xFF9CA3AF), 30).apply {
                 layoutParams = FrameLayout.LayoutParams(px(34), px(34), Gravity.CENTER_VERTICAL or Gravity.START).apply { marginStart = px(14) }
             })
             val badge = when {
-                !e.activo -> pastilla("Pausado", 0xFFF3F4F6.toInt(), 0xFF6B7280.toInt())
+                !e.activo -> pastilla("Pausado", Tema.c(0xFFF3F4F6), Tema.c(0xFF6B7280))
                 e.costo != null -> pastilla(moneda(e.costo), est.tono, Color.WHITE)
-                else -> pastilla("Sin cargo", Color.WHITE, est.tono, borde = est.tono)
+                else -> pastilla("Sin cargo", Tema.c(0xFFFFFFFF), est.tono, borde = est.tono)
             }
             addView(badge.apply {
                 layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { setMargins(0, 0, px(10), px(10)) }

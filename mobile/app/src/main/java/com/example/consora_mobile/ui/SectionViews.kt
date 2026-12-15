@@ -32,6 +32,8 @@ fun Fragment.inflateSection(
     findViewById<TextView>(R.id.tvSectionSubtitle).text = subtitle
 
     val main = requireActivity() as MainActivity
+    findViewById<ImageView>(R.id.ivTema).setImageResource(if (Tema.oscuro) R.drawable.ic_tema_sol else R.drawable.ic_tema_luna)
+    findViewById<View>(R.id.btnTema).setOnClickListener { Tema.alternar(main) }
     val tvAvatar = findViewById<TextView>(R.id.tvHeaderAvatar)
     tvAvatar.setOnClickListener { main.showCuenta() }
     main.usuario?.let { u ->

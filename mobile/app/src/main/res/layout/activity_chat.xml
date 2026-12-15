@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/consora_navy"
+    android:background="@color/consora_navy_fijo"
     android:orientation="vertical"
     tools:context=".ChatActivity">
 
@@ -52,7 +52,7 @@
                 android:id="@+id/ivAvatar"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/white"
+                android:background="@color/consora_superficie"
                 android:importantForAccessibility="no"
                 android:scaleType="centerCrop"
                 android:visibility="gone"
@@ -84,7 +84,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="2"
-                android:textColor="@color/consora_teal_light"
+                android:textColor="@color/consora_subtitulo_header"
                 android:textSize="13sp"
                 tools:text="Propietario/Residente" />
         </LinearLayout>
@@ -113,7 +113,7 @@
         android:id="@+id/inputBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
+        android:background="@color/consora_superficie"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="4dp"

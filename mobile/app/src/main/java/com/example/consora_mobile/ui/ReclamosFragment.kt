@@ -29,9 +29,9 @@ import java.time.LocalDateTime
 /** Colores de cada prioridad: rojo (alta), naranja (media) y amarillo (baja). */
 data class EstiloPrioridad(val nombre: String, val tono: Int, val suave: Int, val borde: Int, val pastilla: Int, val textoPastilla: Int) {
     companion object {
-        private val ALTA = EstiloPrioridad("Alta", 0xFFDC2626.toInt(), 0xFFFEF2F2.toInt(), 0xFFFECACA.toInt(), 0xFFDC2626.toInt(), Color.WHITE)
-        private val MEDIA = EstiloPrioridad("Media", 0xFFEA580C.toInt(), 0xFFFFF7ED.toInt(), 0xFFFED7AA.toInt(), 0xFFEA580C.toInt(), Color.WHITE)
-        private val BAJA = EstiloPrioridad("Baja", 0xFFCA8A04.toInt(), 0xFFFEFCE8.toInt(), 0xFFFDE68A.toInt(), 0xFFFACC15.toInt(), 0xFF422006.toInt())
+        private val ALTA get() = EstiloPrioridad("Alta", Tema.c(0xFFDC2626), Tema.c(0xFFFEF2F2), Tema.c(0xFFFECACA), Tema.c(0xFFDC2626), Color.WHITE)
+        private val MEDIA get() = EstiloPrioridad("Media", Tema.c(0xFFEA580C), Tema.c(0xFFFFF7ED), Tema.c(0xFFFED7AA), Tema.c(0xFFEA580C), Color.WHITE)
+        private val BAJA get() = EstiloPrioridad("Baja", Tema.c(0xFFCA8A04), Tema.c(0xFFFEFCE8), Tema.c(0xFFFDE68A), Tema.c(0xFFFACC15), Tema.c(0xFF422006))
         fun de(prioridad: String) = when (prioridad) { Reclamo.ALTA -> ALTA; Reclamo.MEDIA -> MEDIA; else -> BAJA }
     }
 }
@@ -69,9 +69,9 @@ abstract class ReclamosBase : ReservasBase() {
     }
 
     protected fun pastillaEstado(r: Reclamo) = when (r.estado) {
-        Reclamo.RESUELTO -> pastilla("Resuelto", 0xFFDCFCE7.toInt(), 0xFF166534.toInt())
-        Reclamo.EN_CURSO -> pastilla("En curso", 0xFFDBEAFE.toInt(), 0xFF1D4ED8.toInt())
-        else -> pastilla("Pendiente", 0xFFF3F4F6.toInt(), 0xFF4B5563.toInt())
+        Reclamo.RESUELTO -> pastilla("Resuelto", Tema.c(0xFFDCFCE7), Tema.c(0xFF166534))
+        Reclamo.EN_CURSO -> pastilla("En curso", Tema.c(0xFFDBEAFE), Tema.c(0xFF1D4ED8))
+        else -> pastilla("Pendiente", Tema.c(0xFFF3F4F6), Tema.c(0xFF4B5563))
     }
 
     /** Cuadradito redondeado con el ícono del tipo. */
@@ -85,10 +85,10 @@ abstract class ReclamosBase : ReservasBase() {
 
     protected fun cajaRespuesta(texto: String, autor: String? = null) = LinearLayout(requireContext()).apply {
         orientation = LinearLayout.VERTICAL
-        background = redondeado(0xFFF0FDF4.toInt(), 10, 0xFFBBF7D0.toInt())
+        background = redondeado(Tema.c(0xFFF0FDF4), 10, Tema.c(0xFFBBF7D0))
         setPadding(px(12), px(8), px(12), px(8))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = px(8) }
-        addView(texto("↩ $texto", 0, 13f, colorDirecto = 0xFF14532D.toInt()).apply { gravity = Gravity.START })
+        addView(texto("↩ $texto", 0, 13f, colorDirecto = Tema.c(0xFF14532D)).apply { gravity = Gravity.START })
         if (autor != null) addView(texto(autor, R.color.consora_gray, 11f).apply { setPadding(0, px(2), 0, 0) })
     }
 
@@ -166,8 +166,8 @@ class ReclamosFragment : ReclamosBase(), Recargable {
         return LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(10), px(10), px(10), px(10))
-            background = redondeado(if (activo) 0xFFF0FDFA.toInt() else Color.WHITE, 12, if (activo) teal else 0xFFE5E7EB.toInt())
-                .apply { setStroke(px(if (activo) 2 else 1), if (activo) teal else 0xFFE5E7EB.toInt()) }
+            background = redondeado(if (activo) Tema.c(0xFFF0FDFA) else Tema.c(0xFFFFFFFF), 12, if (activo) teal else Tema.c(0xFFE5E7EB))
+                .apply { setStroke(px(if (activo) 2 else 1), if (activo) teal else Tema.c(0xFFE5E7EB)) }
             addView(icono(iconoTipo(t.codigo), teal, 20))
             addView(texto(t.nombre, R.color.consora_navy, 13f, negrita = activo).apply {
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(8) }
@@ -197,7 +197,7 @@ class ReclamosFragment : ReclamosBase(), Recargable {
         }
         val etDonde = campo("¿Dónde? (opcional, ej.: palier del 3° piso)", 1)
         val etQue = campo("Contá qué pasa", 4)
-        val tvError = texto("", 0, 13f, colorDirecto = 0xFFDC2626.toInt()).apply { visibility = View.GONE; gravity = Gravity.START }
+        val tvError = texto("", 0, 13f, colorDirecto = Tema.c(0xFFDC2626)).apply { visibility = View.GONE; gravity = Gravity.START }
         caja.addView(tvError)
         caja.addView(MaterialButton(requireContext()).apply {
             text = "Enviar aviso al administrador"
@@ -235,7 +235,7 @@ class ReclamosFragment : ReclamosBase(), Recargable {
         reclamos.forEachIndexed { i, r ->
             card.addView(LinearLayout(requireContext()).apply {
                 setPadding(0, px(14), 0, px(4))
-                addView(iconoCuadrado(r.codigoTipo, color(R.color.consora_teal), 0xFFF0FDFA.toInt(), 38))
+                addView(iconoCuadrado(r.codigoTipo, color(R.color.consora_teal), Tema.c(0xFFF0FDFA), 38))
                 addView(LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = px(12) }
@@ -250,7 +250,7 @@ class ReclamosFragment : ReclamosBase(), Recargable {
                 })
             })
             if (i < reclamos.lastIndex) card.addView(View(requireContext()).apply {
-                setBackgroundColor(0xFFF1F5F9.toInt())
+                setBackgroundColor(Tema.c(0xFFF1F5F9))
                 layoutParams = LinearLayout.LayoutParams(-1, px(1)).apply { topMargin = px(10) }
             })
         }
@@ -315,8 +315,8 @@ class NotificacionesFragment : ReclamosBase(), Recargable {
             setPadding(0, px(16), 0, px(4))
             listOf("abiertos" to "Abiertos", "resueltos" to "Resueltos ($resueltos)", "todos" to "Todos").forEach { (v, t) ->
                 val activo = estado == v
-                addView(pastilla(t, if (activo) color(R.color.consora_navy) else Color.WHITE, if (activo) Color.WHITE else color(R.color.consora_navy),
-                    borde = if (activo) null else 0xFFE5E7EB.toInt()).apply {
+                addView(pastilla(t, if (activo) color(R.color.consora_activo) else Tema.c(0xFFFFFFFF), if (activo) Color.WHITE else color(R.color.consora_navy),
+                    borde = if (activo) null else Tema.c(0xFFE5E7EB)).apply {
                     textSize = 13f
                     setPadding(px(14), px(7), px(14), px(7))
                     layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginEnd = px(8) }
@@ -336,7 +336,7 @@ class NotificacionesFragment : ReclamosBase(), Recargable {
 
     private fun tarjetaReclamo(r: Reclamo): View {
         val e = EstiloPrioridad.de(r.prioridad)
-        val franja = if (r.resuelto) 0xFFD1D5DB.toInt() else e.tono
+        val franja = if (r.resuelto) Tema.c(0xFFD1D5DB) else e.tono
         val cuerpo = LinearLayout(requireContext()).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(px(14), px(14), px(14), px(12))
@@ -345,7 +345,7 @@ class NotificacionesFragment : ReclamosBase(), Recargable {
         cuerpo.addView(LinearLayout(requireContext()).apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(pastilla(e.nombre.uppercase(), e.pastilla, e.textoPastilla))
-            if (!r.visto) addView(pastilla("Nuevo", 0xFFDC2626.toInt(), Color.WHITE).apply {
+            if (!r.visto) addView(pastilla("Nuevo", Tema.c(0xFFDC2626), Color.WHITE).apply {
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply { marginStart = px(6) }
             })
             addView(View(requireContext()).apply { layoutParams = LinearLayout.LayoutParams(0, 0, 1f) })

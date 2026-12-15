@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fondo de los chips de filtro: navy cuando está elegido, tonal si no -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="@color/consora_navy" android:state_checked="true" />
-    <item android:color="@color/white" />
+    <item android:color="@color/consora_activo" android:state_checked="true" />
+    <item android:color="@color/consora_superficie" />
 </selector>

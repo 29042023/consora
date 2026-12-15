@@ -367,7 +367,9 @@ def _accion_asistentes(request, usuario):
     elif accion == 'nueva_tarea':
         descripcion = request.POST.get('descripcion', '').strip()
         if descripcion:
-            TareaAsistente.objects.create(usuario=asistente.usuario, descripcion=descripcion)
+            tarea = TareaAsistente.objects.create(usuario=asistente.usuario, descripcion=descripcion)
+            from .avisos import tarea_asignada
+            tarea_asignada(tarea, usuario)
 
     # Tocando la tarea se marca como completada (o vuelve a en proceso)
     elif accion == 'cambiar_tarea':

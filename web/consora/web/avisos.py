@@ -78,6 +78,17 @@ def avisar(usuario, titulo, texto, tipo='sistema', link=None, consorcio=None, as
     enviar_mail(usuario, asunto or titulo, texto_mail or texto or titulo, link)
 
 
+def tarea_asignada(tarea, administrador):
+    """Le avisa al asistente (notificación y mail) la tarea que le asignó el administrador."""
+    try:
+        avisar(tarea.usuario, 'Tenés una tarea nueva', tarea.descripcion[:255], link='/app/',
+               asunto=f'Nueva tarea de {administrador.name_surname}',
+               texto_mail=f'{administrador.name_surname} te asignó una tarea:\n\n«{tarea.descripcion}»\n\n'
+                          'La vas a ver en tu inicio de CONSORA. Cuando la termines, marcala como completada.')
+    except Exception:   # noqa: BLE001  (si el aviso falla, la tarea igual queda asignada)
+        logger.exception('No se pudo avisar la tarea %s', tarea.pk)
+
+
 def una_vez(clave, usuario=None):
     """True la primera vez que se pide esta clave (y la registra); False si el aviso ya se mandó."""
     try:

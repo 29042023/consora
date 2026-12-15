@@ -43,10 +43,32 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:alpha="0.85"
-            android:textColor="@color/consora_teal_light"
+            android:textColor="@color/consora_subtitulo_header"
             android:textSize="14sp"
             tools:text="Edificios a tu cargo" />
     </LinearLayout>
+
+        <!-- Modo claro / oscuro -->
+        <FrameLayout
+            android:id="@+id/btnTema"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/bg_header_boton"
+            android:clickable="true"
+            android:contentDescription="@string/cambiar_tema"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless">
+
+            <ImageView
+                android:id="@+id/ivTema"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_tema_luna"
+                app:tint="@color/white" />
+        </FrameLayout>
 
         <!-- Campana: reclamos de los vecinos (se muestra según el rol) -->
         <FrameLayout

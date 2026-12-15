@@ -76,14 +76,14 @@ class EspaciosFragment : ReservasBase(), Recargable {
         val hoy = LocalDate.now()
         content.addView(LinearLayout(requireContext()).apply {
             listOf(
-                Triple("${espacios.count { it.activo }}", "espacios\nactivos", 0xFF2563EB.toInt()),
-                Triple("${reservas.size}", "reservas\npróximas", 0xFF059669.toInt()),
-                Triple("${reservas.count { it.fecha == hoy }}", "reservas\npara hoy", 0xFFEA580C.toInt()),
+                Triple("${espacios.count { it.activo }}", "espacios\nactivos", Tema.c(0xFF2563EB)),
+                Triple("${reservas.size}", "reservas\npróximas", Tema.c(0xFF059669)),
+                Triple("${reservas.count { it.fecha == hoy }}", "reservas\npara hoy", Tema.c(0xFFEA580C)),
             ).forEachIndexed { i, (valor, etiqueta, tono) ->
                 addView(LinearLayout(requireContext()).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(px(14), px(12), px(14), px(12))
-                    background = redondeado(Color.WHITE, 18, color(R.color.consora_divider))
+                    background = redondeado(Tema.c(0xFFFFFFFF), 18, color(R.color.consora_divider))
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { if (i > 0) marginStart = px(10) }
                     addView(texto(valor, 0, 22f, negrita = true, colorDirecto = tono).apply { gravity = Gravity.START })
                     addView(texto(etiqueta, R.color.consora_gray, 12f))
@@ -193,7 +193,7 @@ class EspaciosFragment : ReservasBase(), Recargable {
         val iv = ImageView(requireContext()).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             clipToOutline = true
-            background = redondeado(Color.WHITE, 50)
+            background = redondeado(Tema.c(0xFFFFFFFF), 50)
         }
         addView(tv, FrameLayout.LayoutParams(-1, -1))
         addView(iv, FrameLayout.LayoutParams(-1, -1))
@@ -307,7 +307,7 @@ class EspaciosFragment : ReservasBase(), Recargable {
         val opcionesTipo = mutableListOf<Pair<String, LinearLayout>>()
         fun pintarTipos() = opcionesTipo.forEach { (valor, v) ->
             val est = estilo(valor)
-            v.background = redondeado(if (valor == tipo) est.tonoSuave else Color.WHITE, 14, if (valor == tipo) est.tono else color(R.color.consora_divider))
+            v.background = redondeado(if (valor == tipo) est.tonoSuave else Tema.c(0xFFFFFFFF), 14, if (valor == tipo) est.tono else color(R.color.consora_divider))
         }
         EspacioComun.TIPOS.forEach { (valor, nombre) ->
             val est = estilo(valor)

@@ -38,4 +38,10 @@
     <color name="consora_autocompletado_texto">#FF047857</color>
     <color name="consora_aviso_texto">#FFB45309</color>
     <color name="consora_info_texto">#FF1D4ED8</color>
+    <!-- Modo oscuro: superficies (tarjetas, hojas), azul fijo para encabezados y color de lo seleccionado.
+         En values-night estos colores y los de arriba toman su versión oscura. -->
+    <color name="consora_superficie">#FFFFFFFF</color>
+    <color name="consora_navy_fijo">#FF0D2A4F</color>
+    <color name="consora_activo">#FF0D2A4F</color>
+    <color name="consora_subtitulo_header">#FFD6F1F1</color>
 </resources>

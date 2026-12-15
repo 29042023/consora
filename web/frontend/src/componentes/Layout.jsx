@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api, DJANGO } from '../api'
 import { useSesion } from '../sesion'
 import { useSondeoCambios } from '../sincronizar'
+import { useTema } from '../tema'
 import Avatar from './Avatar'
 import { PRIORIDAD, haceCuanto } from '../paginas/Reclamos'
 
@@ -328,6 +329,7 @@ export default function Layout({ children }) {
   const [menuAbierto, setMenuAbierto] = useState(false)
   // Sincronización en vivo de todas las pantallas
   useSondeoCambios(!!usuario)
+  const [tema, alternarTema] = useTema()
 
   const avisar = useCallback((texto, tipo = 'success') => {
     const id = Date.now() + Math.random()
@@ -379,6 +381,10 @@ export default function Layout({ children }) {
               <h4>{titulos.titulo}</h4>
               <small>{titulos.subtitulo}</small>
             </div>
+            <button type="button" className="topbar-icon-btn tema-btn" onClick={alternarTema}
+              title={tema === 'oscuro' ? 'Pasar al modo claro' : 'Pasar al modo oscuro'} aria-label="Cambiar el tema">
+              <i className={tema === 'oscuro' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill'} />
+            </button>
             <Campana conReclamos={usuario.es_admin || usuario.es_asistente} />
             <Link to="/chat" className="topbar-icon-btn" title="Chat">
               <i className="bi bi-chat-dots-fill" />

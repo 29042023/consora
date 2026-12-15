@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modo oscuro: los mismos nombres que en values/colors.xml con su tono oscuro -->
+<resources>
+    <color name="consora_navy">#FFE6EDF7</color>
+    <color name="consora_gray">#FF9AA6B8</color>
+    <color name="consora_teal_light">#FF123B3D</color>
+    <color name="consora_teal_dark">#FF3CC4C4</color>
+    <color name="consora_divider">#FF26344D</color>
+    <color name="consora_error">#FFF87171</color>
+    <color name="consora_chat_bg">#FF0F1A2B</color>
+    <color name="consora_pendiente">#FFFCD34D</color>
+    <color name="consora_pendiente_bg">#FF3A2B0A</color>
+    <color name="consora_oro_texto">#FFFCD34D</color>
+    <color name="consora_oro_bg">#FF3A2E0A</color>
+    <color name="consora_estrella_apagada">#FF3A475C</color>
+    <color name="consora_bg">#FF0B1424</color>
+    <color name="consora_input_bg">#FF16233A</color>
+    <color name="consora_sombra">#66000000</color>
+    <color name="consora_tonal">#FF1A2840</color>
+    <color name="consora_hairline">#FF22304A</color>
+    <color name="consora_autocompletado_bg">#FF0C2A20</color>
+    <color name="consora_autocompletado_texto">#FF6EE7B7</color>
+    <color name="consora_aviso_texto">#FFFCD34D</color>
+    <color name="consora_info_texto">#FF93B8FB</color>
+    <color name="consora_superficie">#FF111C2E</color>
+    <color name="consora_activo">#FF14A3A3</color>
+</resources>

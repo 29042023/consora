@@ -5,7 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="@color/consora_superficie"
     android:fillViewport="true"
     tools:context=".LoginActivity">
 
@@ -54,7 +54,7 @@
             android:hint="@string/login_email_hint"
             app:boxStrokeColor="@color/consora_teal"
             app:hintTextColor="@color/consora_teal"
-            app:startIconDrawable="@android:drawable/ic_dialog_email">
+            app:startIconDrawable="@drawable/ic_login_mail">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etEmail"
@@ -75,7 +75,7 @@
             app:boxStrokeColor="@color/consora_teal"
             app:endIconMode="password_toggle"
             app:hintTextColor="@color/consora_teal"
-            app:startIconDrawable="@android:drawable/ic_lock_idle_lock">
+            app:startIconDrawable="@drawable/ic_login_candado">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etPassword"
@@ -100,7 +100,7 @@
             android:layout_width="match_parent"
             android:layout_height="56dp"
             android:layout_marginTop="8dp"
-            android:backgroundTint="@color/consora_navy"
+            android:backgroundTint="@color/consora_activo"
             android:text="@string/login_button"
             android:textSize="16sp"
             app:cornerRadius="12dp" />

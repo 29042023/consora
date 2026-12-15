@@ -142,7 +142,7 @@ class ReservasFragment : ReservasBase() {
                 addView(texto("Turnos de ${e.duracion} ${if (e.duracion == 1) "hora" else "horas"} · hasta ${e.maxReservas} activas",
                     R.color.consora_gray, 12f))
             })
-            addView(pastilla("$libres ${if (libres == 1) "libre" else "libres"}", 0xFFE3F8EF.toInt(), 0xFF047857.toInt()))
+            addView(pastilla("$libres ${if (libres == 1) "libre" else "libres"}", Tema.c(0xFFE3F8EF), Tema.c(0xFF047857)))
         })
         e.descripcion?.takeIf { it.isNotBlank() }?.let { cuerpo.addView(texto(it, R.color.consora_gray, 13f).apply { setPadding(0, px(10), 0, 0) }) }
 
@@ -154,7 +154,7 @@ class ReservasFragment : ReservasBase() {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(0, px(8), 0, px(8))
-                background = redondeado(if (activo) color(R.color.consora_navy) else Color.WHITE, 14,
+                background = redondeado(if (activo) color(R.color.consora_activo) else Tema.c(0xFFFFFFFF), 14,
                     if (activo) null else color(R.color.consora_divider))
                 if (activo) elevation = 4 * dp
                 layoutParams = LinearLayout.LayoutParams(px(54), -2).apply { marginEnd = px(8); bottomMargin = px(4) }
@@ -183,10 +183,10 @@ class ReservasFragment : ReservasBase() {
             val elegido = turno?.desde == t.desde
             val (fondo, borde, colorTexto) = when {
                 elegido -> Triple(color(R.color.consora_teal), color(R.color.consora_teal), Color.WHITE)
-                t.estado == TurnoEspacio.Estado.LIBRE -> Triple(0xFFF0FDF4.toInt(), 0xFFBBF7D0.toInt(), 0xFF065F46.toInt())
-                t.estado == TurnoEspacio.Estado.MIA -> Triple(0xFFFEF3C7.toInt(), 0xFFFCD34D.toInt(), 0xFF92400E.toInt())
-                t.estado == TurnoEspacio.Estado.OCUPADO -> Triple(0xFFF3F4F6.toInt(), 0xFFE5E7EB.toInt(), 0xFF9CA3AF.toInt())
-                else -> Triple(Color.WHITE, 0xFFE5E7EB.toInt(), 0xFFD1D5DB.toInt())
+                t.estado == TurnoEspacio.Estado.LIBRE -> Triple(Tema.c(0xFFF0FDF4), Tema.c(0xFFBBF7D0), Tema.c(0xFF065F46))
+                t.estado == TurnoEspacio.Estado.MIA -> Triple(Tema.c(0xFFFEF3C7), Tema.c(0xFFFCD34D), Tema.c(0xFF92400E))
+                t.estado == TurnoEspacio.Estado.OCUPADO -> Triple(Tema.c(0xFFF3F4F6), Tema.c(0xFFE5E7EB), Tema.c(0xFF9CA3AF))
+                else -> Triple(Tema.c(0xFFFFFFFF), Tema.c(0xFFE5E7EB), Tema.c(0xFFD1D5DB))
             }
             grilla.addView(LinearLayout(requireContext()).apply {
                 orientation = LinearLayout.VERTICAL
@@ -213,7 +213,7 @@ class ReservasFragment : ReservasBase() {
 
         cuerpo.addView(LinearLayout(requireContext()).apply {
             setPadding(0, px(10), 0, 0)
-            listOf("Libre" to 0xFFA7F3D0.toInt(), "Elegido" to color(R.color.consora_teal), "Tuya" to 0xFFFCD34D.toInt(), "Ocupado" to 0xFFD1D5DB.toInt())
+            listOf("Libre" to Tema.c(0xFFA7F3D0), "Elegido" to color(R.color.consora_teal), "Tuya" to Tema.c(0xFFFCD34D), "Ocupado" to Tema.c(0xFFD1D5DB))
                 .forEach { (t, c) ->
                     addView(View(requireContext()).apply {
                         background = redondeado(c, 3)

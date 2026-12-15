@@ -73,7 +73,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:textColor="@color/consora_teal_light"
+            android:textColor="@color/consora_subtitulo_header"
             android:textSize="14sp"
             tools:text="Administrador/a" />
     </LinearLayout>
@@ -252,7 +252,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="52dp"
                         android:layout_marginTop="14dp"
-                        android:backgroundTint="@color/consora_navy"
+                        android:backgroundTint="@color/consora_activo"
                         android:textSize="15sp"
                         app:cornerRadius="12dp"
                         tools:text="Pagar $ 73.810,00" />

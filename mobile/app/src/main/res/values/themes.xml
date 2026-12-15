@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Tema base: Material 3 con la paleta del logo, fondo gris claro y formas redondeadas -->
-    <style name="Base.Theme.Consora_mobile" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Base.Theme.Consora_mobile" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/consora_navy</item>
         <item name="colorOnPrimary">@color/white</item>
         <item name="colorSecondary">@color/consora_teal</item>
@@ -9,14 +9,14 @@
         <item name="colorSecondaryContainer">@color/consora_teal_light</item>
         <item name="colorOnSecondaryContainer">@color/consora_navy</item>
         <item name="android:colorBackground">@color/consora_bg</item>
-        <item name="colorSurface">@color/white</item>
-        <item name="colorSurfaceContainerLow">@color/white</item>
-        <item name="colorSurfaceContainer">@color/white</item>
-        <item name="colorSurfaceContainerHigh">@color/white</item>
+        <item name="colorSurface">@color/consora_superficie</item>
+        <item name="colorSurfaceContainerLow">@color/consora_superficie</item>
+        <item name="colorSurfaceContainer">@color/consora_superficie</item>
+        <item name="colorSurfaceContainerHigh">@color/consora_superficie</item>
         <item name="colorSurfaceContainerHighest">@color/consora_input_bg</item>
         <item name="colorOutline">@color/consora_divider</item>
         <item name="colorOutlineVariant">@color/consora_divider</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightNavigationBar">@bool/barras_claras</item>
         <item name="elevationOverlayEnabled">false</item>
 
         <!-- Formas -->
@@ -75,7 +75,7 @@
 
     <!-- ===== Tarjetas: planas, blancas, con borde fino y sombra muy suave ===== -->
     <style name="Consora.Card" parent="Widget.Material3.CardView.Elevated">
-        <item name="cardBackgroundColor">@color/white</item>
+        <item name="cardBackgroundColor">@color/consora_superficie</item>
         <item name="cardElevation">1dp</item>
         <item name="cardCornerRadius">22dp</item>
         <item name="strokeWidth">1dp</item>
@@ -95,6 +95,7 @@
         <item name="shapeAppearance">@style/Consora.Shape.Pill</item>
         <item name="android:insetTop">4dp</item>
         <item name="android:insetBottom">4dp</item>
+        <item name="backgroundTint">@color/boton_fondo</item>
     </style>
     <style name="Consora.Button.Outlined" parent="Widget.Material3.Button.TonalButton">
         <item name="android:minHeight">52dp</item>
@@ -166,8 +167,8 @@
     <!-- ===== Diálogos y hojas inferiores ===== -->
     <style name="Consora.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="shapeAppearanceOverlay">@style/Consora.Shape.Large</item>
-        <item name="colorSurface">@color/white</item>
-        <item name="colorSurfaceContainerHigh">@color/white</item>
+        <item name="colorSurface">@color/consora_superficie</item>
+        <item name="colorSurfaceContainerHigh">@color/consora_superficie</item>
         <item name="buttonBarPositiveButtonStyle">@style/Consora.Button.Text</item>
         <item name="buttonBarNegativeButtonStyle">@style/Consora.Button.Text</item>
         <item name="buttonBarNeutralButtonStyle">@style/Consora.Button.Text</item>
@@ -176,7 +177,7 @@
         <item name="bottomSheetStyle">@style/Consora.BottomSheet</item>
     </style>
     <style name="Consora.BottomSheet" parent="Widget.Material3.BottomSheet.Modal">
-        <item name="backgroundTint">@color/white</item>
+        <item name="backgroundTint">@color/consora_superficie</item>
         <item name="shapeAppearance">@style/Consora.Shape.Large</item>
     </style>
 

@@ -99,6 +99,17 @@ class ConsorciosFragment : Fragment(), Recargable {
                 addView(com.google.android.material.button.MaterialButton(requireContext()).apply {
                     setText(texto)
                     conIcono(texto, R.color.white)
+                    // Ícono arriba y texto en una sola línea: los tres botones quedan del mismo tamaño
+                    val dp = resources.displayMetrics.density
+                    iconGravity = com.google.android.material.button.MaterialButton.ICON_GRAVITY_TOP
+                    iconSize = (22 * dp).toInt()
+                    iconPadding = (4 * dp).toInt()
+                    maxLines = 1
+                    textSize = 13f
+                    insetTop = 0; insetBottom = 0
+                    minHeight = (64 * dp).toInt()
+                    setPadding((4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt())
+                    cornerRadius = (18 * dp).toInt()
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                         .apply { if (i < destacados.size - 1) marginEnd = (8 * resources.displayMetrics.density).toInt() }
                     setOnClickListener { (requireActivity() as MainActivity).showOverlay(pantalla()) }

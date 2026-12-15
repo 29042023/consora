@@ -751,4 +751,5 @@
     <string name="cartelera_boton">Cartelera</string>
     <string name="cartelera_publicar">Publicar aviso</string>
     <string name="cartelera_nuevo_comunicado">Nuevo comunicado</string>
+    <string name="cambiar_tema">Cambiar entre modo claro y oscuro</string>
 </resources>

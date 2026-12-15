@@ -40,7 +40,7 @@
                 android:id="@+id/bottomNav"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/white"
+                android:background="@color/consora_superficie"
                 app:elevation="0dp"
                 app:itemActiveIndicatorStyle="@style/ConsoraNavIndicator"
                 app:itemIconTint="@color/bottom_nav_item"

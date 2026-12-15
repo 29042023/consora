@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo de los botones rellenos: azul en el tema claro, verde azulado en el oscuro (consora_activo) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="@color/consora_gray" android:state_enabled="false" />
+    <item android:color="@color/consora_activo" />
+</selector>

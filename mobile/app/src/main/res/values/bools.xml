@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Iconos oscuros en la barra de navegación del sistema (solo en el tema claro) -->
+    <bool name="barras_claras">true</bool>
+</resources>

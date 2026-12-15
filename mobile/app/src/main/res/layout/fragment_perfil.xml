@@ -5,7 +5,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/consora_navy"
+    android:background="@color/consora_navy_fijo"
     android:orientation="vertical">
 
     <!-- Barra superior: volver + nombre -->
@@ -84,7 +84,7 @@
                         android:id="@+id/ivAvatar"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="@color/white"
+                        android:background="@color/consora_superficie"
                         android:importantForAccessibility="no"
                         android:scaleType="centerCrop"
                         android:visibility="gone"
@@ -227,7 +227,7 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="2dp"
-                android:background="@color/consora_navy" />
+                android:background="@color/consora_navy_fijo" />
 
             <LinearLayout
                 android:id="@+id/contenidoPerfil"
