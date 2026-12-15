@@ -102,7 +102,7 @@ def solicitudes(request):
         return Response({'errores': ['Solo el administrador del sistema revisa las solicitudes.']}, status=403)
     # Las rechazadas se borran a los 90 días (lo dice la política de privacidad)
     SolicitudProveedor.objects.filter(estado=SolicitudProveedor.RECHAZADA,
-                                      revisada_en__lt=timezone.now() - timedelta(days=DIAS_RECHAZADAS)).delete()
+                                      revisada_en__lt=timezone.now() - timedelta(days=DIAS_RECHAZADAS)).borrar_definitivo()
     todas = list(SolicitudProveedor.objects.select_related('revisada_por')[:200])
     return Response({'solicitudes': [_solicitud(s) for s in todas],
                      'pendientes': sum(1 for s in todas if s.estado == SolicitudProveedor.PENDIENTE)})

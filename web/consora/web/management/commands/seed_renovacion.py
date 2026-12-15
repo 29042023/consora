@@ -73,10 +73,10 @@ class Command(BaseCommand):
             if asistente and consorcio:
                 AsistenteConsorcio.objects.get_or_create(asistente=asistente, consorcio=consorcio)
 
-        Votacion.objects.filter(tipo__in=[Votacion.RENOVACION, Votacion.REMOCION]).delete()
-        PedidoRemocion.objects.all().delete()
-        BusquedaAdministracion.objects.filter(contrato__isnull=False).delete()
-        ContratoAdministracion.objects.all().delete()
+        Votacion.todos.filter(tipo__in=[Votacion.RENOVACION, Votacion.REMOCION]).borrar_definitivo()
+        PedidoRemocion.todos.all().borrar_definitivo()
+        BusquedaAdministracion.todos.filter(contrato__isnull=False).borrar_definitivo()
+        ContratoAdministracion.todos.all().borrar_definitivo()
 
         fines = {'Edificio Norte': 10, 'Edificio San Martín': 150}
         for i, c in enumerate(Consorcio.objects.filter(representante__isnull=False).order_by('pk')):

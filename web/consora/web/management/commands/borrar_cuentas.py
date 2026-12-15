@@ -26,16 +26,16 @@ class Command(BaseCommand):
             if not mail:
                 continue
             cuentas = 0
-            for u in Usuario.objects.filter(mail__iexact=mail).select_related('rol'):
+            for u in Usuario.todos.filter(mail__iexact=mail).select_related('rol'):
                 if u.rol and u.rol.rol == 'Administrador del sistema':
                     self.stdout.write(f'{mail}: es el administrador del sistema, no se borra.')
                     continue
                 try:
                     with transaction.atomic():
-                        u.delete()
+                        u.borrar_definitivo()
                     cuentas += 1
                 except ProtectedError:
                     self.stdout.write(f'{mail}: la cuenta tiene datos asociados (edificios, contratos o facturas) y no se borró.')
-            sol_adm = SolicitudAdministrador.objects.filter(mail__iexact=mail).delete()[0]
-            sol_prov = SolicitudProveedor.objects.filter(mail__iexact=mail).delete()[0]
+            sol_adm = SolicitudAdministrador.todos.filter(mail__iexact=mail).borrar_definitivo()[0]
+            sol_prov = SolicitudProveedor.todos.filter(mail__iexact=mail).borrar_definitivo()[0]
             self.stdout.write(f'{mail}: {cuentas} cuenta(s) y {sol_adm + sol_prov} solicitud(es) borradas.')

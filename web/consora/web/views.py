@@ -191,7 +191,7 @@ def _inicio_asistente(request, usuario):
     consorcios = (
         mis_consorcios
         .annotate(cant_facturas=Count('facturas', distinct=True),
-                  cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True))
+                  cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True, deudas__deleted_at__isnull=True), distinct=True))
         .order_by('name_consorcio')
     )
     votaciones_abiertas = list(
@@ -902,7 +902,7 @@ def consorcios(request):
         _consorcios_del_usuario(usuario)
         .annotate(
             cant_facturas=Count('facturas', distinct=True),
-            cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True),
+            cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True, deudas__deleted_at__isnull=True), distinct=True),
         )
         .order_by('name_consorcio')
     )
@@ -1426,7 +1426,7 @@ def votaciones(request):
     lista = (
         Votacion.objects.filter(consorcio__in=mis_consorcios)
         .select_related('consorcio')
-        .annotate(cant_votos=Count('votos', distinct=True), cant_propuestas=Count('propuestas', distinct=True))
+        .annotate(cant_votos=Count('votos', distinct=True), cant_propuestas=Count('propuestas', filter=Q(propuestas__deleted_at__isnull=True), distinct=True))
     )
     if filtro_consorcio:
         lista = lista.filter(consorcio_id=filtro_consorcio)
@@ -2324,9 +2324,9 @@ def _contratos_visibles(usuario):
 def _con_avance(contratos):
     """Agrega a cada contrato las cuotas pagas, lo pagado y la próxima cuota a vencer."""
     contratos = list(contratos.annotate(
-        cant_cuotas=Count('cuotas', distinct=True),
-        cant_pagas=Count('cuotas', filter=Q(cuotas__factura__isnull=False), distinct=True),
-        pagado=Sum('cuotas__importe', filter=Q(cuotas__factura__isnull=False)),
+        cant_cuotas=Count('cuotas', filter=Q(cuotas__deleted_at__isnull=True), distinct=True),
+        cant_pagas=Count('cuotas', filter=Q(cuotas__factura__isnull=False, cuotas__deleted_at__isnull=True), distinct=True),
+        pagado=Sum('cuotas__importe', filter=Q(cuotas__factura__isnull=False, cuotas__deleted_at__isnull=True)),
     ))
     proximas = {}
     for d in Deuda.objects.filter(contrato__in=contratos, factura__isnull=True).order_by('vencimiento'):

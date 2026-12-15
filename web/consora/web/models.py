@@ -4,8 +4,10 @@ from django.db import models
 from django.contrib.auth.hashers import make_password, check_password
 from django.utils import timezone
 
+from .auditoria import Auditable
 
-class Rol(models.Model):
+
+class Rol(Auditable):
     id_rol = models.AutoField(primary_key=True)
     rol = models.CharField(max_length=50, unique=True)
 
@@ -16,7 +18,7 @@ class Rol(models.Model):
         return self.rol
 
 
-class EstadoCuenta(models.Model):
+class EstadoCuenta(Auditable):
     id_estado_cuenta = models.AutoField(primary_key=True)
     estado = models.CharField(max_length=50)
     motivo = models.CharField(max_length=255, blank=True, null=True)
@@ -28,7 +30,7 @@ class EstadoCuenta(models.Model):
         return self.estado
 
 
-class Usuario(models.Model):
+class Usuario(Auditable):
     id_user = models.AutoField(primary_key=True)
     img = models.CharField(max_length=255, blank=True, null=True)
     name_surname = models.CharField(max_length=150)
@@ -64,7 +66,7 @@ class Usuario(models.Model):
         return f"{self.name_surname} ({self.mail})"
 
 
-class Administrador(models.Model):
+class Administrador(Auditable):
     id_administrador = models.AutoField(primary_key=True)
     usuario = models.OneToOneField(
         Usuario, on_delete=models.CASCADE, related_name='administrador', db_column='id_user',
@@ -80,7 +82,7 @@ class Administrador(models.Model):
         return f"Administrador: {self.usuario.name_surname}"
 
 
-class Asistente(models.Model):
+class Asistente(Auditable):
     id_asistente = models.AutoField(primary_key=True)
     usuario = models.OneToOneField(
         Usuario, on_delete=models.CASCADE, related_name='asistente', db_column='id_user',
@@ -98,7 +100,7 @@ class Asistente(models.Model):
         return f"Asistente: {self.usuario.name_surname}"
 
 
-class Consorcio(models.Model):
+class Consorcio(Auditable):
     id_consorcio = models.AutoField(primary_key=True)
     # Puede quedar vacío: un edificio dado de alta por sus vecinos que todavía busca administración
     representante = models.ForeignKey(
@@ -117,8 +119,9 @@ class Consorcio(models.Model):
         return self.name_consorcio
 
 
-class AsistenteConsorcio(models.Model):
+class AsistenteConsorcio(Auditable):
     """Qué consorcios puede gestionar cada asistente, y si ese acceso puntual está habilitado."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_asistente_consorcio = models.AutoField(primary_key=True)
     asistente = models.ForeignKey(
         Asistente, on_delete=models.CASCADE, related_name='consorcios_asignados',
@@ -139,7 +142,7 @@ class AsistenteConsorcio(models.Model):
         return f"{self.asistente.usuario.name_surname} → {self.consorcio.name_consorcio}"
 
 
-class MotivoHistorial(models.Model):
+class MotivoHistorial(Auditable):
     """Catálogo de motivos posibles de un evento de historial, agrupados por categoría
     (la categoría es lo que se usa para el filtro por tipo en la interfaz)."""
     id_motivo_historial = models.AutoField(primary_key=True)
@@ -153,7 +156,7 @@ class MotivoHistorial(models.Model):
         return f"[{self.categoria}] {self.motivo}"
 
 
-class Historial(models.Model):
+class Historial(Auditable):
     id_historial = models.AutoField(primary_key=True)
     motivo = models.ForeignKey(
         MotivoHistorial, on_delete=models.PROTECT, related_name='eventos',
@@ -180,7 +183,7 @@ class Historial(models.Model):
         return f"{self.descripcion} ({self.creado_en:%d/%m/%Y})"
 
 
-class HistorialDoc(models.Model):
+class HistorialDoc(Auditable):
     id_historial_doc = models.AutoField(primary_key=True)
     historial = models.ForeignKey(
         Historial, on_delete=models.CASCADE, related_name='documentos', db_column='id_historial',
@@ -194,7 +197,7 @@ class HistorialDoc(models.Model):
         return self.doc
 
 
-class TipoChat(models.Model):
+class TipoChat(Auditable):
     id_tipo_chat = models.AutoField(primary_key=True)
     name_chat = models.CharField(max_length=50)  # 'Individual' | 'Grupal'
 
@@ -205,7 +208,7 @@ class TipoChat(models.Model):
         return self.name_chat
 
 
-class Chat(models.Model):
+class Chat(Auditable):
     id_chat = models.AutoField(primary_key=True)
     tipo_chat = models.ForeignKey(
         TipoChat, on_delete=models.PROTECT, related_name='chats', db_column='id_tipo_chat',
@@ -218,7 +221,8 @@ class Chat(models.Model):
         return f"Chat #{self.id_chat}"
 
 
-class MiembroChat(models.Model):
+class MiembroChat(Auditable):
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_miembro = models.AutoField(primary_key=True)
     chat = models.ForeignKey(
         Chat, on_delete=models.CASCADE, related_name='miembros', db_column='id_chat',
@@ -240,7 +244,7 @@ class MiembroChat(models.Model):
         return f"{self.usuario.name_surname} en chat #{self.chat_id}"
 
 
-class MensajeChat(models.Model):
+class MensajeChat(Auditable):
     id_mensaje = models.AutoField(primary_key=True)
     chat = models.ForeignKey(
         Chat, on_delete=models.CASCADE, related_name='mensajes', db_column='id_chat',
@@ -299,8 +303,9 @@ class MensajeChat(models.Model):
                | models.Q(enviado_en__gt=models.F('chat__miembros__ultimo_leido')))
         ).exclude(usuario=usuario)
 
-class PropietarioConsorcio(models.Model):
+class PropietarioConsorcio(Auditable):
     """Unidad que ocupa cada propietario/residente en un consorcio."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_propietario_consorcio = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(
         Usuario, on_delete=models.CASCADE, related_name='unidades', db_column='id_user',
@@ -325,7 +330,7 @@ class PropietarioConsorcio(models.Model):
         return f"{self.usuario.name_surname} · {self.consorcio.name_consorcio} {self.unidad or ''}"
 
 
-class TareaAsistente(models.Model):
+class TareaAsistente(Auditable):
     """Tarea que el administrador le asigna a un asistente."""
     EN_PROCESO = 'en proceso'
     COMPLETADO = 'completado'
@@ -352,8 +357,9 @@ class TareaAsistente(models.Model):
         return self.descripcion
 
 
-class CuentaMarketplace(models.Model):
+class CuentaMarketplace(Auditable):
     """Perfil del Marketplace: el dueño puede ser un proveedor o un administrador."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_cuentas_marketplace = models.AutoField(primary_key=True)
     dueno = models.OneToOneField(
         Usuario, on_delete=models.CASCADE, related_name='cuenta_marketplace', db_column='dueno',
@@ -368,7 +374,7 @@ class CuentaMarketplace(models.Model):
         return f"Marketplace: {self.dueno.name_surname}"
 
 
-class ImgCuentaMarketplace(models.Model):
+class ImgCuentaMarketplace(Auditable):
     """Publicación de una cuenta del Marketplace: una foto con su texto."""
     id_img_cuentas_marketplace = models.AutoField(primary_key=True)
     cuenta = models.ForeignKey(
@@ -386,7 +392,7 @@ class ImgCuentaMarketplace(models.Model):
         return self.img
 
 
-class Resena(models.Model):
+class Resena(Auditable):
     """Reseña de una cuenta del Marketplace; cada usuario deja una sola por cuenta."""
     id_resenas_cuentas_marketplace = models.AutoField(primary_key=True)
     cuenta = models.ForeignKey(
@@ -411,7 +417,7 @@ class Resena(models.Model):
         return f"{self.estrellas}★ de {self.autor.name_surname}"
 
 
-class TipoDeuda(models.Model):
+class TipoDeuda(Auditable):
     id_tipo_deuda = models.AutoField(primary_key=True)
     nombre = models.CharField(max_length=80, unique=True)  # Luz, Agua, Ascensor...
 
@@ -422,7 +428,7 @@ class TipoDeuda(models.Model):
         return self.nombre
 
 
-class Deuda(models.Model):
+class Deuda(Auditable):
     """Deuda de un consorcio (servicio, impuesto, trabajo...). Queda pendiente hasta que se le carga su factura."""
     id_deuda = models.AutoField(primary_key=True)
     consorcio = models.ForeignKey(
@@ -450,7 +456,7 @@ class Deuda(models.Model):
         return f"{self.tipo_deuda} · {self.descripcion}"
 
 
-class Factura(models.Model):
+class Factura(Auditable):
     id_factura = models.AutoField(primary_key=True)
     consorcio = models.ForeignKey(
         Consorcio, on_delete=models.CASCADE, related_name='facturas', db_column='id_consorcio',
@@ -489,7 +495,7 @@ class Factura(models.Model):
         return dict(MEDIOS_PAGO).get(self.medio_pago)
 
 
-class AgendaEvento(models.Model):
+class AgendaEvento(Auditable):
     id_evento = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(
         Usuario, on_delete=models.CASCADE, related_name='eventos_agenda', db_column='id_user',
@@ -511,7 +517,7 @@ class AgendaEvento(models.Model):
         return f"{self.fecha:%d/%m} {self.titulo}"
 
 
-class TituloAdministrador(models.Model):
+class TituloAdministrador(Auditable):
     """Título habilitante de un administrador: el PDF subido (ruta dentro de MEDIA_ROOT/docs/titulos)."""
     id_titulo = models.AutoField(primary_key=True)
     usuario = models.ForeignKey(
@@ -531,7 +537,7 @@ class TituloAdministrador(models.Model):
         return f"{self.usuario.name_surname}: {self.nombre_archivo}"
 
 
-class Votacion(models.Model):
+class Votacion(Auditable):
     """Votación de un consorcio. COMUN: se vota Sí / No / Abstención.
     CONTRATACION: se vota entre las propuestas de proveedores (VotacionContrato)."""
     COMUN = 'comun'
@@ -570,9 +576,10 @@ class Votacion(models.Model):
         return f"{self.get_tipo_display()}: {self.detalle[:40]}"
 
 
-class VotacionUser(models.Model):
+class VotacionUser(Auditable):
     """Voto de un propietario o del administrador. En una votación COMUN, voto es
     'si' | 'no' | 'abstencion'; en una de CONTRATACION, es el id de la propuesta elegida."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     SI, NO, ABSTENCION = 'si', 'no', 'abstencion'
     OPCIONES_COMUN = [(SI, 'Sí'), (NO, 'No'), (ABSTENCION, 'Abstención')]
 
@@ -596,7 +603,7 @@ class VotacionUser(models.Model):
         return f"{self.usuario.name_surname}: {self.voto}"
 
 
-class VotacionContrato(models.Model):
+class VotacionContrato(Auditable):
     """Proveedor invitado a una votación de contratación. La invitación le llega por chat:
     aceptacion es None mientras no responde, True si aceptó participar y False si rechazó.
     Al aceptar puede adjuntar su propuesta en PDF (docs/votaciones)."""
@@ -618,7 +625,7 @@ class VotacionContrato(models.Model):
         return f"{self.proveedor.name_surname} en votación #{self.votacion_id}"
 
 
-class DocVotacion(models.Model):
+class DocVotacion(Auditable):
     """Documento de una votación (presupuesto, plano, acta...), en docs/votaciones/votacion_<id>/.
     El archivo se guarda como "<código>_<nombre original>" para poder mostrar su nombre."""
     id_doc_votacion = models.AutoField(primary_key=True)
@@ -644,9 +651,10 @@ class DocVotacion(models.Model):
         return self.nombre
 
 
-class GoogleCuenta(models.Model):
+class GoogleCuenta(Auditable):
     """Cuenta de Google vinculada a un usuario, para crear las reuniones en Google Calendar con su link de Meet.
     Los tokens se guardan cifrados (ver google_meet.py)."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_google_cuenta = models.AutoField(primary_key=True)
     usuario = models.OneToOneField(
         Usuario, on_delete=models.CASCADE, related_name='google_cuenta', db_column='id_user',
@@ -665,7 +673,7 @@ class GoogleCuenta(models.Model):
         return f"{self.usuario.name_surname} → {self.google_email}"
 
 
-class Reunion(models.Model):
+class Reunion(Auditable):
     """Reunión de un consorcio (virtual con Google Meet, o presencial). La crea el administrador;
     participan los propietarios, los asistentes habilitados y los proveedores que acepten la invitación."""
     VIRTUAL = 'virtual'
@@ -735,9 +743,10 @@ class Reunion(models.Model):
         return f"{self.titulo} ({self.fecha_inicio:%d/%m/%Y %H:%M})"
 
 
-class ReunionParticipante(models.Model):
+class ReunionParticipante(Auditable):
     """Quién participa de una reunión y su respuesta. Los proveedores se invitan como opcionales:
     la invitación les llega por chat y solo pasan a participar si la aceptan."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     PROPIETARIO = 'propietario'
     ASISTENTE = 'asistente'
     PROVEEDOR = 'proveedor'
@@ -781,7 +790,7 @@ class ReunionParticipante(models.Model):
         return f"{self.usuario.name_surname} en {self.reunion.titulo}: {self.respuesta}"
 
 
-class DocReunion(models.Model):
+class DocReunion(Auditable):
     """Documento de una reunión (orden del día, acta...), en docs/reuniones/reunion_<id>/,
     guardado como "<código>_<nombre original>" igual que los de las votaciones."""
     ORDEN_DEL_DIA = 'orden_del_dia'
@@ -814,7 +823,7 @@ class DocReunion(models.Model):
         return self.nombre
 
 
-class FormaPagoContrato(models.Model):
+class FormaPagoContrato(Auditable):
     """Catálogo de formas de pago de un contrato: al contado (1 pago) o en N cuotas."""
     CONTADO = 'contado'
     CUOTAS = 'cuotas'
@@ -835,9 +844,10 @@ class FormaPagoContrato(models.Model):
         return 'Contado' if self.tipo == self.CONTADO else f'{self.cuotas} cuotas'
 
 
-class ContratoProveedor(models.Model):
+class ContratoProveedor(Auditable):
     """Trabajo contratado a un proveedor por un consorcio. Al crearlo se genera una deuda
     por cuota (una sola si es al contado), que se paga cargándole su factura."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     VIGENTE = 'vigente'
     FINALIZADO = 'finalizado'
     CANCELADO = 'cancelado'
@@ -891,7 +901,7 @@ class ContratoProveedor(models.Model):
         return f"{self.proveedor.name_surname} · {self.descripcion}"
 
 
-class HistorialConsorcio(models.Model):
+class HistorialConsorcio(Auditable):
     """Lo que pasó en un edificio: contratos, pagos, votaciones, reuniones y obras.
     Se registra solo desde cada sección; el administrador también puede cargar entradas a mano."""
     CONTRATO = 'contrato'
@@ -926,7 +936,7 @@ class HistorialConsorcio(models.Model):
         return f"{self.fecha:%d/%m/%Y} {self.descripcion}"
 
 
-class EspacioComun(models.Model):
+class EspacioComun(Auditable):
     """Espacio o actividad reservable de un consorcio (pileta, SUM, parrilla, gimnasio...).
     Lo da de alta el administrador; los propietarios reservan sus turnos."""
     TIPOS = [
@@ -963,7 +973,7 @@ class EspacioComun(models.Model):
         return list(range(self.hora_desde, self.hora_hasta - self.duracion_turno + 1, self.duracion_turno))
 
 
-class Reserva(models.Model):
+class Reserva(Auditable):
     """Turno de un espacio común reservado por un propietario o residente."""
     CONFIRMADA = 'confirmada'
     CANCELADA = 'cancelada'
@@ -999,7 +1009,7 @@ class Reserva(models.Model):
         return f"{self.espacio.nombre} {self.fecha} {self.hora_desde}:00"
 
 
-class TipoReclamo(models.Model):
+class TipoReclamo(Auditable):
     """Qué le pasa al vecino. Cada tipo tiene su prioridad: el propietario elige el tipo y
     la prioridad del reclamo sale de esta tabla."""
     ALTA = 'alta'
@@ -1025,7 +1035,7 @@ class TipoReclamo(models.Model):
         return f"{self.nombre} ({self.prioridad})"
 
 
-class Reclamo(models.Model):
+class Reclamo(Auditable):
     """Aviso de un propietario o residente al administrador. La prioridad se copia del tipo al crearlo."""
     PENDIENTE = 'pendiente'
     EN_CURSO = 'en_curso'
@@ -1066,7 +1076,7 @@ class Reclamo(models.Model):
         return f"{self.tipo.nombre} — {self.consorcio}"
 
 
-class DocumentoConsorcio(models.Model):
+class DocumentoConsorcio(Auditable):
     """Documento propio de un edificio (reglamento, actas, seguro, planos, certificados...).
     Lo sube la administración o un asistente; si tiene vencimiento, avisa antes de que venza."""
     REGLAMENTO = 'reglamento'
@@ -1106,7 +1116,7 @@ class DocumentoConsorcio(models.Model):
         return f"{self.titulo} — {self.consorcio}"
 
 
-class ContratoAdministracion(models.Model):
+class ContratoAdministracion(Auditable):
     """Contrato entre un consorcio y su administración (por defecto, un año).
     A 2 meses del fin el edificio se publica en el Marketplace; a 2 semanas se abre la votación
     de renovación; al vencer gana la opción más votada (ver renovacion.py)."""
@@ -1143,7 +1153,7 @@ class ContratoAdministracion(models.Model):
         return f"{self.consorcio.name_consorcio}: {self.administrador.name_surname} ({self.inicio} a {self.fin})"
 
 
-class PostulacionAdministracion(models.Model):
+class PostulacionAdministracion(Auditable):
     """Propuesta de una administración para un edificio del Marketplace, con su PDF (obligatorio).
     La administración actual también se postula: su propuesta es la renovación."""
     id_postulacion = models.AutoField(primary_key=True)
@@ -1169,7 +1179,7 @@ class PostulacionAdministracion(models.Model):
         return f"{self.administrador.name_surname} para {self.busqueda.nombre}"
 
 
-class PedidoRemocion(models.Model):
+class PedidoRemocion(Auditable):
     """Pedido de los propietarios para remover a la administración (ver remocion.py).
     Necesita adhesiones (20 % de los propietarios en 7 días) para pasar a votación; la administración
     puede subir su descargo; se aprueba con más de la mitad de todos los propietarios."""
@@ -1213,7 +1223,7 @@ class PedidoRemocion(models.Model):
         return f"Remoción en {self.consorcio.name_consorcio} ({self.estado})"
 
 
-class CambioCuentaConsorcio(models.Model):
+class CambioCuentaConsorcio(Auditable):
     """Pedido de la administración para cambiar la cuenta donde se pagan las expensas (ver cambio_cuenta.py).
     Para evitar que se cambie por una cuenta propia, solo se aplica si todos los propietarios votan "Sí"."""
     VOTACION = 'votacion'
@@ -1250,7 +1260,8 @@ class CambioCuentaConsorcio(models.Model):
         return f"Cambio de cuenta en {self.consorcio.name_consorcio} ({self.estado})"
 
 
-class AdhesionRemocion(models.Model):
+class AdhesionRemocion(Auditable):
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_adhesion = models.AutoField(primary_key=True)
     pedido = models.ForeignKey(PedidoRemocion, on_delete=models.CASCADE, related_name='adhesiones', db_column='id_pedido')
     usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='+', db_column='id_user')
@@ -1261,7 +1272,7 @@ class AdhesionRemocion(models.Model):
         constraints = [models.UniqueConstraint(fields=['pedido', 'usuario'], name='uq_adhesion_remocion')]
 
 
-class BusquedaAdministracion(models.Model):
+class BusquedaAdministracion(Auditable):
     """
     Marketplace de consorcios: edificios que publican que buscan administración.
     La dirección se usa para mostrar el edificio en Google Maps dentro de su ficha.
@@ -1307,7 +1318,7 @@ class BusquedaAdministracion(models.Model):
 # Expensas: unidades funcionales, liquidación mensual, cargos y pagos de los propietarios
 # ---------------------------------------------------------------------------
 
-class UnidadFuncional(models.Model):
+class UnidadFuncional(Auditable):
     """Departamento, local o cochera de un consorcio, con su coeficiente (porcentaje de los gastos
     que le toca pagar). Los coeficientes de las unidades activas de un consorcio suman 100."""
     DEPARTAMENTO = 'departamento'
@@ -1341,7 +1352,7 @@ class UnidadFuncional(models.Model):
         return f"{self.nombre} · {self.consorcio} ({self.coeficiente} %)"
 
 
-class CuentaBancariaConsorcio(models.Model):
+class CuentaBancariaConsorcio(Auditable):
     """Cuenta a la que los propietarios transfieren las expensas."""
     id_cuenta_bancaria = models.AutoField(primary_key=True)
     consorcio = models.ForeignKey(
@@ -1363,7 +1374,7 @@ class CuentaBancariaConsorcio(models.Model):
         return f"{self.banco} · {self.alias or self.cbu} ({self.consorcio})"
 
 
-class RubroExpensa(models.Model):
+class RubroExpensa(Auditable):
     """Rubro de gasto que aparece en la liquidación: sueldos, servicios, abonos, fondo de reserva..."""
     ORDINARIA = 'ordinaria'
     EXTRAORDINARIA = 'extraordinaria'
@@ -1385,9 +1396,10 @@ class RubroExpensa(models.Model):
         return f"{self.nombre} ({self.get_grupo_display()})"
 
 
-class LiquidacionExpensa(models.Model):
+class LiquidacionExpensa(Auditable):
     """Liquidación mensual de un consorcio: los gastos del mes, que al emitirse se reparten
     entre las unidades según su coeficiente (una ExpensaUnidad por unidad)."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     BORRADOR = 'borrador'
     EMITIDA = 'emitida'
     CERRADA = 'cerrada'
@@ -1432,7 +1444,7 @@ class LiquidacionExpensa(models.Model):
         return f"{self.consorcio} · {self.periodo:%m/%Y} ({self.get_estado_display()})"
 
 
-class GastoLiquidacion(models.Model):
+class GastoLiquidacion(Auditable):
     """Gasto del edificio incluido en una liquidación. Puede venir de una factura ya cargada."""
     COEFICIENTE = 'coeficiente'
     PARTES_IGUALES = 'partes_iguales'
@@ -1467,7 +1479,7 @@ class GastoLiquidacion(models.Model):
         return f"{self.descripcion} ({self.importe})"
 
 
-class GastosFijosConsorcio(models.Model):
+class GastosFijosConsorcio(Auditable):
     """Gastos que la administración fija una vez y se suman solos en cada liquidación del edificio."""
     id_gastos_fijos = models.AutoField(primary_key=True)
     consorcio = models.OneToOneField(
@@ -1496,7 +1508,7 @@ class GastosFijosConsorcio(models.Model):
         return f"Gastos fijos · {self.consorcio}"
 
 
-class CargoParticular(models.Model):
+class CargoParticular(Auditable):
     """Cargo que paga solo una unidad (reserva de un espacio con costo, una multa, un arreglo propio...).
     Queda pendiente hasta que entra en la próxima liquidación."""
     id_cargo = models.AutoField(primary_key=True)
@@ -1527,7 +1539,7 @@ class CargoParticular(models.Model):
         return f"{self.concepto} · {self.unidad.nombre} ({self.importe})"
 
 
-class MovimientoFondoReserva(models.Model):
+class MovimientoFondoReserva(Auditable):
     """Movimientos del fondo de reserva de un consorcio. El saldo es saldo inicial + aportes − usos.
     Los aportes se registran al emitir cada liquidación, con lo liquidado en el rubro Fondo de reserva."""
     SALDO_INICIAL = 'saldo_inicial'
@@ -1561,8 +1573,9 @@ class MovimientoFondoReserva(models.Model):
         return f"{self.get_tipo_display()} {self.importe} · {self.consorcio}"
 
 
-class ExpensaUnidad(models.Model):
+class ExpensaUnidad(Auditable):
     """Lo que le toca pagar a una unidad en una liquidación (la "boleta" de expensas)."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     PENDIENTE = 'pendiente'
     INFORMADA = 'informada'     # el propietario informó una transferencia y falta revisarla
     PAGADA = 'pagada'
@@ -1603,7 +1616,7 @@ class ExpensaUnidad(models.Model):
         return f"{self.unidad.nombre} · {self.liquidacion.periodo:%m/%Y} ({self.total})"
 
 
-class PagoExpensa(models.Model):
+class PagoExpensa(Auditable):
     """Pago de una expensa: por Mercado Pago (se aprueba solo), transferencia informada por el
     propietario (la revisa la administración) o efectivo registrado por la administración."""
     MERCADO_PAGO = 'mercado_pago'
@@ -1652,7 +1665,7 @@ class PagoExpensa(models.Model):
 # Cartelera (muro de anuncios) de cada edificio
 # ---------------------------------------------------------------------------
 
-class CarteleraConsorcio(models.Model):
+class CarteleraConsorcio(Auditable):
     """Configuración de la cartelera de un edificio. Si un consorcio no tiene fila, está habilitada."""
     consorcio = models.OneToOneField(
         Consorcio, on_delete=models.CASCADE, related_name='cartelera', primary_key=True, db_column='id_consorcio',
@@ -1674,7 +1687,7 @@ class CarteleraConsorcio(models.Model):
         return f"Cartelera de {self.consorcio} ({'habilitada' if self.habilitada else 'deshabilitada'})"
 
 
-class CategoriaCartelera(models.Model):
+class CategoriaCartelera(Auditable):
     id_categoria = models.AutoField(primary_key=True)
     codigo = models.CharField(max_length=20, unique=True)
     nombre = models.CharField(max_length=60)
@@ -1694,7 +1707,7 @@ class CategoriaCartelera(models.Model):
         return self.nombre
 
 
-class PublicacionCartelera(models.Model):
+class PublicacionCartelera(Auditable):
     """Aviso de la cartelera: comunicado de la administración o aviso de un vecino."""
     PENDIENTE = 'pendiente'     # espera aprobación (si la cartelera la pide)
     PUBLICADA = 'publicada'
@@ -1740,8 +1753,9 @@ class PublicacionCartelera(models.Model):
         return f"{self.titulo} — {self.consorcio}"
 
 
-class ReaccionCartelera(models.Model):
+class ReaccionCartelera(Auditable):
     """"Me sirve" de un vecino en un aviso (uno por persona)."""
+    BORRADO_REAL = True   # se vuelve a crear con la misma combinación única
     id_reaccion = models.AutoField(primary_key=True)
     publicacion = models.ForeignKey(
         PublicacionCartelera, on_delete=models.CASCADE, related_name='reacciones', db_column='id_publicacion',
@@ -1765,7 +1779,7 @@ class ReaccionCartelera(models.Model):
 # Notificaciones (la campana): un aviso por persona, con su link y si ya lo leyó
 # ---------------------------------------------------------------------------
 
-class Notificacion(models.Model):
+class Notificacion(Auditable):
     TIPOS = [(t, t.capitalize()) for t in (
         'reclamo', 'expensa', 'pago', 'cartelera', 'votacion', 'reunion', 'reserva', 'contrato', 'chat', 'sistema')]
 
@@ -1801,7 +1815,7 @@ class Notificacion(models.Model):
 # Suscripción a CONSORA (lo que pagan administradores y proveedores por usar el sistema)
 # ---------------------------------------------------------------------------
 
-class PlanSuscripcion(models.Model):
+class PlanSuscripcion(Auditable):
     ADMINISTRADOR = 'administrador'
     PROVEEDOR = 'proveedor'
     DESTINATARIOS = [(ADMINISTRADOR, 'Administración'), (PROVEEDOR, 'Proveedor')]
@@ -1838,7 +1852,7 @@ class PlanSuscripcion(models.Model):
         return f"{self.nombre} ({self.get_destinatario_display()})"
 
 
-class Suscripcion(models.Model):
+class Suscripcion(Auditable):
     ACTIVA = 'activa'
     SUSPENDIDA = 'suspendida'   # por falta de pago
     CANCELADA = 'cancelada'
@@ -1863,7 +1877,7 @@ class Suscripcion(models.Model):
         return f"{self.usuario.name_surname} · {self.plan} ({self.get_estado_display()})"
 
 
-class PagoSuscripcion(models.Model):
+class PagoSuscripcion(Auditable):
     """Factura mensual de la suscripción. Guarda los importes del momento (si cambia el precio
     del plan, lo ya facturado no cambia)."""
     PENDIENTE = 'pendiente'
@@ -1906,7 +1920,7 @@ class PagoSuscripcion(models.Model):
 # Alta de administraciones con verificación
 # ---------------------------------------------------------------------------
 
-class SolicitudAdministrador(models.Model):
+class SolicitudAdministrador(Auditable):
     """Pedido de alta de una administración. El administrador del sistema revisa el certificado y la aprueba
     o la rechaza; si la aprueba, se le manda un enlace por mail para completar los datos y ahí se crea la cuenta."""
     PENDIENTE = 'pendiente'
@@ -1947,7 +1961,7 @@ class SolicitudAdministrador(models.Model):
         return f"{self.name_surname} ({self.mail}) · {self.estado}"
 
 
-class SolicitudEdificio(models.Model):
+class SolicitudEdificio(Auditable):
     """Pedido de alta de un edificio que hace uno de sus vecinos, con un mail por unidad. Si el administrador
     del sistema la aprueba se crean el consorcio y sus unidades, y a cada mail le llega un enlace para crear su cuenta."""
     PENDIENTE = 'pendiente'
@@ -1994,7 +2008,7 @@ class SolicitudEdificio(models.Model):
         return f"{self.nombre} ({self.direccion}) · {self.estado}"
 
 
-class UnidadSolicitada(models.Model):
+class UnidadSolicitada(Auditable):
     """Unidad de una solicitud de alta de edificio con el mail de su propietario (uno por unidad)."""
     id_unidad_solicitada = models.AutoField(primary_key=True)
     solicitud = models.ForeignKey(
@@ -2016,7 +2030,7 @@ class UnidadSolicitada(models.Model):
         return f"{self.nombre} · {self.mail}"
 
 
-class InvitacionPropietario(models.Model):
+class InvitacionPropietario(Auditable):
     """Enlace que le llega a cada propietario de un edificio aprobado para crear su cuenta en su unidad."""
     PENDIENTE = 'pendiente'
     ACEPTADA = 'aceptada'
@@ -2046,9 +2060,10 @@ class InvitacionPropietario(models.Model):
         return f"{self.mail} → {self.unidad_funcional}"
 
 
-class AvisoEnviado(models.Model):
+class AvisoEnviado(Auditable):
     """Registro de los avisos automáticos ya mandados (recordatorios de expensas, reclamos sin atender),
     para no repetirlos. La clave identifica el aviso, por ejemplo "expensa-mora-15-1"."""
+    BORRADO_REAL = True   # registro técnico de avisos: se borra de verdad para poder repetirlos
     id_aviso = models.AutoField(primary_key=True)
     clave = models.CharField(max_length=150, unique=True)
     usuario = models.ForeignKey(
@@ -2064,7 +2079,7 @@ class AvisoEnviado(models.Model):
         return self.clave
 
 
-class ConsultaSoporte(models.Model):
+class ConsultaSoporte(Auditable):
     """Consultas que le hacen al equipo de CONSORA los usuarios de la plataforma (desde «Consultas») o los
     visitantes del sitio (desde el formulario de contacto). Las responde el administrador del sistema."""
     id_consulta = models.AutoField(primary_key=True)
@@ -2091,7 +2106,7 @@ class ConsultaSoporte(models.Model):
         return f'{self.asunto} ({self.mail})'
 
 
-class SolicitudProveedor(models.Model):
+class SolicitudProveedor(Auditable):
     """Pedido de alta de un proveedor. El administrador del sistema revisa sus datos y la aprueba o la rechaza;
     si la aprueba, se crean la cuenta de proveedor y su perfil del Marketplace y le llega un mail para ingresar."""
     PENDIENTE = 'pendiente'
@@ -2129,7 +2144,7 @@ class SolicitudProveedor(models.Model):
         return f"{self.name_surname} ({self.servicio}) · {self.estado}"
 
 
-class CambioSistema(models.Model):
+class CambioSistema(Auditable):
     """Una sola fila con un número que sube cada vez que se guarda o se borra algo en la base.
     La web y la app la consultan seguido y, si el número cambió, vuelven a cargar la pantalla abierta."""
     id = models.PositiveSmallIntegerField(primary_key=True, default=1)

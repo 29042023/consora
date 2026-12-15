@@ -159,7 +159,7 @@ def consorcios(request):
         return _error('No tenés acceso a los consorcios.', status=403)
     lista = (_consorcios_del_usuario(u)
              .annotate(cant_facturas=Count('facturas', distinct=True),
-                       cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True),
+                       cant_pendientes=Count('deudas', filter=Q(deudas__factura__isnull=True, deudas__deleted_at__isnull=True), distinct=True),
                        # Reclamos abiertos por prioridad (rojo, naranja y amarillo)
                        **{f'reclamos_{p}': Count('reclamos', filter=Q(reclamos__prioridad=p) & ~Q(reclamos__estado=Reclamo.RESUELTO),
                                                  distinct=True) for p, _ in TipoReclamo.PRIORIDADES})
@@ -565,7 +565,7 @@ def votaciones(request):
 
     mis_consorcios = _consorcios_del_usuario(u).order_by('name_consorcio')
     lista = (Votacion.objects.filter(consorcio__in=mis_consorcios).select_related('consorcio')
-             .annotate(cant_votos=Count('votos', distinct=True), cant_propuestas=Count('propuestas', distinct=True)))
+             .annotate(cant_votos=Count('votos', distinct=True), cant_propuestas=Count('propuestas', filter=Q(propuestas__deleted_at__isnull=True), distinct=True)))
     filtro_consorcio = request.query_params.get('consorcio') or ''
     estado = request.query_params.get('estado') or ''
     if filtro_consorcio:
@@ -849,7 +849,7 @@ def inicio(request):
             'reuniones': _reuniones_proximas(u),
             'eventos': [_evento(e) for e in views._proximos_eventos(AgendaEvento.objects.filter(usuario=u))],
             'consorcios': [{**_consorcio(c), 'cant_pendientes': c.cant} for c in mis_consorcios.annotate(
-                cant=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True)).order_by('name_consorcio')],
+                cant=Count('deudas', filter=Q(deudas__factura__isnull=True, deudas__deleted_at__isnull=True), distinct=True)).order_by('name_consorcio')],
         })
     elif u.rol.rol == ASISTENTE:
         asistente = getattr(u, 'asistente', None)
@@ -858,7 +858,7 @@ def inicio(request):
             'admin': asistente.admin.name_surname if asistente else None,
             'tareas': [{'id': t.pk, 'descripcion': t.descripcion, 'completada': t.completada, 'fecha': _fecha(t.created_at)} for t in tareas],
             'consorcios': [{**_consorcio(c), 'cant_pendientes': c.cant} for c in mis_consorcios.annotate(
-                cant=Count('deudas', filter=Q(deudas__factura__isnull=True), distinct=True)).order_by('name_consorcio')],
+                cant=Count('deudas', filter=Q(deudas__factura__isnull=True, deudas__deleted_at__isnull=True), distinct=True)).order_by('name_consorcio')],
             'votaciones': [_votacion(v) for v in Votacion.objects.filter(consorcio__in=mis_consorcios, fecha_limite__gt=timezone.now())
                            .select_related('consorcio').order_by('fecha_limite')],
             'eventos': [_evento(e) for e in views._proximos_eventos(AgendaEvento.objects.filter(Q(usuario=u) | Q(consorcio__in=mis_consorcios)))],
