@@ -28,7 +28,7 @@ from .models import (
     Usuario, Consorcio, Factura, FormaPagoContrato, ContratoProveedor, Historial, HistorialConsorcio, VotacionContrato,
     AgendaEvento, DocReunion, GoogleCuenta, Reunion, ReunionParticipante, Votacion, VotacionUser,
     Asistente, Chat, CuentaMarketplace, Deuda, MensajeChat, TipoDeuda, EspacioComun, PropietarioConsorcio, Reserva,
-    Reclamo, TipoReclamo, DocVotacion, DocumentoConsorcio, BusquedaAdministracion,
+    Reclamo, TipoReclamo, DocVotacion, DocumentoConsorcio, BusquedaAdministracion, CargoParticular,
 )
 from .templatetags.consora_tags import img_url
 from .views import (
@@ -1475,6 +1475,9 @@ def reservas(request):
                 espacio=espacio, usuario=u, unidad=unidad.unidad, fecha=fecha, hora_desde=desde,
                 hora_hasta=desde + espacio.duracion_turno, invitados=invitados, costo=espacio.costo,
             )
+            # Si el espacio tiene costo, se suma como cargo particular a la próxima expensa de la unidad
+            from . import expensas
+            expensas.cargo_por_reserva(r, u)
         return Response({'ok': True, 'reserva': _reserva(r),
                          'mensaje': f'Reservaste {espacio.nombre} el {r.fecha:%d/%m} de {desde:02d}:00 a {r.hora_hasta % 24:02d}:00.'},
                         status=201)
@@ -1513,7 +1516,10 @@ def cancelar_reserva(request, id_reserva):
     r.estado = Reserva.CANCELADA
     r.cancelada_en = timezone.now()
     r.cancelada_por = u
-    r.save(update_fields=['estado', 'cancelada_en', 'cancelada_por'])
+    with transaction.atomic():
+        r.save(update_fields=['estado', 'cancelada_en', 'cancelada_por'])
+        # El cargo de la reserva se quita si todavía no entró en una liquidación
+        CargoParticular.objects.filter(reserva=r, liquidacion__isnull=True).delete()
     return Response({'ok': True, 'mensaje': f'Se canceló la reserva de {r.espacio.nombre} del {r.fecha:%d/%m}.'})
 
 
