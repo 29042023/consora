@@ -149,7 +149,9 @@ export default function Cuenta() {
               {!s.pagada && (
                 <div className="d-flex gap-2">
                   {['Mercado Pago'].map(m => (
-                    <button key={m} type="button" className="btn btn-primary btn-sm" disabled={ocupado || mpCaido} onClick={() => accion({ medio: m }, {}, { quedarse: true })}>Pagar con {m}</button>
+                    <button key={m} type="button" className="btn btn-primary btn-sm btn-mp" disabled={ocupado || mpCaido} onClick={() => accion({ medio: m }, {}, { quedarse: true })}>
+                      <span className="btn-mp-icono"><img src="/static/img/logos/mercado_pago_icono.png" alt="" /></span>Pagar con {m}
+                    </button>
                   ))}
                 </div>
               )}

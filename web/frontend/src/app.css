@@ -330,3 +330,8 @@ body.modal-open { overflow: hidden; }
 .consulta-enviada-barra span { display: block; height: 100%; background: linear-gradient(90deg, #1d4ed8, #0ea5e9); transform-origin: left; animation: consulta-barra 5s linear forwards; }
 @keyframes consulta-barra { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes consulta-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Botón de pago con el ícono de Mercado Pago sobre un círculo blanco */
+.btn-mp { display: inline-flex; align-items: center; gap: 8px; padding-left: 6px; }
+.btn-mp-icono { width: 26px; height: 26px; border-radius: 50%; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.btn-mp-icono img { width: 20px; height: 20px; object-fit: contain; }
