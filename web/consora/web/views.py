@@ -47,7 +47,7 @@ ERRORES_LOGIN = {
     'google_cancelado': 'Cancelaste el inicio de sesión con Google.',
     'google_fallo': 'No se pudo iniciar sesión con Google. Probá de nuevo.',
     'google_caido': 'Google no está respondiendo en este momento. Ingresá con tu email y contraseña.',
-    'google_sin_cuenta': 'No hay una cuenta de Consora con ese mail de Google. Ingresá con tu email y contraseña.',
+    'google_sin_cuenta': 'Ese mail de Google no está vinculado a ninguna cuenta de CONSORA. Creá tu cuenta para empezar.',
     'cuenta_inactiva': 'Tu cuenta no está activa. Contactá al soporte.',
 }
 
@@ -84,7 +84,9 @@ def login_view(request):
             # Cada rol entra a su propio inicio
             return redirect('dashboard')
 
-    return render(request, 'login.html', {'error': error})
+    # Vuelve de «Continuar con Google» con un mail sin cuenta: se abre el registro con ese mail ya cargado
+    google_registro = request.session.pop('google_registro_mail', '') if request.GET.get('error') == 'google_sin_cuenta' else ''
+    return render(request, 'login.html', {'error': error, 'google_registro': google_registro})
 
 
 def logout_view(request):
@@ -2211,7 +2213,9 @@ def _google_callback_login(request, datos):
         return redirect(f'{pantalla}?error=google_fallo')
     usuario = Usuario.objects.select_related('estado_cuenta').filter(mail__iexact=email).first()
     if usuario is None:
-        return redirect(f'{pantalla}?error=google_sin_cuenta')
+        # Sin cuenta con ese mail: vuelve al ingreso de la web con el registro abierto y el mail ya cargado
+        request.session['google_registro_mail'] = email
+        return redirect('/login/?error=google_sin_cuenta&registro=1')
     if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
         return redirect(f'{pantalla}?error=cuenta_inactiva')
     iniciar_sesion(request, usuario, datos.get('recordar'))

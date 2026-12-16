@@ -9,7 +9,7 @@ const ERRORES_GOOGLE = {
   google_cancelado: 'Cancelaste el inicio de sesión con Google.',
   google_fallo: 'No se pudo iniciar sesión con Google. Probá de nuevo.',
   google_caido: 'Google no está respondiendo en este momento. Ingresá con tu email y contraseña.',
-  google_sin_cuenta: 'No hay una cuenta de Consora con ese mail de Google. Ingresá con tu email y contraseña.',
+  google_sin_cuenta: 'Ese mail de Google no está vinculado a ninguna cuenta de CONSORA. Creá tu cuenta para empezar.',
   cuenta_inactiva: 'Tu cuenta no está activa. Contactá al soporte.',
 }
 
