@@ -72,6 +72,8 @@ urlpatterns = [
     path('api/app/login/', api.login_app),
     path('api/app/login/google/', api.login_app_google),
     path('api/app/login/google/codigo/', api.login_app_google_codigo),
+    path('api/app/web/enlace/', api.enlace_web_app),
+    path('desde-app/', views.entrar_desde_app),
     path('api/logout/', api.logout),
     path('api/yo/', api.yo),
     path('api/consorcios/', api.consorcios),

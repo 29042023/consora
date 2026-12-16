@@ -40,6 +40,13 @@ export default function Cuenta() {
       || 'El pago con Mercado Pago no se completó.', resultado === 'aprobado' ? 'success' : resultado === 'pendiente' ? 'info' : 'error')
     setParams({}, { replace: true })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // Desde la app (botón Pagar con Mercado Pago): muestra la facturación de la suscripción
+  const irAPagar = params.get('pagar') === '1'
+  useEffect(() => {
+    if (!irAPagar || !c) return
+    document.getElementById('suscripcion')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    setParams({}, { replace: true })
+  }, [irAPagar, c]) // eslint-disable-line react-hooks/exhaustive-deps
   useTitulo('Cuenta', 'Tus datos y la facturación de CONSORA')
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
@@ -136,7 +143,7 @@ export default function Cuenta() {
       <div className="col-lg-6">
         {/* Suscripción */}
         {s && (
-          <div className="panel-card mb-4" style={{ height: 'auto' }}>
+          <div id="suscripcion" className="panel-card mb-4" style={{ height: 'auto' }}>
             <div className="panel-card-header d-flex align-items-center justify-content-between">
               <h5 className="mb-0">Facturación · {s.periodo}</h5>
               <span className="chip-soft">Plan {s.plan}</span>

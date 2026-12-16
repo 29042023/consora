@@ -1,5 +1,7 @@
 package com.example.consora_mobile.ui
 
+import com.example.consora_mobile.BuildConfig
+
 import com.example.consora_mobile.data.MercadoPago
 import android.os.Bundle
 import android.text.InputType
@@ -347,6 +349,19 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
     private var edificiosCargo = 1
     private var asistentesCargo = 0
     private var cantidadesCargadas = false
+    // Con servidor: si la suscripción del mes ya se pagó (en la web, con Mercado Pago)
+    private var pagadaEnServidor: Boolean? = null
+
+    private fun consultarSuscripcion(u: Usuario) {
+        if (u.administrador == null || !com.example.consora_mobile.data.ApiConsora.conSesion(requireContext())) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching {
+                val sus = com.example.consora_mobile.data.ApiConsora.get(requireContext(), "/api/cuenta/").optJSONObject("suscripcion")
+                pagadaEnServidor = sus?.optBoolean("pagada")
+            }
+            this@CuentaFragment.view?.let { renderFacturacion(it, u) }
+        }
+    }
 
     private fun renderFacturacion(view: View, u: Usuario) {
         // La suscripción de una administración depende de sus edificios y asistentes: se cuentan una vez
@@ -361,6 +376,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             }
         }
         val suscripcion = SuscripcionRepository.para(u, edificiosCargo, asistentesCargo)
+            ?.let { if (pagadaEnServidor == true) it.copy(pagada = true) else it }
         val card = view.findViewById<View>(R.id.cardFacturacionContainer)
         card.visibility = if (suscripcion == null) View.GONE else View.VISIBLE
         if (suscripcion == null) return
@@ -421,7 +437,10 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             }
         }
         contenido.findViewById<View>(R.id.opcionMercadoPago).setOnClickListener {
-            if (MercadoPago.configurado) {
+            if (com.example.consora_mobile.data.ApiConsora.conSesion(requireContext())) {
+                sheet.dismiss()
+                pagarSuscripcionEnLaWeb()
+            } else if (MercadoPago.configurado) {
                 sheet.dismiss()
                 pagarSuscripcionConMercadoPago(u, s)
             } else pagarCon(R.string.pago_mercado_pago)
@@ -435,6 +454,27 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
 
         sheet.setContentView(contenido)
         sheet.show()
+    }
+
+    /**
+     * Con servidor, la suscripción se paga en la web: la app pide un enlace de un solo uso, abre la cuenta
+     * de la web con la misma sesión y ahí se usa el botón de Mercado Pago de la web.
+     */
+    private fun pagarSuscripcionEnLaWeb() {
+        val web = BuildConfig.CONSORA_WEB_URL.ifBlank { BuildConfig.CONSORA_API_URL }.trimEnd('/')
+        Toast.makeText(requireContext(), R.string.pago_abriendo_web, Toast.LENGTH_SHORT).show()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val r = com.example.consora_mobile.data.ApiConsora.post(requireContext(), "/api/app/web/enlace/",
+                    org.json.JSONObject().put("ir", "/app/cuenta?pagar=1"))
+                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(web + r.getString("ruta"))))
+            } catch (err: com.example.consora_mobile.data.ApiConsora.ApiException) {
+                Toast.makeText(requireContext(), err.message, Toast.LENGTH_LONG).show()
+            } catch (err: android.content.ActivityNotFoundException) {
+                Toast.makeText(requireContext(), R.string.registro_sin_web, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     /** Abre el checkout de prueba de Mercado Pago; el resultado llega por PagoRetornoActivity. */
@@ -463,6 +503,7 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
             }, Toast.LENGTH_LONG).show()
             main.usuario?.let { u -> view?.let { renderPerfil(it, u) } }
         }
+        main.usuario?.let { consultarSuscripcion(it) }
         val r = MercadoPago.tomarResultado("suscripcion-") ?: return
         val u = (requireActivity() as? com.example.consora_mobile.MainActivity)?.usuario ?: return
         when {

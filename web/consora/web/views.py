@@ -2235,6 +2235,31 @@ def _google_callback_android(request, datos):
     return _volver_android(codigo=codigo)
 
 
+# La app Android abre la web con la sesión de su usuario (por ejemplo, para pagar la suscripción con el
+# botón de Mercado Pago de la web): la app pide un código firmado, de un solo uso y de dos minutos, y abre
+# /desde-app/?codigo=..., que inicia la sesión en la web y lleva a la pantalla pedida.
+SAL_WEB_DESDE_APP = 'consora.web-desde-app'
+VIGENCIA_WEB_DESDE_APP = 120
+DESTINOS_DESDE_APP = {'/app/cuenta?pagar=1', '/app/cuenta'}
+
+
+def entrar_desde_app(request):
+    from django.core import signing
+    from django.core.cache import cache
+    try:
+        datos = signing.loads(request.GET.get('codigo', ''), salt=SAL_WEB_DESDE_APP, max_age=VIGENCIA_WEB_DESDE_APP)
+    except signing.BadSignature:
+        return redirect('/app/login')
+    if not cache.add(f'web-desde-app:{datos.get("n")}', 1, VIGENCIA_WEB_DESDE_APP * 2):
+        return redirect('/app/login')
+    usuario = Usuario.objects.select_related('estado_cuenta').filter(pk=datos.get('u')).first()
+    if usuario is None or (usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa'):
+        return redirect('/app/login')
+    iniciar_sesion(request, usuario, False)
+    destino = datos.get('ir')
+    return redirect(destino if destino in DESTINOS_DESDE_APP else '/app/')
+
+
 def _google_callback_login(request, datos):
     if datos.get('android'):
         return _google_callback_android(request, datos)

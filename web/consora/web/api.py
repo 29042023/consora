@@ -164,6 +164,19 @@ def login_app_google_codigo(request):
 
 
 @api_view(['POST'])
+def enlace_web_app(request):
+    """Código para abrir la web desde la app con la misma sesión (ver views.entrar_desde_app)."""
+    import secrets
+    from urllib.parse import urlencode
+    from django.core import signing
+    destino = request.data.get('ir') or '/app/cuenta'
+    if destino not in views.DESTINOS_DESDE_APP:
+        return _error('Esa pantalla no se puede abrir desde la app.')
+    codigo = signing.dumps({'u': request.user.pk, 'n': secrets.token_hex(8), 'ir': destino}, salt=views.SAL_WEB_DESDE_APP)
+    return Response({'ruta': '/desde-app/?' + urlencode({'codigo': codigo})})
+
+
+@api_view(['POST'])
 @permission_classes([AllowAny])
 def login_app_google(request):
     """Login de la app con Google: recibe el ID token de Credential Manager, lo valida en el servidor

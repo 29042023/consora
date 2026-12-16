@@ -64,6 +64,7 @@
     <string name="meet_sugerir_mensaje">¿Querés usar esta cuenta de Google (%1$s) para crear las reuniones virtuales?\n\nCada reunión virtual que crees vos o tus asistentes se va a agendar en su Google Calendar con su link de Meet. Google te va a pedir permiso para el calendario. Lo podés cambiar cuando quieras desde Mi cuenta.</string>
     <string name="meet_sugerir_vincular">Vincular</string>
     <string name="meet_sugerir_ahora_no">Ahora no</string>
+    <string name="pago_abriendo_web">Abriendo tu cuenta en la web para pagar con Mercado Pago…</string>
     <string name="mp_conectando">Conectando con Mercado Pago…</string>
     <string name="mp_error">No se pudo conectar con Mercado Pago. Probá de nuevo en unos minutos.</string>
     <string name="mp_pendiente">El pago quedó pendiente de acreditación en Mercado Pago.</string>
