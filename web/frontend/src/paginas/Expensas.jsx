@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { Cargando, ErrorCarga, Vacio } from '../componentes/Cargando'
@@ -727,7 +727,16 @@ function ConciliacionBancaria({ ocupado, onLeer, onConfirmar }) {
 /** Unidades del edificio: coeficientes editables (tienen que sumar 100) e invitaciones a los propietarios. */
 function PadronUnidades({ datos, ocupado, onGuardar, onInvitar, onCambiar, onCancelarCambio }) {
   const inicial = () => Object.fromEntries(datos.unidades.map(u => [u.id, String(u.coeficiente).replace('.', ',')]))
-  const [abierto, setAbierto] = useState(false)
+  // Desde el menú «Propietarios y residentes» (?unidades=1): el padrón se abre y se muestra
+  const [params] = useSearchParams()
+  const desdeMenu = params.has('unidades')
+  const caja = useRef(null)
+  const [abierto, setAbierto] = useState(desdeMenu)
+  useEffect(() => {
+    if (!desdeMenu) return
+    setAbierto(true)
+    setTimeout(() => caja.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150)
+  }, [desdeMenu])
   const [coef, setCoef] = useState(inicial)
   const [invitando, setInvitando] = useState(null)
   const [cambiando, setCambiando] = useState(null)
@@ -749,7 +758,7 @@ function PadronUnidades({ datos, ocupado, onGuardar, onInvitar, onCambiar, onCan
   const editar = datos.puede_editar
 
   return (
-    <div className="panel-card mb-4" style={{ height: 'auto' }}>
+    <div ref={caja} className="panel-card mb-4" style={{ height: 'auto', scrollMarginTop: 90 }}>
       <div className="panel-card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
         <div>
           <h5 className="mb-0">Unidades y coeficientes</h5>

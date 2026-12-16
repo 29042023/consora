@@ -7,7 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Error de login con un mensaje listo para mostrar. */
-class LoginException(message: String, val credencialesInvalidas: Boolean) : Exception(message)
+/** [sinCuenta]: entró con Google y ese mail no tiene cuenta en CONSORA (la app ofrece crearla). */
+class LoginException(message: String, val credencialesInvalidas: Boolean, val sinCuenta: Boolean = false) : Exception(message)
 
 /**
  * Acceso a los usuarios guardados en la base local. Más adelante se puede
@@ -93,8 +94,11 @@ class UsuarioRepository(private val context: Context) {
         val remoto = try {
             ApiConsora.loginGoogle(context, idToken)
         } catch (e: ApiConsora.ApiException) {
-            throw LoginException(e.message ?: context.getString(R.string.error_login_invalid), credencialesInvalidas = false)
+            throw LoginException(e.message ?: context.getString(R.string.error_login_invalid), credencialesInvalidas = false,
+                sinCuenta = e.codigo == 404)
         }
+        // Administración sin Meet vinculado: después de entrar se le ofrece usar esta cuenta de Google
+        GoogleVinculo.sugerencia = remoto.optString("sugerir_meet").ifBlank { null }
         // La copia local no se usa para entrar con contraseña: queda con una clave al azar
         return asegurarLocal(remoto, java.util.UUID.randomUUID().toString())
     }
@@ -106,7 +110,7 @@ class UsuarioRepository(private val context: Context) {
                WHERE u.mail = ? COLLATE NOCASE""",
             arrayOf(email),
         ).use { c -> if (c.moveToFirst()) c.getLong(0) to c.getStringOrNull(1) else null }
-            ?: throw LoginException(context.getString(R.string.error_google_sin_cuenta, email), credencialesInvalidas = false)
+            ?: throw LoginException(context.getString(R.string.error_google_sin_cuenta, email), credencialesInvalidas = false, sinCuenta = true)
         if (row.second != null && row.second != "Activa") {
             throw LoginException(context.getString(R.string.error_login_inactive), credencialesInvalidas = false)
         }

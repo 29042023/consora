@@ -2165,7 +2165,7 @@ def google_conectar_app(request):
     usuario = Usuario.objects.filter(pk=pase.get('u')).first()
     if usuario is None or not _es_admin(usuario) or not google_meet.disponible():
         return _RedirectApp('consora://google?resultado=error')
-    url, state, code_verifier = google_meet.url_autorizacion()
+    url, state, code_verifier = google_meet.url_autorizacion(pase.get('c') or None)
     request.session['google_oauth'] = {'state': state, 'code_verifier': code_verifier,
                                        'modo': 'app', 'usuario_app': usuario.pk}
     return redirect(url)

@@ -23,10 +23,11 @@ export function useAvisos() {
 }
 
 /** Ítem del menú: las secciones ya hechas en React navegan dentro de la app; el resto abre la web en Django. */
-function Item({ a, django, icono, children, activo, exacto }) {
+/** [marcar]: si viene, decide solo él cuándo el ítem se ve activo (dos ítems que van a la misma página). */
+function Item({ a, django, icono, children, activo, exacto, marcar }) {
   if (a) {
     return (
-      <NavLink to={a} end={exacto || a === '/'} className={({ isActive }) => 'sidebar-link' + (isActive || activo ? ' active' : '')}>
+      <NavLink to={a} end={exacto || a === '/'} className={({ isActive }) => 'sidebar-link' + ((marcar ?? (isActive || activo)) ? ' active' : '')}>
         <i className={'bi ' + icono} /> {children}
       </NavLink>
     )
@@ -217,17 +218,14 @@ function MenuSistema() {
 export const RUTAS_SISTEMA = ['/', '/solicitudes', '/planes', '/tipos-reclamo', '/consultas', '/marketplace', '/chat', '/cuenta', '/manual']
 
 function MenuAdmin() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const enUnidades = pathname === '/expensas' && search.includes('unidades')
   return (
     <>
       <Grupo titulo="MOVIMIENTOS">
         <Item a="/" icono="bi-grid-1x2">Dashboard</Item>
         <Item a="/resumen" icono="bi-file-earmark-bar-graph">Resumen</Item>
         <Item a="/historial" icono="bi-clock-history">Historial</Item>
-      </Grupo>
-      <Grupo titulo="SOLICITUDES">
-        <Item icono="bi-list-check">Todas las solicitudes</Item>
-        <Item icono="bi-plus-circle">Nueva solicitud</Item>
       </Grupo>
       <Grupo titulo="PROVEEDORES">
         <Item a="/marketplace" icono="bi-shop" exacto activo={pathname.startsWith('/marketplace/proveedor')}>Marketplace</Item>
@@ -237,8 +235,9 @@ function MenuAdmin() {
       </Grupo>
       <Grupo titulo="CONSORCIOS">
         <Item a="/consorcios" icono="bi-buildings" activo={pathname.startsWith('/consorcios')}>Edificios</Item>
-        <Item a="/expensas" icono="bi-cash-coin">Expensas y cobranza</Item>
-        <Item icono="bi-people">Propietarios y residentes</Item>
+        <Item a="/expensas" icono="bi-cash-coin" marcar={pathname === '/expensas' && !enUnidades}>Expensas y cobranza</Item>
+        {/* Los propietarios de cada unidad se invitan y se cambian en el padrón de unidades de Expensas */}
+        <Item a="/expensas?unidades=1" icono="bi-people" marcar={enUnidades}>Propietarios y residentes</Item>
         <Item a="/documentacion" icono="bi-folder2-open">Documentación</Item>
         <Item a="/agenda" icono="bi-calendar-event">Actividades</Item>
         <Item a="/reservas" icono="bi-calendar2-check">Reservas</Item>

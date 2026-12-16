@@ -44,11 +44,12 @@ class ContratoRemoto(private val context: Context) {
         val idProveedor = VotacionRemota.objetos(op.getJSONArray("proveedores"))
             .firstOrNull { it.getString("nombre").equals(proveedor, ignoreCase = true) }?.getLong("id")
             ?: throw ApiConsora.ApiException(404, "Ese proveedor todavía no está en el servidor.")
+        // Las cuotas que no están en la lista (por ejemplo 36) viajan como cantidad escrita a mano
         val idForma = VotacionRemota.objetos(op.getJSONArray("formas_pago")).firstOrNull { it.getInt("cuotas") == cuotas }?.getLong("id")
-            ?: throw ApiConsora.ApiException(404, "Esa forma de pago no está en el servidor.")
         val datos = JSONObject()
             .put("id_consorcio", IdsServidor.consorcioServidor(context, consorcioId)).put("id_proveedor", idProveedor)
-            .put("id_forma_pago", idForma).put("descripcion", descripcion).put("precio", precio.toString())
+            .put("id_forma_pago", idForma ?: "").put("cuotas_otra", if (idForma == null) cuotas.toString() else "")
+            .put("descripcion", descripcion).put("precio", precio.toString())
             .put("fecha", primerPago.toString())
         // Propuesta ganadora de una votación del servidor (el servidor la ignora si no corresponde)
         propuestaId?.let { datos.put("id_propuesta", it) }

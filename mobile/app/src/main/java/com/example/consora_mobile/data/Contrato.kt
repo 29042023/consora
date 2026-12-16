@@ -225,13 +225,20 @@ class ContratoRepository(private val context: Context) {
         val w = db.writableDatabase
         w.beginTransaction()
         try {
+            // Cantidad escrita a mano (id 0): se usa la forma de pago con esas cuotas, o se crea
+            val idForma = if (forma.id != 0L) forma.id else
+                w.rawQuery("SELECT id_forma_pago_contrato FROM forma_pago_contrato WHERE tipo = 'cuotas' AND cuotas = ?",
+                    arrayOf(forma.cuotas.toString())).use { c -> if (c.moveToFirst()) c.getLong(0) else null }
+                    ?: w.insertOrThrow("forma_pago_contrato", null, ContentValues().apply {
+                        put("tipo", "cuotas"); put("cuotas", forma.cuotas)
+                    })
             val id = w.insertOrThrow("contratos_proveedores", null, ContentValues().apply {
                 put("id_proveedor", proveedorId)
                 put("id_consorcio", consorcioId)
                 put("id_votacion_contrato", propuestaId)
                 put("descripcion", descripcion)
                 put("precio", precio)
-                put("id_forma_pago", forma.id)
+                put("id_forma_pago", idForma)
                 put("fecha", primerPago.toString())
                 put("id_user", adminId)
                 put("contrato_pdf", pdf?.ruta)

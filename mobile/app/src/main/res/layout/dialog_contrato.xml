@@ -122,6 +122,23 @@
             app:selectionRequired="true"
             app:singleSelection="true" />
 
+        <!-- "Otra cantidad": la administración escribe cuántas cuotas (por ejemplo 36) -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilCuotasOtra"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="160dp"
+            android:layout_height="wrap_content"
+            android:hint="@string/contrato_cuotas_otra_hint"
+            android:visibility="gone"
+            app:suffixText="@string/contrato_cuotas_sufijo">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="number"
+                android:maxLength="3" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <TextView
             android:id="@+id/tvResumen"
             android:layout_width="match_parent"

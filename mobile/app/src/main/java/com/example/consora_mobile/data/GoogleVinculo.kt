@@ -27,9 +27,12 @@ object GoogleVinculo {
         }
     }
 
-    /** Abre la autorización de Google en el navegador. Devuelve el motivo si no se pudo. */
-    suspend fun vincular(context: Context): String? = try {
-        val url = ApiConsora.post(context, "/api/google/conectar/", org.json.JSONObject()).getString("url")
+    /** Mail de Google con el que entró una administración sin Meet vinculado (se le ofrece usarlo). */
+    var sugerencia: String? = null
+
+    /** Abre la autorización de Google en el navegador ([cuenta]: la que Google propone de entrada). Devuelve el motivo si no se pudo. */
+    suspend fun vincular(context: Context, cuenta: String? = null): String? = try {
+        val url = ApiConsora.post(context, "/api/google/conectar/", org.json.JSONObject().put("cuenta", cuenta ?: "")).getString("url")
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         null
     } catch (e: ApiConsora.ApiException) {

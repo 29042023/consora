@@ -160,11 +160,15 @@ def login_app_google(request):
         return _error('La cuenta de Google no tiene un mail verificado.', status=401)
     usuario = Usuario.objects.select_related('rol', 'estado_cuenta').filter(mail__iexact=email).first()
     if usuario is None:
-        return _error(f'No hay una cuenta de CONSORA con {email}. Ingresá con tu email y contraseña.', status=404)
+        return _error(f'Ese mail de Google ({email}) no está vinculado a ninguna cuenta de CONSORA. Creá tu cuenta para empezar.', status=404)
     if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
         return _error('Tu cuenta no está activa. Contactá al soporte.', status=403)
     seguridad.limpiar_intentos(request, email)
-    return Response({'token': api_auth.crear_token(usuario), 'usuario': _yo(usuario)})
+    datos_usuario = _yo(usuario)
+    # Administración sin Meet vinculado: la app le ofrece usar esta misma cuenta de Google (como en la web)
+    if datos_usuario['es_admin'] and google_meet.disponible() and not GoogleCuenta.objects.filter(usuario=usuario).exists():
+        datos_usuario['sugerir_meet'] = email
+    return Response({'token': api_auth.crear_token(usuario), 'usuario': datos_usuario})
 
 
 @api_view(['POST'])
@@ -1296,7 +1300,8 @@ def google_conectar(request):
         return _error('Solo el administrador vincula su cuenta de Google.', status=403)
     if not google_meet.disponible():
         return _error('Google todavía no está configurado en el servidor.', status=503)
-    pase = signing.dumps({'u': u.pk}, salt=views.SAL_GOOGLE_APP)
+    # cuenta: mail de Google que se propone de entrada (la misma con la que entró a la app)
+    pase = signing.dumps({'u': u.pk, 'c': (request.data.get('cuenta') or '').strip()[:150]}, salt=views.SAL_GOOGLE_APP)
     return Response({'url': request.build_absolute_uri('/google/app/?t=' + pase)})
 
 

@@ -138,6 +138,10 @@ class ContratosFragment : Fragment() {
         private const val ARG_ID = "consorcio_id"
         private const val ARG_NOMBRE = "consorcio_nombre"
 
+        /** Lo mismo que la web: cuotas con un toque y, a mano, hasta 120. */
+        private val CUOTAS_FIJAS = setOf(1, 2, 3, 6, 12)
+        const val MAX_CUOTAS = 120
+
         fun formaPagoTexto(context: android.content.Context, cuotas: Int) =
             if (cuotas == 1) context.getString(R.string.contrato_contado) else context.getString(R.string.contrato_n_cuotas, cuotas)
 
@@ -164,7 +168,7 @@ class ContratosFragment : Fragment() {
                     return@launch
                 }
                 val proveedores = ContratoRepository(f.requireContext()).proveedoresConInfo()
-                val formas = ContratoRepository(f.requireContext()).formasPago()
+                val formas = ContratoRepository(f.requireContext()).formasPago().filter { it.cuotas in CUOTAS_FIJAS }
                 formulario(f, usuario.id, consorcios, proveedores, formas, consorcioId, propuestaId, proveedorId, descripcionSugerida, selectorPdf, creado)
             }
         }
@@ -186,6 +190,8 @@ class ContratosFragment : Fragment() {
             val etFecha = view.findViewById<TextInputEditText>(R.id.etFecha)
             val chips = view.findViewById<ChipGroup>(R.id.chipsFormaPago)
             val tvResumen = view.findViewById<TextView>(R.id.tvResumen)
+            val tilCuotasOtra = view.findViewById<TextInputLayout>(R.id.tilCuotasOtra)
+            var otra = false
             val btnPdf = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPdf)
             var pdfUri: android.net.Uri? = null
 
@@ -193,6 +199,9 @@ class ContratosFragment : Fragment() {
             var proveedor = proveedores.firstOrNull { it.id == proveedorId }
             var fecha = LocalDate.now()
             var forma = formas.first()
+            // Cantidad escrita a mano en "Otra cantidad" (id 0: el repositorio la busca o la crea)
+            fun cuotasOtra() = tilCuotasOtra.editText?.text?.toString()?.toIntOrNull()
+            fun formaElegida(): FormaPago? = if (!otra) forma else cuotasOtra()?.takeIf { it in 2..MAX_CUOTAS }?.let { FormaPago(0, it) }
 
             // Consorcio y proveedor se eligen en una lista con buscador, foto e info
             val opcionesConsorcio = consorcios.map {
@@ -246,8 +255,9 @@ class ContratosFragment : Fragment() {
             fun precio() = tilPrecio.editText?.text?.toString()?.replace(',', '.')?.toDoubleOrNull()
             fun resumen() {
                 val p = precio()
+                val forma = formaElegida()
                 tvResumen.text = when {
-                    p == null || p <= 0 -> ctx.getString(R.string.contrato_resumen_vacio)
+                    p == null || p <= 0 || forma == null -> ctx.getString(R.string.contrato_resumen_vacio)
                     forma.esContado -> ctx.getString(R.string.contrato_resumen_contado, Formatos.moneda(p))
                     else -> ctx.getString(R.string.contrato_resumen_cuotas, forma.cuotas, Formatos.moneda(kotlin.math.floor(p / forma.cuotas * 100) / 100))
                 }
@@ -257,9 +267,20 @@ class ContratosFragment : Fragment() {
                     text = formaPagoTexto(ctx, fp.cuotas)
                     isCheckable = true
                     isChecked = fp == forma
-                    setOnClickListener { forma = fp; resumen() }
+                    setOnClickListener { forma = fp; otra = false; tilCuotasOtra.visibility = View.GONE; resumen() }
                 })
             }
+            chips.addView(Chip(ctx, null, com.google.android.material.R.attr.chipStyle).apply {
+                text = ctx.getString(R.string.contrato_cuotas_otra)
+                isCheckable = true
+                setOnClickListener {
+                    otra = true
+                    tilCuotasOtra.visibility = View.VISIBLE
+                    tilCuotasOtra.editText?.requestFocus()
+                    resumen()
+                }
+            })
+            tilCuotasOtra.editText?.doAfterTextChanged { tilCuotasOtra.error = null; resumen() }
             tilPrecio.editText?.doAfterTextChanged { tilPrecio.error = null; resumen() }
             resumen()
 
@@ -292,7 +313,9 @@ class ContratosFragment : Fragment() {
                         elegido == null -> { tilProveedor.error = ctx.getString(R.string.error_requerido); return@setOnClickListener }
                         descripcion.isEmpty() -> { tilDescripcion.error = ctx.getString(R.string.error_requerido); return@setOnClickListener }
                         p == null || p <= 0 -> { tilPrecio.error = ctx.getString(R.string.contrato_precio_invalido); return@setOnClickListener }
+                        formaElegida() == null -> { tilCuotasOtra.error = ctx.getString(R.string.contrato_cuotas_invalidas, MAX_CUOTAS); return@setOnClickListener }
                     }
+                    val forma = formaElegida()!!
                     f.viewLifecycleOwner.lifecycleScope.launch {
                         val pdf = pdfUri?.let {
                             com.example.consora_mobile.data.Archivos.guardar(ctx, it, com.example.consora_mobile.data.Carpeta.DOCS_CONTRATOS)

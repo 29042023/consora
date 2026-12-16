@@ -56,7 +56,13 @@
     <string name="google_caido_entendido">Entendido</string>
     <string name="google_no_configurado_titulo">Ingreso con Google</string>
     <string name="google_no_configurado">El ingreso con Google todavía no está habilitado en esta versión de la app. Ingresá con tu email y contraseña.</string>
-    <string name="error_google_sin_cuenta">No hay una cuenta de CONSORA con %1$s. Ingresá con tu email y contraseña.</string>
+    <string name="error_google_sin_cuenta">Ese mail de Google (%1$s) no está vinculado a ninguna cuenta de CONSORA. Creá tu cuenta para empezar.</string>
+    <string name="google_sin_cuenta_titulo">Cuenta no vinculada</string>
+    <string name="google_sin_cuenta_crear">Crear mi cuenta</string>
+    <string name="meet_sugerir_titulo">Reuniones con Google Meet</string>
+    <string name="meet_sugerir_mensaje">¿Querés usar esta cuenta de Google (%1$s) para crear las reuniones virtuales?\n\nCada reunión virtual que crees vos o tus asistentes se va a agendar en su Google Calendar con su link de Meet. Google te va a pedir permiso para el calendario. Lo podés cambiar cuando quieras desde Mi cuenta.</string>
+    <string name="meet_sugerir_vincular">Vincular</string>
+    <string name="meet_sugerir_ahora_no">Ahora no</string>
     <string name="mp_conectando">Conectando con Mercado Pago…</string>
     <string name="mp_error">No se pudo conectar con Mercado Pago. Probá de nuevo en unos minutos.</string>
     <string name="mp_pendiente">El pago quedó pendiente de acreditación en Mercado Pago.</string>
@@ -632,6 +638,10 @@
     <string name="contrato_forma_pago">Forma de pago</string>
     <string name="contrato_contado">Contado</string>
     <string name="contrato_n_cuotas">%1$d cuotas</string>
+    <string name="contrato_cuotas_otra">Otra cantidad</string>
+    <string name="contrato_cuotas_otra_hint">Cantidad</string>
+    <string name="contrato_cuotas_sufijo">cuotas</string>
+    <string name="contrato_cuotas_invalidas">Entre 2 y %1$d cuotas</string>
     <string name="contrato_precio_invalido">Ingresá un precio mayor a cero</string>
     <string name="contrato_ganador">🏆 %1$s en %2$s (ganó la votación)</string>
     <string name="contrato_resumen_vacio">Cada pago queda en Facturación como deuda pendiente.</string>

@@ -93,9 +93,11 @@ class LoginActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 val cuenta = GoogleLogin.elegirCuenta(this@LoginActivity)
+                com.example.consora_mobile.data.GoogleVinculo.sugerencia = null
                 val usuario = UsuarioRepository(this@LoginActivity).loginConGoogle(cuenta)
                 session.save(usuario.id)
-                openHome()
+                val sugerencia = com.example.consora_mobile.data.GoogleVinculo.sugerencia
+                if (sugerencia != null) sugerirMeet(sugerencia) else openHome()
             } catch (e: GoogleLogin.Cancelado) {
                 setLoading(false)
             } catch (e: GoogleLogin.Error) {
@@ -103,9 +105,37 @@ class LoginActivity : AppCompatActivity() {
                 Toast.makeText(this@LoginActivity, e.message, Toast.LENGTH_LONG).show()
             } catch (e: LoginException) {
                 setLoading(false)
-                Toast.makeText(this@LoginActivity, e.message, Toast.LENGTH_LONG).show()
+                if (e.sinCuenta) {
+                    // Igual que en la web: avisa que no está vinculado y ofrece crear la cuenta
+                    MaterialAlertDialogBuilder(this@LoginActivity)
+                        .setTitle(R.string.google_sin_cuenta_titulo)
+                        .setMessage(e.message)
+                        .setPositiveButton(R.string.google_sin_cuenta_crear) { _, _ -> registrarse() }
+                        .setNegativeButton(R.string.cancel, null)
+                        .show()
+                } else Toast.makeText(this@LoginActivity, e.message, Toast.LENGTH_LONG).show()
             }
         }
+    }
+
+    /** Administración que entró con Google y no tiene Meet vinculado: ofrecer usar esa misma cuenta. */
+    private fun sugerirMeet(cuenta: String) {
+        com.example.consora_mobile.data.GoogleVinculo.sugerencia = null
+        MaterialAlertDialogBuilder(this)
+            .setIcon(R.drawable.ic_google_meet)
+            .setTitle(R.string.meet_sugerir_titulo)
+            .setMessage(getString(R.string.meet_sugerir_mensaje, cuenta))
+            .setCancelable(false)
+            .setPositiveButton(R.string.meet_sugerir_vincular) { _, _ ->
+                lifecycleScope.launch {
+                    com.example.consora_mobile.data.GoogleVinculo.vincular(this@LoginActivity, cuenta)?.let {
+                        Toast.makeText(this@LoginActivity, it, Toast.LENGTH_LONG).show()
+                    }
+                    openHome()
+                }
+            }
+            .setNegativeButton(R.string.meet_sugerir_ahora_no) { _, _ -> openHome() }
+            .show()
     }
 
     private fun revisarGoogle() {
