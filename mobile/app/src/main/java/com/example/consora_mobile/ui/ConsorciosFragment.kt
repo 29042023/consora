@@ -272,15 +272,22 @@ class ConsorciosFragment : Fragment(), Recargable {
             // Debajo de la fila de accesos (Facturas, Votaciones...), que es horizontal
             val fila = item.findViewById<View>(R.id.tvHistorial).parent as ViewGroup
             val tarjeta = fila.parent as ViewGroup
-            tarjeta.addView(TextView(requireContext()).apply {
-                text = "🏦  Cuenta del consorcio"
+            fun enlace(texto: String, abajo: Int, abrir: () -> Unit) = TextView(requireContext()).apply {
+                text = texto
                 setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.consora_teal_dark))
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 textSize = 13f
                 val d = resources.displayMetrics.density
-                setPadding((16 * d).toInt(), 0, (16 * d).toInt(), (14 * d).toInt())
-                setOnClickListener { main.showOverlay(CuentaConsorcioFragment.newInstance(c.id, c.nombre)) }
+                setPadding((16 * d).toInt(), 0, (16 * d).toInt(), (abajo * d).toInt())
+                setOnClickListener { abrir() }
+            }
+            // Propietarios y residentes (padrón de unidades), como en el menú de la web
+            tarjeta.addView(enlace("👥  Propietarios y residentes", 10) {
+                main.showOverlay(PadronFragment.newInstance(c.id, c.nombre))
             }, tarjeta.indexOfChild(fila) + 1)
+            tarjeta.addView(enlace("🏦  Cuenta del consorcio", 14) {
+                main.showOverlay(CuentaConsorcioFragment.newInstance(c.id, c.nombre))
+            }, tarjeta.indexOfChild(fila) + 2)
         }
         // Solo el administrador cambia la foto del consorcio
         item.findViewById<View>(R.id.btnFoto).visibility = if (main.usuario?.esAdmin == true) View.VISIBLE else View.GONE

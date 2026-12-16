@@ -372,13 +372,13 @@ class ConsoraDatabase private constructor(context: Context) :
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // 21 -> 22: datos del pago en la factura. 22 -> 23: espacios comunes y reservas.
-        // 23 -> 24: tipos de reclamo y reclamos. 24 -> 26: administración de prueba solo de la app y sus edificios.
-        // Se agregan sin perder lo cargado.
-        if (oldVersion in 24..25 && newVersion == 26) {
+        // 23 -> 24: tipos de reclamo y reclamos. 24 -> 27: administración de prueba solo de la app, sus edificios
+        // y sus propietarios. Se agregan sin perder lo cargado.
+        if (oldVersion in 24..26 && newVersion == 27) {
             SeedData.agregarAdminDavinci(db)
             return
         }
-        if (oldVersion in 21..23 && newVersion == 26) {
+        if (oldVersion in 21..23 && newVersion == 27) {
             if (oldVersion == 21) COLUMNAS_PAGO.split(",").forEach { db.execSQL("ALTER TABLE factura ADD COLUMN ${it.trim()}") }
             if (oldVersion <= 22) {
                 ReservaRepository.SQL_TABLAS.forEach { db.execSQL(it) }
@@ -397,7 +397,7 @@ class ConsoraDatabase private constructor(context: Context) :
 
     companion object {
         private const val DB_NAME = "consora.db"
-        private const val DB_VERSION = 26
+        private const val DB_VERSION = 27
 
         /** Datos del pago (se pueden completar solos leyendo el comprobante). */
         private const val COLUMNAS_PAGO =
@@ -429,8 +429,7 @@ private object SeedData {
             .use { if (it.moveToFirst()) it.getLong(0) else null }
         val id = existente ?: crearAdminDavinci(db, mail) ?: return
         val tieneEdificios = db.rawQuery("SELECT 1 FROM consorcio WHERE representante = ?", arrayOf(id.toString())).use { it.moveToFirst() }
-        if (tieneEdificios) return
-        listOf(
+        if (!tieneEdificios) listOf(
             Triple("Edificio Palermo", "Av. Santa Fe 3250, CABA", "Edificio de 24 unidades en Palermo"),
             Triple("Torre Recoleta", "Av. Callao 1850, CABA", "Torre de 40 unidades en Recoleta"),
         ).forEach { (nombre, direccion, descripcion) ->
@@ -440,6 +439,52 @@ private object SeedData {
                 put("direccion", direccion)
                 put("descripcion", descripcion)
             })
+        }
+        agregarPropietariosDavinci(db, id)
+    }
+
+    /** Propietarios y residentes de ejemplo de los edificios de la administración de Davinci (solo si no tienen). */
+    private fun agregarPropietariosDavinci(db: SQLiteDatabase, idAdmin: Long) {
+        val rol = db.rawQuery("SELECT id_rol FROM roles WHERE rol = 'Propietario/Residente'", null)
+            .use { if (it.moveToFirst()) it.getLong(0) else null } ?: return
+        val activa = db.rawQuery("SELECT id_estado_cuenta FROM estados_cuenta WHERE estado = 'Activa'", null)
+            .use { if (it.moveToFirst()) it.getLong(0) else null }
+        val clave = PasswordHasher.hash(PASSWORD_PRUEBA)
+        mapOf(
+            "Edificio Palermo" to listOf(
+                Triple("Laura Benítez", "laura.benitez@ejemplo.com", "1° A"),
+                Triple("Diego Ferreyra", "diego.ferreyra@ejemplo.com", "2° B"),
+                Triple("Rocío Sosa", "rocio.sosa@ejemplo.com", "3° A"),
+                Triple("Hernán Castro", "hernan.castro@ejemplo.com", "4° C"),
+            ),
+            "Torre Recoleta" to listOf(
+                Triple("Mariana Quiroga", "mariana.quiroga@ejemplo.com", "5° A"),
+                Triple("Pablo Medina", "pablo.medina@ejemplo.com", "8° D"),
+                Triple("Silvina Ortiz", "silvina.ortiz@ejemplo.com", "12° B"),
+            ),
+        ).forEach { (edificio, personas) ->
+            val idConsorcio = db.rawQuery(
+                "SELECT id_consorcio FROM consorcio WHERE representante = ? AND name_consorcio = ?", arrayOf(idAdmin.toString(), edificio),
+            ).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return@forEach
+            val tiene = db.rawQuery("SELECT 1 FROM propietario_consorcio WHERE id_consorcio = ?", arrayOf(idConsorcio.toString()))
+                .use { it.moveToFirst() }
+            if (tiene) return@forEach
+            personas.forEach { (nombre, mail, unidad) ->
+                val idUser = db.rawQuery("SELECT id_user FROM user WHERE mail = ? COLLATE NOCASE", arrayOf(mail))
+                    .use { if (it.moveToFirst()) it.getLong(0) else null }
+                    ?: db.insertOrThrow("user", null, ContentValues().apply {
+                        put("mail", mail)
+                        put("name_surname", nombre)
+                        put("password", clave)
+                        put("role", rol)
+                        put("id_estado_cuenta", activa)
+                    })
+                db.insertWithOnConflict("propietario_consorcio", null, ContentValues().apply {
+                    put("id_user", idUser)
+                    put("id_consorcio", idConsorcio)
+                    put("unidad", unidad)
+                }, SQLiteDatabase.CONFLICT_IGNORE)
+            }
         }
     }
 

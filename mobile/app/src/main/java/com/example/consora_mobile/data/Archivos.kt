@@ -53,6 +53,9 @@ object Archivos {
                 if (c.moveToFirst()) (c.getString(0) ?: "archivo") to (if (c.isNull(1)) 0L else c.getLong(1)) else null
             } ?: ("archivo" to 0L)
 
+    /** Nombre original del archivo elegido en el selector. */
+    fun nombre(context: Context, uri: Uri): String = datos(context, uri).first
+
     /** Mensaje de error (R.string) si el archivo no se puede adjuntar, o null si está bien. */
     fun validar(context: Context, uri: Uri, soloPdf: Boolean = false): Int? {
         val (nombre, tamano) = datos(context, uri)
