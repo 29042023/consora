@@ -54,10 +54,16 @@ def mail_permitido(direccion):
     return os.environ.get('SEED_DEMO', '').lower() not in ('1', 'true', 'si', 'sí')
 
 
-def enviar_mail(usuario, asunto, texto, link=None):
+def mail_pedido(direccion):
+    """Mails que alguien pide a propósito (recuperar la contraseña, invitar a un asistente): salen a cualquier
+    dirección, también en la demo. El filtro de AVISOS_MAIL_SOLO_A queda para los avisos automáticos."""
+    return bool(direccion) and getattr(settings, 'AVISOS_POR_MAIL', True)
+
+
+def enviar_mail(usuario, asunto, texto, link=None, pedido=False):
     """Manda el mail sin frenar el proceso: si el servidor de correo falla, queda en el log."""
     direccion = getattr(usuario, 'mail', None)
-    if not mail_permitido(direccion):
+    if not (mail_pedido(direccion) if pedido else mail_permitido(direccion)):
         return False
     cuerpo = f'Hola, {usuario.name_surname.split()[0]}:\n\n{texto}\n'
     if link:

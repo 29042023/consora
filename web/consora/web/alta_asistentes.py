@@ -75,7 +75,7 @@ def crear(request, admin):
              f'Para activar tu cuenta, elegí tu contraseña en este enlace (vence en 7 días):\n{url}\n\n'
              f'Después vas a ingresar con tu email ({mail}) y esa contraseña.')
     enviado = False
-    if avisos.mail_permitido(mail):
+    if avisos.mail_pedido(mail):
         try:
             avisos.mandar(mail, f'CONSORA · {admin.name_surname} te sumó a su equipo', f'Hola, {nombre.split()[0]}:\n\n{texto}\n')
             enviado = True
@@ -102,7 +102,7 @@ def reenviar(request, admin, asistente):
         return
     url = enlace(request, u)
     try:
-        if not avisos.mail_permitido(u.mail):
+        if not avisos.mail_pedido(u.mail):
             raise RuntimeError('mail no permitido')
         avisos.mandar(u.mail, f'CONSORA · {admin.name_surname} te sumó a su equipo',
                       f'Hola, {u.name_surname.split()[0]}:\n\nPara activar tu cuenta de asistente en CONSORA, '

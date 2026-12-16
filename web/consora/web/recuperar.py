@@ -59,7 +59,7 @@ def enviar(request, mail):
              'Recibimos un pedido para cambiar la contraseña de tu cuenta de CONSORA.\n\n'
              f'Para elegir una contraseña nueva, entrá en este enlace (vence en 1 hora y sirve una sola vez):\n{url}\n\n'
              'Si no lo pediste vos, ignorá este mail: tu contraseña no cambia.\n')
-    if not avisos.mail_permitido(usuario.mail):
+    if not avisos.mail_pedido(usuario.mail):
         logger.info('Recuperación pedida para %s, pero los mails a esa dirección están desactivados', usuario.pk)
         return False
     try:
@@ -111,6 +111,7 @@ def nueva(request, token):
             seguridad.limpiar_intentos(request, usuario.mail)
             avisos.enviar_mail(usuario, 'Cambiaste tu contraseña',
                                'La contraseña de tu cuenta de CONSORA se cambió recién. '
-                               'Si no fuiste vos, pedí una nueva desde «¿Olvidaste tu contraseña?» y escribinos desde Consultas a CONSORA.')
+                               'Si no fuiste vos, pedí una nueva desde «¿Olvidaste tu contraseña?» y escribinos desde Consultas a CONSORA.',
+                               pedido=True)
             return render(request, 'registro/recuperar.html', {'listo': True, 'u': usuario})
     return render(request, 'registro/recuperar.html', {'u': usuario, 'errores': errores})
