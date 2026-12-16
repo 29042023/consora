@@ -182,7 +182,8 @@
     .sb-launcher { width: 56px; height: 56px; }
     .sb-launcher-avatar { width: 46px; height: 46px; }
     .sb-panel { position: fixed; right: 8px; left: 8px; bottom: 80px; width: auto; max-width: none; height: calc(100vh - 100px); max-height: none; }
-    .sb-teaser { bottom: 68px; }
+    /* En el celular el globo de bienvenida tapaba el contenido: queda solo el botón con su globito rojo */
+    .sb-teaser { display: none; }
 }
 
 /* ---------- Modo oscuro ---------- */

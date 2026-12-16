@@ -1,6 +1,9 @@
 /* Ajustes propios del front en React (el resto del diseño viene de los CSS de Django) */
 .app-cargando { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-.app-sidebar-fondo { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 1035; }
+/* El fondo va debajo del menú (z-index 1030): si quedaba encima, cada toque en el celular cerraba el menú sin navegar */
+.app-sidebar-fondo { position: fixed; inset: 0; background: rgba(15, 23, 42, .35); z-index: 1029; }
+/* Con el menú abierto en el celular, Sora-bot no tapa las opciones */
+body.menu-abierto .sorabot { display: none; }
 .sidebar-link { cursor: pointer; }
 .manual-frame { width: 100%; height: calc(100vh - 250px); min-height: 520px; border: 0; border-radius: 16px; background: #E9EEF4; }
 .page-messages { position: sticky; top: 8px; z-index: 20; }
@@ -237,3 +240,93 @@ body.modal-open { overflow: hidden; }
 /* Reclamo abierto desde el mail de aviso urgente */
 .reclamo-card.destacado { box-shadow: 0 0 0 3px var(--p-suave), 0 6px 22px rgba(15,23,42,.12); animation: reclamo-destacado 1.6s ease-out 2; }
 @keyframes reclamo-destacado { 0% { box-shadow: 0 0 0 0 var(--p); } 100% { box-shadow: 0 0 0 3px var(--p-suave), 0 6px 22px rgba(15,23,42,.12); } }
+
+/* =====================================================================
+   Celular (iPhone y Android, hasta 575 px de ancho)
+   ===================================================================== */
+@media (max-width: 575px) {
+  /* iOS agranda la página al tocar un campo con letra de menos de 16 px */
+  .admin-main input:not([type=checkbox]):not([type=radio]):not([type=range]), .admin-main select, .admin-main textarea,
+  .modal input:not([type=checkbox]):not([type=radio]):not([type=range]), .modal select, .modal textarea { font-size: 16px; }
+
+  /* Menú lateral: alto real de la pantalla (en Safari 100vh queda debajo de la barra del navegador) */
+  .admin-sidebar { height: 100dvh; }
+  .sidebar-nav { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Barra superior: más lugar para el título */
+  .admin-topbar { gap: 8px; padding: 10px 12px; }
+  .admin-topbar .topbar-icon-btn, .admin-topbar .sidebar-toggle { width: 36px; height: 36px; flex-shrink: 0; }
+  .admin-topbar .topbar-title { min-width: 0; }
+  .admin-topbar .topbar-title h4 { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .admin-topbar .topbar-title small { display: none; }
+  .admin-topbar .user-avatar { width: 36px; height: 36px; }
+
+  /* El contenido termina por encima del botón de Sora-bot */
+  .admin-content { padding: 16px 12px 96px; }
+  .page-header-row h2 { font-size: 1.35rem; }
+
+  /* Sora-bot: botón más chico y sin el globo de bienvenida adentro de la plataforma */
+  body:has(.admin-shell) .sb-teaser { display: none; }
+  body:has(.admin-shell) .sorabot { right: 10px; bottom: 10px; }
+  body:has(.admin-shell) .sb-launcher { width: 50px; height: 50px; }
+  body:has(.admin-shell) .sb-launcher-avatar { width: 40px; height: 40px; }
+
+  /* Tarjetas de números en dos o tres columnas: ícono arriba y número más chico */
+  :is(.col-4, .col-6) > .panel-card { padding: 14px; }
+  :is(.col-4, .col-6) > .panel-card.d-flex, :is(.col-4, .col-6) > .panel-card > .d-flex.align-items-center {
+    flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
+  :is(.col-4, .col-6) > .panel-card .fs-5 { font-size: 1.05rem !important; overflow-wrap: anywhere; }
+  :is(.col-4, .col-6) > .panel-card .invoice-icon { width: 34px; height: 34px; font-size: .95rem; }
+
+  :is(.col-4, .col-6) > .metric-card { flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; }
+  :is(.col-4, .col-6) > .metric-card .metric-value { font-size: 1.1rem; }
+  /* Cabecera de un espacio en Reservas: «turnos libres» baja de línea */
+  .reserve-head { flex-wrap: wrap; }
+  .reserve-free { margin-left: auto; }
+
+  /* Tipos de reclamo: los botones van debajo del texto */
+  .tipo-fila { flex-wrap: wrap; }
+  .tipo-fila > .flex-grow-1 { flex: 1 1 calc(100% - 60px); }
+  .tipo-fila-acciones { width: 100%; justify-content: flex-end; flex-wrap: wrap !important; }
+
+  /* Tarjetas en general */
+  .panel-card { padding: 16px; }
+  .panel-card-header { flex-wrap: wrap; gap: 8px; }
+
+  /* Filas con datos, importe y botones: los botones bajan a otra línea */
+  .invoice-row { flex-wrap: wrap; row-gap: 8px; }
+  .invoice-row > .flex-grow-1 { flex: 1 1 calc(100% - 60px); }
+  .invoice-row > .flex-grow-1 ~ * { margin-left: auto; }
+  .invoice-row > .flex-grow-1 ~ * ~ * { margin-left: 0; }
+
+  /* Pestañas: se deslizan de costado en vez de salirse de la pantalla */
+  .consorcio-tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .consorcio-tabs::-webkit-scrollbar { display: none; }
+  .consorcio-tabs a { white-space: nowrap; flex-shrink: 0; }
+
+  /* Marketplace: el texto de cada tarjeta no tapa la foto */
+  .market-tile-info { padding: 28px 10px 10px; }
+  .market-tile-text { font-size: .78rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* Tablas: se deslizan de costado */
+  .admin-content table { font-size: .85rem; }
+
+  /* Campos de ancho automático y filas de botones que no entran */
+  .admin-content .form-control.w-auto, .admin-content .form-select.w-auto { max-width: 100%; }
+  .vote-chips { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .vote-chips::-webkit-scrollbar { display: none; }
+  .vote-chip { flex-shrink: 0; white-space: nowrap; }
+
+  /* Ventanas: casi toda la pantalla */
+  .modal-dialog { margin: 8px; }
+  .modal-footer { flex-wrap: wrap; }
+}
+/* Aviso de consulta enviada (portada y plataforma) */
+.consulta-enviada { align-items: center; text-align: center; padding: 28px 22px 0; border: 0; border-radius: 20px; overflow: hidden; }
+.consulta-enviada-icono { width: 64px; height: 64px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: grid; place-items: center; font-size: 2rem; margin-bottom: 14px; animation: consulta-pop .35s ease-out; }
+.consulta-enviada h5 { font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+.consulta-enviada p { color: #475569; font-size: .92rem; margin-bottom: 18px; }
+.consulta-enviada-barra { align-self: stretch; height: 4px; background: #e2e8f0; margin: 22px -22px 0; }
+.consulta-enviada-barra span { display: block; height: 100%; background: linear-gradient(90deg, #1d4ed8, #0ea5e9); transform-origin: left; animation: consulta-barra 5s linear forwards; }
+@keyframes consulta-barra { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes consulta-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }

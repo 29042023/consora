@@ -67,17 +67,26 @@ export default function Consultas() {
   const [filtro, setFiltro] = useState('pendientes')
   const [nueva, setNueva] = useState({ asunto: '', mensaje: '' })
   const [ocupado, setOcupado] = useState(false)
+  const [enviada, setEnviada] = useState(false)
   useTitulo('Consultas', sistema ? 'Consultas de los usuarios y de los visitantes del sitio' : 'Escribile al equipo de CONSORA')
 
   const cargar = useCallback(() => { api.get('/consultas/').then(setD).catch(e => setError(e.message)) }, [])
   useEffect(cargar, [cargar])
   useSincronizar(cargar)
 
-  const enviar = async (url, datos) => {
+  // El aviso de consulta enviada se cierra solo a los 5 segundos
+  useEffect(() => {
+    if (!enviada) return undefined
+    const t = setTimeout(() => setEnviada(false), 5000)
+    return () => clearTimeout(t)
+  }, [enviada])
+
+  const enviar = async (url, datos, { ventana = false } = {}) => {
     setOcupado(true)
     try {
       const r = await api.post(url, datos)
-      avisar(r.mensaje)
+      if (ventana) setEnviada(true)
+      else avisar(r.mensaje)
       cargar()
       return true
     } catch (e) {
@@ -93,10 +102,11 @@ export default function Consultas() {
 
   return (
     <div className="row g-4">
+      {enviada && <ConsultaEnviada onCerrar={() => setEnviada(false)} />}
       {!sistema && (
         <div className="col-lg-5">
           <form className="panel-card" style={{ height: 'auto' }}
-            onSubmit={async e => { e.preventDefault(); if (await enviar('/consultas/', nueva)) setNueva({ asunto: '', mensaje: '' }) }}>
+            onSubmit={async e => { e.preventDefault(); if (await enviar('/consultas/', nueva, { ventana: true })) setNueva({ asunto: '', mensaje: '' }) }}>
             <h5 className="mb-1">Nueva consulta</h5>
             <p className="text-secondary small">Dudas sobre la plataforma, tu cuenta, tu plan o un problema técnico. Te respondemos por acá y por mail.</p>
             <label className="form-label small fw-semibold" htmlFor="consulta-asunto">Asunto</label>
@@ -124,5 +134,26 @@ export default function Consultas() {
         )) : <Vacio icono="bi-chat-square-text" texto={sistema ? 'No hay consultas en esta lista.' : 'Todavía no hiciste consultas.'} />}
       </div>
     </div>
+  )
+}
+
+/** Aviso de consulta enviada: igual al de la portada, con una barra que marca los 5 segundos. */
+function ConsultaEnviada({ onCerrar }) {
+  return (
+    <>
+      <div className="modal d-block" tabIndex="-1" role="dialog" aria-modal="true" aria-labelledby="consulta-enviada-titulo"
+        onMouseDown={e => e.target === e.currentTarget && onCerrar()}>
+        <div className="modal-dialog modal-dialog-centered modal-sm">
+          <div className="modal-content consulta-enviada">
+            <div className="consulta-enviada-icono"><i className="bi bi-check-lg" /></div>
+            <h5 id="consulta-enviada-titulo">¡Consulta enviada!</h5>
+            <p>Recibimos tu consulta. El equipo de CONSORA te va a responder pronto; la respuesta te llega por mail y la ves acá.</p>
+            <button type="button" className="btn btn-primary btn-sm px-4" onClick={onCerrar} autoFocus>Entendido</button>
+            <div className="consulta-enviada-barra"><span /></div>
+          </div>
+        </div>
+      </div>
+      <div className="modal-backdrop show" />
+    </>
   )
 }

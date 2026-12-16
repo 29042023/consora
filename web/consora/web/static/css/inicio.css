@@ -1016,12 +1016,16 @@
 }
 
 @media (max-width: 575.98px) {
-    .l-escena { height: 400px; }
-    .l-navegador { width: 100%; top: 120px; }
-    .l-telefono { width: 150px; right: -6px; top: 0; border-radius: 24px; padding: 6px; }
-    .l-telefono img { border-radius: 19px; }
+    /* Las filas con mucho espacio entre columnas (g-5) se salían del margen y la página se movía de costado */
+    .row.g-5 { --bs-gutter-x: 1.5rem; }
+    html, body { overflow-x: clip; }
+    /* El teléfono arriba a la derecha, el aviso a su izquierda y el panel debajo: nada tapa los datos */
+    .l-escena { height: 560px; }
+    .l-navegador { width: 100%; top: 250px; }
+    .l-telefono { width: 140px; right: 0; top: 0; z-index: 2; border-radius: 22px; padding: 6px; }
+    .l-telefono img { border-radius: 17px; }
     .l-flotante.f2, .l-flotante.f3 { display: none; }
-    .l-flotante.f1 { left: 0; bottom: -10px; }
+    .l-flotante.f1 { left: 0; top: 70px; bottom: auto; max-width: calc(100% - 156px); }
     .l-cifras { gap: 22px; }
     .l-corcho { grid-template-columns: 1fr; }
     .l-pasos { grid-template-columns: 1fr; }
@@ -1046,3 +1050,13 @@
 .l-cont p { margin: 0; color: #475569; font-size: .93rem; }
 .l-cont-google { background: #fff; border: 1px solid #e8ecf2; }
 .l-cont-google img { width: 28px; }
+
+/* Aviso de consulta enviada (portada y plataforma) */
+.consulta-enviada { align-items: center; text-align: center; padding: 28px 22px 0; border: 0; border-radius: 20px; overflow: hidden; }
+.consulta-enviada-icono { width: 64px; height: 64px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: grid; place-items: center; font-size: 2rem; margin-bottom: 14px; animation: consulta-pop .35s ease-out; }
+.consulta-enviada h5 { font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+.consulta-enviada p { color: #475569; font-size: .92rem; margin-bottom: 18px; }
+.consulta-enviada-barra { align-self: stretch; height: 4px; background: #e2e8f0; margin: 22px -22px 0; }
+.consulta-enviada-barra span { display: block; height: 100%; background: linear-gradient(90deg, #1d4ed8, #0ea5e9); transform-origin: left; animation: consulta-barra 5s linear forwards; }
+@keyframes consulta-barra { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes consulta-pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }

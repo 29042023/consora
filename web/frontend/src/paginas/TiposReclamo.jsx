@@ -137,7 +137,7 @@ export default function TiposReclamo() {
 function Fila({ t, ocupado, primero, ultimo, ordenable, onEditar, onAccion, onEliminar }) {
   const p = PRIORIDAD[t.prioridad]
   return (
-    <div className={`reclamo-card ${p.clase}${t.activo ? '' : ' resuelto'}`} style={{ alignItems: 'center' }}>
+    <div className={`reclamo-card tipo-fila ${p.clase}${t.activo ? '' : ' resuelto'}`} style={{ alignItems: 'center' }}>
       <div className="reclamo-icono"><i className={'bi ' + t.icono} /></div>
       <div className="flex-grow-1 min-w-0">
         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -148,7 +148,7 @@ function Fila({ t, ocupado, primero, ultimo, ordenable, onEditar, onAccion, onEl
         {t.descripcion && <div className="small text-secondary mt-1">{t.descripcion}</div>}
         <div className="small text-secondary mt-1">{t.reclamos ? `${t.reclamos} reclamo${t.reclamos !== 1 ? 's' : ''} cargado${t.reclamos !== 1 ? 's' : ''}` : 'Sin reclamos todavía'}</div>
       </div>
-      <div className="d-flex flex-nowrap align-items-center gap-1 flex-shrink-0">
+      <div className="tipo-fila-acciones d-flex flex-nowrap align-items-center gap-1 flex-shrink-0">
         {t.activo && ordenable && <>
           <button type="button" className="btn btn-sm btn-light" title="Subir en la lista" aria-label={`Subir ${t.nombre}`} disabled={ocupado || primero} onClick={() => onAccion('subir')}><i className="bi bi-arrow-up" /></button>
           <button type="button" className="btn btn-sm btn-light" title="Bajar en la lista" aria-label={`Bajar ${t.nombre}`} disabled={ocupado || ultimo} onClick={() => onAccion('bajar')}><i className="bi bi-arrow-down" /></button>

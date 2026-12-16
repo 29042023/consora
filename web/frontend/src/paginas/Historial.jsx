@@ -70,7 +70,7 @@ export default function Historial() {
           <option value="">Todo</option>
           {datos.categorias.map(c => <option key={c.valor} value={c.valor}>{c.texto}</option>)}
         </select>
-        <div className="d-flex align-items-center gap-2 small">
+        <div className="d-flex flex-wrap align-items-center gap-2 small">
           <span className="text-secondary">Desde</span>
           <input type="date" className="form-control form-control-sm" value={params.get('desde') || ''} onChange={e => filtro('desde', e.target.value)} />
           <span className="text-secondary">hasta</span>

@@ -345,6 +345,10 @@ export default function Layout({ children }) {
 
   // Al cambiar de página se cierra el menú (celular) y se vuelve arriba
   useEffect(() => { setMenuAbierto(false); window.scrollTo(0, 0) }, [pathname])
+  useEffect(() => {
+    document.body.classList.toggle('menu-abierto', menuAbierto)
+    return () => document.body.classList.remove('menu-abierto')
+  }, [menuAbierto])
 
   const cerrarSesion = async () => {
     await salir()
