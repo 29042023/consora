@@ -31,6 +31,7 @@ export default function NuevoContrato({ abierto, onCerrar, onCreado, consorcioIn
         precio: '',
         fecha: o.hoy,
         id_forma_pago: o.formas_pago[0]?.id,
+        cuotas_otra: '',
       })
     }).catch(e => setErrores([e.message]))
   }, [abierto, consorcioInicial, idPropuesta])
@@ -42,7 +43,9 @@ export default function NuevoContrato({ abierto, onCerrar, onCreado, consorcioIn
     id: p.id, titulo: p.nombre, sub: p.info, img: p.img, iniciales: p.iniciales, extra: p.estrellas,
   })), [opciones])
 
-  const forma = opciones?.formas_pago.find(f => f.id === form.id_forma_pago)
+  const otra = form.id_forma_pago === 'otra'
+  const nOtra = parseInt(form.cuotas_otra, 10)
+  const forma = otra ? (nOtra >= 2 ? { cuotas: nOtra } : null) : opciones?.formas_pago.find(f => f.id === form.id_forma_pago)
   const precio = parseFloat(form.precio)
   const resumen = !precio || precio <= 0 || !forma
     ? 'Cada pago queda en Facturación como deuda pendiente.'
@@ -56,6 +59,9 @@ export default function NuevoContrato({ abierto, onCerrar, onCreado, consorcioIn
     e.preventDefault()
     const datos = new FormData()
     Object.entries(form).forEach(([k, v]) => datos.append(k, v ?? ''))
+    // «Otra»: viaja la cantidad escrita en lugar de una forma de pago del catálogo
+    datos.set('id_forma_pago', otra ? '' : form.id_forma_pago ?? '')
+    datos.set('cuotas_otra', otra ? (form.cuotas_otra || '0') : '')
     if (opciones?.propuesta) datos.append('id_propuesta', opciones.propuesta.id)
     if (pdf) datos.append('contrato_pdf', pdf)
     setEnviando(true)
@@ -126,7 +132,18 @@ export default function NuevoContrato({ abierto, onCerrar, onCreado, consorcioIn
                 <span>{f.cuotas === 1 ? 'Contado' : `${f.cuotas} cuotas`}</span>
               </label>
             ))}
+            <label>
+              <input type="radio" name="forma" checked={otra} onChange={() => set('id_forma_pago', 'otra')} />
+              <span>Otra cantidad</span>
+            </label>
           </div>
+          {otra && (
+            <div className="input-group input-group-sm mb-2" style={{ maxWidth: 220 }}>
+              <input type="number" className="form-control" min="2" max={opciones.max_cuotas || 120} step="1" autoFocus
+                placeholder="Ej.: 36" value={form.cuotas_otra} onChange={e => set('cuotas_otra', e.target.value.replace(/\D/g, ''))} />
+              <span className="input-group-text">cuotas</span>
+            </div>
+          )}
           <div className="small text-secondary mb-3">{resumen}</div>
 
           <label className="form-label small fw-semibold">Contrato formal (PDF, opcional)</label>

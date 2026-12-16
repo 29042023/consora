@@ -28,11 +28,11 @@ from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from . import api, api_auth, avisos as avisos_auto, cambio_cuenta, conciliacion, expensas as exp, mercadopago, views
+from . import api, api_auth, avisos as avisos_auto, cambio_cuenta, cambio_propietario, conciliacion, expensas as exp, mercadopago, views
 from .models import (
     CarteleraConsorcio, CategoriaCartelera, CuentaBancariaConsorcio, ExpensaUnidad, GastoLiquidacion,
     GastosFijosConsorcio, LiquidacionExpensa, MovimientoFondoReserva, Notificacion, PagoExpensa, PropietarioConsorcio, PublicacionCartelera, ReaccionCartelera,
-    InvitacionPropietario, RubroExpensa, Usuario,
+    CambioPropietario, InvitacionPropietario, RubroExpensa, Usuario,
 )
 from .templatetags.consora_tags import img_url, moneda
 from .views import ASISTENTE, PROPIETARIO, PROVEEDOR, _consorcios_del_usuario, _guardar_archivo, _rol_permitido
@@ -231,6 +231,10 @@ def pagar_expensa(request, id_expensa):
 def _padron(c):
     """Unidades del edificio con su coeficiente, quién vive y el estado de la invitación pendiente."""
     ahora = timezone.now()
+    # Último pedido de cambio de propietario de cada unidad (pendiente, o rechazado hace poco)
+    cambios = {}
+    for cp in CambioPropietario.objects.filter(consorcio=c).exclude(estado=CambioPropietario.CANCELADO).order_by('id_cambio'):
+        cambios[cp.unidad_funcional_id] = cp
     invitaciones = {}
     for i in InvitacionPropietario.objects.filter(consorcio=c).order_by('id_invitacion'):
         invitaciones[i.unidad_funcional_id] = i
@@ -243,9 +247,21 @@ def _padron(c):
             'ocupantes': ocupantes,
             'invitacion': {'mail': inv.mail, 'vence': _fecha(timezone.localtime(inv.vence).date()), 'vencida': inv.vence < ahora}
             if inv and inv.estado == InvitacionPropietario.PENDIENTE and not ocupantes else None,
+            'cambio': _cambio_propietario(cambios.get(uf.pk), ahora) if ocupantes else None,
         })
     filas.sort(key=lambda x: (int(''.join(ch for ch in x['nombre'] if ch.isdigit()) or 0), x['nombre']))
     return filas
+
+
+def _cambio_propietario(cp, ahora):
+    if cp is None:
+        return None
+    if cp.estado == CambioPropietario.PENDIENTE:
+        return {'estado': 'pendiente', 'mail': cp.mail_nuevo, 'vence': _fecha(timezone.localtime(cp.vence).date()),
+                'vencido': cp.vence < ahora}
+    if cp.estado == CambioPropietario.RECHAZADO and cp.resuelto_en and cp.resuelto_en > ahora - timedelta(days=30):
+        return {'estado': 'rechazado', 'mail': cp.mail_nuevo, 'fecha': _fecha(timezone.localtime(cp.resuelto_en).date())}
+    return None
 
 
 def _guardar_coeficientes(c, datos):
@@ -383,12 +399,21 @@ def expensas_administracion(request):
                     return Response({'ok': True, 'mensaje': cambio_cuenta.cancelar(c)})
                 except cambio_cuenta.CambioCuentaError as err:
                     return _error(str(err))
-            if accion in ('coeficientes', 'invitar'):
+            if accion in ('coeficientes', 'invitar', 'cambiar_propietario', 'cancelar_cambio_propietario'):
                 if c.representante_id != u.pk:
                     return _error('Solo la administración del edificio cambia las unidades y las invitaciones.', status=403)
                 if accion == 'coeficientes':
                     return _guardar_coeficientes(c, request.data.get('coeficientes'))
-                return _invitar_propietario(request, c, request.data.get('unidad'), request.data.get('mail'))
+                if accion == 'invitar':
+                    return _invitar_propietario(request, c, request.data.get('unidad'), request.data.get('mail'))
+                try:
+                    if accion == 'cambiar_propietario':
+                        mensaje = cambio_propietario.pedir(request._request, c, request.data.get('unidad'), request.data.get('mail'), u)
+                    else:
+                        mensaje = cambio_propietario.cancelar(c, request.data.get('unidad'))
+                except cambio_propietario.CambioError as err:
+                    return _error(str(err))
+                return Response({'ok': True, 'mensaje': mensaje})
             if accion in ('fondo_config', 'fondo_movimiento'):
                 # Es plata de los propietarios: solo la administración del edificio la maneja
                 if c.representante_id != u.pk:

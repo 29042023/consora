@@ -2060,6 +2060,44 @@ class InvitacionPropietario(Auditable):
         return f"{self.mail} → {self.unidad_funcional}"
 
 
+class CambioPropietario(Auditable):
+    """Pedido de la administración para pasar una unidad a otro propietario (por ejemplo, por una venta).
+    El propietario actual lo confirma desde el enlace que le llega por mail: recién ahí deja la unidad
+    y se invita al nuevo."""
+    PENDIENTE = 'pendiente'
+    CONFIRMADO = 'confirmado'
+    RECHAZADO = 'rechazado'
+    CANCELADO = 'cancelado'
+    ESTADOS = [(PENDIENTE, 'Pendiente'), (CONFIRMADO, 'Confirmado'), (RECHAZADO, 'Rechazado'), (CANCELADO, 'Cancelado')]
+
+    id_cambio = models.AutoField(primary_key=True)
+    consorcio = models.ForeignKey(
+        Consorcio, on_delete=models.CASCADE, related_name='cambios_propietario', db_column='id_consorcio',
+    )
+    unidad_funcional = models.ForeignKey(
+        UnidadFuncional, on_delete=models.CASCADE, related_name='cambios_propietario', db_column='id_unidad',
+    )
+    anterior = models.ForeignKey(
+        Usuario, on_delete=models.CASCADE, related_name='+', db_column='id_user_anterior',
+    )
+    pedido_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, related_name='+', db_column='id_user_pedido', blank=True, null=True,
+    )
+    mail_nuevo = models.EmailField(max_length=150)
+    token = models.CharField(max_length=64, unique=True, blank=True, null=True)
+    vence = models.DateTimeField()
+    estado = models.CharField(max_length=10, choices=ESTADOS, default=PENDIENTE)
+    creado_en = models.DateTimeField(auto_now_add=True)
+    resuelto_en = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        db_table = 'cambio_propietario'
+        ordering = ['id_cambio']
+
+    def __str__(self):
+        return f"{self.unidad_funcional}: {self.anterior} → {self.mail_nuevo}"
+
+
 class AvisoEnviado(Auditable):
     """Registro de los avisos automáticos ya mandados (recordatorios de expensas, reclamos sin atender),
     para no repetirlos. La clave identifica el aviso, por ejemplo "expensa-mora-15-1"."""

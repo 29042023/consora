@@ -2417,7 +2417,7 @@ def contratos(request):
     # Crea contratos el administrador, en los consorcios que representa
     gestionables = Consorcio.objects.filter(representante=usuario).order_by('name_consorcio')
     puede_gestionar = _es_admin(usuario) and gestionables.exists()
-    formas_pago = FormaPagoContrato.objects.all()
+    formas_pago = FormaPagoContrato.objects.filter(cuotas__in=(1, 2, 3, 6, 12))
 
     if request.method == 'POST' and puede_gestionar:
         datos = request.POST

@@ -330,6 +330,11 @@ def _contrato(c, usuario):
     }
 
 
+# Cuotas que se ofrecen con un toque; otra cantidad se escribe a mano (hasta MAX_CUOTAS_CONTRATO)
+CUOTAS_FIJAS = (1, 2, 3, 6, 12)
+MAX_CUOTAS_CONTRATO = 120
+
+
 @api_view(['GET', 'POST'])
 def contratos(request):
     u = request.user
@@ -343,7 +348,20 @@ def contratos(request):
         errores = []
         consorcio = gestionables.filter(pk=datos.get('id_consorcio') or None).first()
         proveedor = Usuario.objects.filter(pk=datos.get('id_proveedor') or None, rol__rol=PROVEEDOR).first()
-        forma_pago = FormaPagoContrato.objects.filter(pk=datos.get('id_forma_pago') or None).first()
+        if str(datos.get('cuotas_otra') or '').strip():
+            # Cantidad de cuotas que escribe la administración (por ejemplo 36)
+            try:
+                n = int(str(datos.get('cuotas_otra')).strip())
+            except ValueError:
+                n = 0
+            forma_pago = None
+            if 2 <= n <= MAX_CUOTAS_CONTRATO:
+                forma_pago = (FormaPagoContrato.objects.filter(tipo=FormaPagoContrato.CUOTAS, cuotas=n).first()
+                              or FormaPagoContrato.objects.create(tipo=FormaPagoContrato.CUOTAS, cuotas=n))
+            else:
+                errores.append(f'La cantidad de cuotas tiene que ser un número entre 2 y {MAX_CUOTAS_CONTRATO}.')
+        else:
+            forma_pago = FormaPagoContrato.objects.filter(pk=datos.get('id_forma_pago') or None).first()
         descripcion = (datos.get('descripcion') or '').strip()
         propuesta = None
         if datos.get('id_propuesta'):
@@ -358,7 +376,7 @@ def contratos(request):
             errores.append('Elegí el proveedor.')
         if not descripcion:
             errores.append('Describí el trabajo contratado.')
-        if forma_pago is None:
+        if forma_pago is None and not str(datos.get('cuotas_otra') or '').strip():
             errores.append('Elegí la forma de pago.')
         try:
             precio = Decimal(str(datos.get('precio') or '').replace(',', '.'))
@@ -419,7 +437,9 @@ def contrato_opciones(request):
         'consorcios': [_consorcio(c) for c in gestionables],
         'proveedores': [{'id': p.pk, 'nombre': p.name_surname, 'img': img_url(p.img), 'iniciales': p.iniciales,
                          'info': p.info, 'estrellas': p.estrellas} for p in _proveedores_con_info()],
-        'formas_pago': [{'id': f.pk, 'cuotas': f.cuotas, 'texto': str(f)} for f in FormaPagoContrato.objects.all()],
+        'formas_pago': [{'id': f.pk, 'cuotas': f.cuotas, 'texto': str(f)}
+                        for f in FormaPagoContrato.objects.filter(cuotas__in=CUOTAS_FIJAS)],
+        'max_cuotas': MAX_CUOTAS_CONTRATO,
         'propuesta': propuesta,
         'hoy': _fecha(timezone.localdate()),
     })

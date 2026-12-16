@@ -546,7 +546,9 @@ function ExpensasAdministracion() {
         onEnviar={datos => { datos.append('consorcio', d.consorcio.id); return enviar('/expensas/administracion/', datos) }} />
       <PadronUnidades key={'p' + d.consorcio.id} datos={d.padron} ocupado={ocupado}
         onGuardar={coeficientes => accion('coeficientes', { coeficientes })}
-        onInvitar={(unidad, mail) => accion('invitar', { unidad, mail })} />
+        onInvitar={(unidad, mail) => accion('invitar', { unidad, mail })}
+        onCambiar={(unidad, mail) => accion('cambiar_propietario', { unidad, mail })}
+        onCancelarCambio={unidad => accion('cancelar_cambio_propietario', { unidad })} />
 
       {!a ? (
         <Vacio icono="bi-receipt" titulo="Todavía no hay liquidaciones" texto="Elegí el mes y tocá «Nueva liquidación»: se arma un borrador con las facturas cargadas en ese mes." />
@@ -723,11 +725,12 @@ function ConciliacionBancaria({ ocupado, onLeer, onConfirmar }) {
 }
 
 /** Unidades del edificio: coeficientes editables (tienen que sumar 100) e invitaciones a los propietarios. */
-function PadronUnidades({ datos, ocupado, onGuardar, onInvitar }) {
+function PadronUnidades({ datos, ocupado, onGuardar, onInvitar, onCambiar, onCancelarCambio }) {
   const inicial = () => Object.fromEntries(datos.unidades.map(u => [u.id, String(u.coeficiente).replace('.', ',')]))
   const [abierto, setAbierto] = useState(false)
   const [coef, setCoef] = useState(inicial)
   const [invitando, setInvitando] = useState(null)
+  const [cambiando, setCambiando] = useState(null)
   const [mail, setMail] = useState('')
   useEffect(() => { setCoef(inicial()) }, [datos])  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -773,7 +776,13 @@ function PadronUnidades({ datos, ocupado, onGuardar, onInvitar }) {
                       </div>
                     </td>
                     <td className="small">
-                      {u.ocupantes.length ? u.ocupantes.join(', ')
+                      {u.ocupantes.length ? <>
+                        {u.ocupantes.join(', ')}
+                        {u.cambio?.estado === 'pendiente' && <div className={u.cambio.vencido ? 'text-danger' : 'text-warning-emphasis'}>
+                          <i className="bi bi-arrow-left-right me-1" />Cambio a {u.cambio.mail} · {u.cambio.vencido ? 'el enlace venció' : `esperando que lo confirme, vence el ${fecha(u.cambio.vence)}`}</div>}
+                        {u.cambio?.estado === 'rechazado' && <div className="text-danger">
+                          <i className="bi bi-x-circle me-1" />Rechazó el cambio a {u.cambio.mail} el {fecha(u.cambio.fecha)}</div>}
+                      </>
                         : u.invitacion ? <span className={u.invitacion.vencida ? 'text-danger' : 'text-secondary'}>
                           <i className="bi bi-envelope me-1" />{u.invitacion.mail} · {u.invitacion.vencida ? 'el enlace venció' : `invitado, vence el ${fecha(u.invitacion.vence)}`}</span>
                           : <span className="text-secondary">Sin cuenta</span>}
@@ -785,6 +794,17 @@ function PadronUnidades({ datos, ocupado, onGuardar, onInvitar }) {
                           {u.invitacion ? 'Reenviar invitación' : 'Invitar'}
                         </button>
                       )}
+                      {editar && u.ocupantes.length > 0 && (u.cambio?.estado === 'pendiente' ? (
+                        <span className="d-inline-flex gap-2">
+                          <button type="button" className="btn btn-link btn-sm p-0" disabled={ocupado}
+                            onClick={() => { setCambiando(u); setMail(u.cambio.mail) }}>Reenviar</button>
+                          <button type="button" className="btn btn-link btn-sm p-0 text-danger" disabled={ocupado}
+                            onClick={() => window.confirm(`¿Cancelar el cambio de propietario de la unidad ${u.nombre}?`) && onCancelarCambio(u.id)}>Cancelar</button>
+                        </span>
+                      ) : (
+                        <button type="button" className="btn btn-link btn-sm p-0" disabled={ocupado}
+                          onClick={() => { setCambiando(u); setMail('') }}>Cambiar propietario</button>
+                      ))}
                     </td>
                   </tr>
                 ))}
@@ -803,7 +823,7 @@ function PadronUnidades({ datos, ocupado, onGuardar, onInvitar }) {
               </div>
             )}
           </div>
-          <p className="small text-secondary mt-2 mb-0">Los coeficientes se usan desde la próxima liquidación que emitas. Las unidades sin cuenta se pueden invitar con el email de su propietario.</p>
+          <p className="small text-secondary mt-2 mb-0">Los coeficientes se usan desde la próxima liquidación que emitas. Las unidades sin cuenta se pueden invitar con el email de su propietario. Si una unidad se vende, usá «Cambiar propietario»: el propietario actual lo tiene que confirmar.</p>
         </>
       )}
 
@@ -817,6 +837,22 @@ function PadronUnidades({ datos, ocupado, onGuardar, onInvitar }) {
               <button type="button" className="btn btn-light" onClick={() => setInvitando(null)}>Cancelar</button>
               <button type="button" className="btn btn-primary" disabled={ocupado || !mail.trim()}
                 onClick={async () => { if (await onInvitar(invitando.id, mail.trim())) setInvitando(null) }}>Mandar el enlace</button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal titulo={cambiando ? `Cambiar propietario · Unidad ${cambiando.nombre}` : ''} abierto={!!cambiando} onCerrar={() => setCambiando(null)}>
+        {cambiando && (
+          <div>
+            <p className="small mb-2">Propietario actual: <strong>{cambiando.ocupantes.join(', ')}</strong></p>
+            <p className="small text-secondary">Le mandamos un mail al propietario actual para que confirme el cambio (tiene 7 días). Cuando lo confirme, deja la unidad e invitamos al nuevo propietario. Las expensas pendientes quedan en la unidad.</p>
+            <label className="form-label small fw-semibold">Email del nuevo propietario</label>
+            <input type="email" className="form-control mb-3" value={mail} onChange={e => setMail(e.target.value)} placeholder="nuevo.propietario@mail.com" />
+            <div className="d-flex justify-content-end gap-2">
+              <button type="button" className="btn btn-light" onClick={() => setCambiando(null)}>Cancelar</button>
+              <button type="button" className="btn btn-primary" disabled={ocupado || !mail.trim()}
+                onClick={async () => { if (await onCambiar(cambiando.id, mail.trim())) setCambiando(null) }}>Pedir confirmación</button>
             </div>
           </div>
         )}
