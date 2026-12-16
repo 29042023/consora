@@ -93,8 +93,8 @@ CATEGORIAS = [
 
 PLANES = [
     # nombre, destinatario, precio mensual, por asistente, por edificio administrado (sin IVA), descripción
-    ('Base', PlanSuscripcion.ADMINISTRADOR, Decimal('35000'), Decimal('8000'), Decimal('85000'), 'Todas las funcionalidades de la plataforma.'),
-    ('Oro', PlanSuscripcion.ADMINISTRADOR, Decimal('55000'), Decimal('8000'), Decimal('85000'), 'Prioridad en las búsquedas y contacto directo con soporte.'),
+    ('Base', PlanSuscripcion.ADMINISTRADOR, Decimal('35000'), Decimal('8000'), Decimal('50000'), 'Todas las funcionalidades de la plataforma.'),
+    ('Oro', PlanSuscripcion.ADMINISTRADOR, Decimal('55000'), Decimal('8000'), Decimal('50000'), 'Prioridad en las búsquedas y contacto directo con soporte.'),
     ('Bronce', PlanSuscripcion.PROVEEDOR, Decimal('20000'), Decimal('0'), Decimal('0'), 'Perfil en el Marketplace.'),
     ('Oro', PlanSuscripcion.PROVEEDOR, Decimal('45000'), Decimal('0'), Decimal('0'), 'Perfil destacado en el Marketplace.'),
 ]

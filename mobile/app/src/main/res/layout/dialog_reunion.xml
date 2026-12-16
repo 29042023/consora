@@ -37,7 +37,7 @@
 
             <Button
                 android:id="@+id/btnVirtual"
-                style="@style/Consora.Button.Outlined"
+                style="@style/Consora.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -45,7 +45,7 @@
 
             <Button
                 android:id="@+id/btnPresencial"
-                style="@style/Consora.Button.Outlined"
+                style="@style/Consora.Button.Toggle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

@@ -112,6 +112,12 @@
         <item name="android:insetTop">4dp</item>
         <item name="android:insetBottom">4dp</item>
     </style>
+    <!-- Opción de un selector (MaterialButtonToggleGroup): la elegida se ve resaltada -->
+    <style name="Consora.Button.Toggle" parent="Consora.Button.Outlined">
+        <item name="backgroundTint">@color/toggle_fondo</item>
+        <item name="android:textColor">@color/chip_texto</item>
+        <item name="iconTint">@color/chip_texto</item>
+    </style>
     <style name="Consora.Button.Text" parent="Widget.Material3.Button.TextButton">
         <item name="android:textStyle">bold</item>
         <item name="android:letterSpacing">0</item>
