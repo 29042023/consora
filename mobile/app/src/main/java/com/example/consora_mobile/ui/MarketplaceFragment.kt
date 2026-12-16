@@ -21,15 +21,18 @@ import com.example.consora_mobile.data.EdificioBusqueda
 import com.example.consora_mobile.data.EdificioBusquedaRepository
 import com.example.consora_mobile.data.Proveedor
 import com.example.consora_mobile.data.ProveedorRepository
+import com.example.consora_mobile.data.Usuario
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import java.util.Locale
 
 /**
  * Pestaña Marketplace: buscador de proveedores por nombre o tipo de servicio. La administración también ve
- * los edificios que buscan administración y se postula a ellos (como en la web).
+ * los edificios que buscan administración y se postula a ellos (como en la web). El administrador del sistema
+ * ve además las administraciones que trabajan con CONSORA.
  */
 class MarketplaceFragment : Fragment() {
 
@@ -37,6 +40,9 @@ class MarketplaceFragment : Fragment() {
     private var edificios: List<EdificioBusqueda>? = null
     private var errorEdificios: String? = null
     private var verEdificios = false
+    private var administraciones: List<JSONObject>? = null
+    private var errorAdministraciones: String? = null
+    private var verAdministraciones = false
     private lateinit var lista: LinearLayout
     private lateinit var etBuscar: EditText
 
@@ -64,7 +70,7 @@ class MarketplaceFragment : Fragment() {
         }
     }
 
-    /** Proveedores | Edificios que buscan administración. */
+    /** Proveedores | (Administraciones, solo el sistema) | Edificios que buscan administración. */
     private fun pestanas(): View {
         val dp = resources.displayMetrics.density
         val grupo = MaterialButtonToggleGroup(requireContext()).apply {
@@ -73,12 +79,18 @@ class MarketplaceFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 .apply { bottomMargin = (10 * dp).toInt() }
         }
-        listOf("Proveedores", "Edificios").forEachIndexed { i, t ->
+        val esSistema = (requireActivity() as MainActivity).usuario?.rol == Usuario.ROL_ADMIN_SISTEMA
+        // tag: 0 proveedores, 1 edificios, 2 administraciones
+        val opciones = if (esSistema) listOf("Proveedores" to 0, "Administraciones" to 2, "Edificios" to 1)
+            else listOf("Proveedores" to 0, "Edificios" to 1)
+        opciones.forEach { (t, i) ->
             grupo.addView(MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 id = View.generateViewId()
                 text = t
-                textSize = 12f
+                textSize = if (opciones.size > 2) 11f else 12f
                 isAllCaps = false
+                maxLines = 1
+                if (opciones.size > 2) setPadding((4 * dp).toInt(), paddingTop, (4 * dp).toInt(), paddingBottom)
                 tag = i
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
@@ -98,9 +110,19 @@ class MarketplaceFragment : Fragment() {
         grupo.addOnButtonCheckedListener { g, idBoton, marcado ->
             if (!marcado) return@addOnButtonCheckedListener
             pintar()
-            verEdificios = g.findViewById<View>(idBoton).tag == 1
-            etBuscar.hint = if (verEdificios) "Buscar por nombre, barrio o ciudad" else getString(R.string.marketplace_buscar)
-            if (verEdificios && edificios == null) cargarEdificios() else mostrar(etBuscar.text.toString())
+            val tag = g.findViewById<View>(idBoton).tag
+            verEdificios = tag == 1
+            verAdministraciones = tag == 2
+            etBuscar.hint = when {
+                verEdificios -> "Buscar por nombre, barrio o ciudad"
+                verAdministraciones -> "Buscar por nombre o descripción"
+                else -> getString(R.string.marketplace_buscar)
+            }
+            when {
+                verEdificios && edificios == null -> cargarEdificios()
+                verAdministraciones && administraciones == null -> cargarAdministraciones()
+                else -> mostrar(etBuscar.text.toString())
+            }
         }
         return grupo
     }
@@ -118,6 +140,55 @@ class MarketplaceFragment : Fragment() {
             if (view != null) mostrar(etBuscar.text.toString())
         }
     }
+
+    private fun cargarAdministraciones() {
+        lista.removeAllViews()
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val arr = ApiConsora.get(requireContext(), "/api/marketplace/administraciones/").getJSONArray("administraciones")
+                administraciones = (0 until arr.length()).map { arr.getJSONObject(it) }
+                errorAdministraciones = null
+            } catch (e: ApiConsora.ApiException) {
+                errorAdministraciones = e.message
+            }
+            if (view != null) mostrar(etBuscar.text.toString())
+        }
+    }
+
+    private fun mostrarAdministraciones(q: String) {
+        lista.removeAllViews()
+        val todas = administraciones ?: return
+        val filtradas = todas.filter {
+            q.isEmpty() || it.optString("nombre").contains(q, true) || it.optString("descripcion").contains(q, true)
+        }
+        if (filtradas.isEmpty()) {
+            lista.addEmptyState(R.drawable.ic_nav_marketplace,
+                if (errorAdministraciones != null) "No se pudieron cargar las administraciones" else "No hay administraciones",
+                errorAdministraciones ?: if (q.isEmpty()) "Todavía no hay administraciones activas." else "Ninguna administración coincide con la búsqueda.")
+            return
+        }
+        filtradas.forEach { lista.addView(itemAdministracion(lista, it)) }
+    }
+
+    private fun itemAdministracion(parent: ViewGroup, a: JSONObject): View =
+        layoutInflater.inflate(R.layout.item_proveedor, parent, false).apply {
+            val id = a.getLong("id")
+            val nombre = a.optString("nombre")
+            val img = a.optString("img").ifBlank { null }
+            mostrarAvatar(viewLifecycleOwner.lifecycleScope, findViewById(R.id.tvAvatar), findViewById(R.id.ivAvatar), nombre, img)
+            findViewById<TextView>(R.id.tvNombre).text = nombre
+            val edificios = a.optInt("edificios")
+            val matricula = if (a.isNull("matricula")) "" else a.optString("matricula")
+            findViewById<TextView>(R.id.tvServicio).text = buildString {
+                append(if (matricula.isNotBlank()) "Matrícula $matricula" else "Administración")
+                append(" · ").append(if (edificios == 1) "1 edificio" else "$edificios edificios")
+            }
+            findViewById<ImageView>(R.id.ivEstrella).visibility = View.GONE
+            findViewById<TextView>(R.id.tvEstrellas).visibility = View.GONE
+            setOnClickListener {
+                (requireActivity() as MainActivity).showOverlay(ProveedorPerfilFragment.newInstance(id, nombre, img))
+            }
+        }
 
     override fun onResume() {
         super.onResume()
@@ -176,6 +247,7 @@ class MarketplaceFragment : Fragment() {
     private fun mostrar(busqueda: String) {
         val q = busqueda.trim()
         if (verEdificios) return mostrarEdificios(q)
+        if (verAdministraciones) return mostrarAdministraciones(q)
         val filtrados = proveedores.filter {
             q.isEmpty() || it.nombre.contains(q, ignoreCase = true) || it.servicio?.contains(q, ignoreCase = true) == true
         }

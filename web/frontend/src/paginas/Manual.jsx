@@ -12,11 +12,13 @@ const SECCIONES = [
   { id: 'propietario', texto: 'Propietario', icono: 'bi-house' },
   { id: 'proveedor', texto: 'Proveedor', icono: 'bi-tools' },
   { id: 'administracion', texto: 'Administración', icono: 'bi-buildings' },
+  { id: 'administracion-administrador-del-sistema', texto: 'Administrador del sistema', icono: 'bi-shield-lock' },
   { id: 'preguntas', texto: 'Preguntas frecuentes', icono: 'bi-question-circle' },
 ]
 
 /** Sección del manual que corresponde al rol del usuario: se abre ahí directamente. */
 function seccionDelRol(u) {
+  if (u?.es_sistema) return 'administracion-administrador-del-sistema'
   if (u?.es_admin) return 'administracion'
   if (u?.es_asistente) return 'asistente'
   if (u?.es_propietario) return 'propietario'

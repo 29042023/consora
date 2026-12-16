@@ -109,7 +109,7 @@
     <string name="perfil_mensaje">Mensaje</string>
     <string name="perfil_contacto">Contacto</string>
     <string name="perfil_sin_publicaciones_titulo">Sin publicaciones</string>
-    <string name="perfil_sin_publicaciones_mensaje">Este proveedor todavía no publicó trabajos.</string>
+    <string name="perfil_sin_publicaciones_mensaje">Todavía no hay trabajos publicados en este perfil.</string>
     <string name="perfil_agregar_foto">Agregar foto</string>
     <string name="resena_escribir">Escribir reseña</string>
     <string name="resena_editar">Editar mi reseña</string>
