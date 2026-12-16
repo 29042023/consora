@@ -105,6 +105,8 @@ def nueva(request, token):
             errores.append('La contraseña tiene que tener al menos 8 caracteres, con letras y números.')
         elif clave != clave2:
             errores.append('Las contraseñas no coinciden.')
+        elif usuario.check_password(clave):
+            errores.append('La contraseña nueva tiene que ser distinta de la que tenías.')
         if not errores:
             usuario.set_password(clave)
             usuario.save(update_fields=['password'])

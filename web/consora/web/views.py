@@ -1224,6 +1224,8 @@ def _accion_cuenta(request, usuario):
             messages.error(request, 'La contraseña nueva tiene que tener al menos 6 caracteres.')
         elif nueva != repetida:
             messages.error(request, 'Las contraseñas nuevas no coinciden.')
+        elif nueva == actual:
+            messages.error(request, 'La contraseña nueva tiene que ser distinta de la actual.')
         else:
             usuario.set_password(nueva)
             usuario.save(update_fields=['password'])
