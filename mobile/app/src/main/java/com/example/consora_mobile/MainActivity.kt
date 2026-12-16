@@ -115,7 +115,7 @@ class MainActivity : AppCompatActivity() {
      * asistente: Inicio, Edificios, Agenda, Chats, Marketplace;
      * propietario: Inicio, Mi edificio, Reservas, Agenda, Chats (sin acceso a los proveedores);
      * proveedor: Inicio, Reuniones, Chats, Marketplace;
-     * administrador del sistema: Altas, Marketplace, Chats.
+     * administrador del sistema: Altas, Auditoría, Marketplace, Chats.
      */
     // ---------- Sincronización en vivo ----------
     // Cada 5 segundos (con la app a la vista) consulta la versión de cambios del servidor; si cambió,
@@ -177,12 +177,13 @@ class MainActivity : AppCompatActivity() {
         val reuniones = Tab(R.id.nav_reuniones, R.string.nav_reuniones, R.drawable.ic_nav_agenda)
         val reservas = Tab(R.id.nav_reservas, R.string.nav_reservas, R.drawable.ic_nav_reservas)
         val solicitudes = Tab(R.id.nav_solicitudes, R.string.nav_solicitudes, R.drawable.ic_nav_asistentes)
+        val auditoria = Tab(R.id.nav_auditoria, R.string.nav_auditoria, R.drawable.ic_nav_auditoria)
 
         val tabs = when {
             u.esProveedor -> listOf(inicio, reuniones, chats, marketplace)
             u.esPropietario -> listOf(inicio, consorcios, reservas, agenda, chats)
             u.esAsistente -> listOf(inicio, consorcios, agenda, chats, marketplace)
-            u.rol == Usuario.ROL_ADMIN_SISTEMA -> listOf(solicitudes, marketplace, chats)  // no gestiona edificios
+            u.rol == Usuario.ROL_ADMIN_SISTEMA -> listOf(solicitudes, auditoria, marketplace, chats)  // no gestiona edificios
             else -> listOf(consorcios, marketplace, agenda, chats, asistentes)
         }
         bottomNav.menu.clear()
@@ -199,6 +200,7 @@ class MainActivity : AppCompatActivity() {
             R.id.nav_reuniones -> com.example.consora_mobile.ui.ReunionesFragment()
             R.id.nav_reservas -> com.example.consora_mobile.ui.ReservasFragment()
             R.id.nav_solicitudes -> com.example.consora_mobile.ui.SolicitudesFragment()
+            R.id.nav_auditoria -> com.example.consora_mobile.ui.AuditoriaFragment()
             else -> ConsorciosFragment()
         }
         // Al cambiar de pestaña se cierran las pantallas abiertas encima (Cuenta, facturas...)
@@ -268,6 +270,7 @@ class MainActivity : AppCompatActivity() {
             ruta == "/marketplace" -> puedeVerProveedores && tab(R.id.nav_marketplace)
             ruta == "/asistentes" -> tab(R.id.nav_asistentes)
             ruta == "/solicitudes" -> tab(R.id.nav_solicitudes)
+            ruta == "/auditoria" -> tab(R.id.nav_auditoria)
             ruta == "/reservas" -> tab(R.id.nav_reservas) || tab(R.id.nav_consorcios)
             ruta == "/reuniones" -> tab(R.id.nav_reuniones) || encima(com.example.consora_mobile.ui.ReunionesFragment.newInstance())
             ruta == "/cuenta" -> { showCuenta(); true }
