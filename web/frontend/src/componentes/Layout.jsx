@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { api, DJANGO } from '../api'
 import { useSesion } from '../sesion'
@@ -334,9 +335,25 @@ export default function Layout({ children }) {
 
   const avisar = useCallback((texto, tipo = 'success') => {
     const id = Date.now() + Math.random()
-    setAvisos(a => [...a, { id, texto, tipo }])
+    // Con una ventana abierta, el aviso se muestra dentro de ella y no detrás, en la página
+    const enVentana = !!document.querySelector('.modal.d-block .modal-avisos')
+    setAvisos(a => [...a, { id, texto, tipo, enVentana }])
     setTimeout(() => setAvisos(a => a.filter(x => x.id !== id)), 6000)
   }, [])
+
+  const dibujarAviso = a => (
+    <div key={a.id} className={`alert alert-${a.tipo === 'error' ? 'danger' : a.tipo} alert-dismissible py-2`} role="alert">
+      {a.texto}
+      <button type="button" className="btn-close py-2" onClick={() => setAvisos(x => x.filter(y => y.id !== a.id))} />
+    </div>
+  )
+  const lugarVentana = typeof document !== 'undefined' ? document.querySelector('.modal.d-block .modal-avisos') : null
+  const avisosVentana = lugarVentana ? avisos.filter(a => a.enVentana) : []
+  const avisosPagina = avisos.filter(a => !avisosVentana.includes(a))
+  // El aviso nuevo dentro de la ventana queda a la vista aunque se haya bajado en el formulario
+  useEffect(() => {
+    if (avisosVentana.length) document.querySelector('.modal.d-block .modal-avisos')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [avisosVentana.length])
 
   // Avisos que dejó Django en la sesión (por ejemplo, al volver de vincular la cuenta de Google)
   useEffect(() => {
@@ -405,16 +422,8 @@ export default function Layout({ children }) {
 
           <main className="admin-content">
             {usuario.google_caido && <AvisoGoogle />}
-            {avisos.length > 0 && (
-              <div className="page-messages">
-                {avisos.map(a => (
-                  <div key={a.id} className={`alert alert-${a.tipo === 'error' ? 'danger' : a.tipo} alert-dismissible py-2`} role="alert">
-                    {a.texto}
-                    <button type="button" className="btn-close py-2" onClick={() => setAvisos(x => x.filter(y => y.id !== a.id))} />
-                  </div>
-                ))}
-              </div>
-            )}
+            {avisosPagina.length > 0 && <div className="page-messages">{avisosPagina.map(dibujarAviso)}</div>}
+            {lugarVentana && avisosVentana.length > 0 && createPortal(avisosVentana.map(dibujarAviso), lugarVentana)}
             {children}
           </main>
         </div>

@@ -21,7 +21,8 @@ export default function Modal({ titulo, abierto, onCerrar, children, pie, onSubm
               <h5 className="modal-title fw-bold">{titulo}</h5>
               <button type="button" className="btn-close" onClick={onCerrar} />
             </div>
-            <div className="modal-body">{children}</div>
+            {/* Acá aparecen los errores mientras la ventana está abierta (ver Layout) */}
+            <div className="modal-body"><div className="modal-avisos" />{children}</div>
             {pie && <div className="modal-footer">{pie}</div>}
           </Contenido>
         </div>
