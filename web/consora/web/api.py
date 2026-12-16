@@ -176,7 +176,12 @@ def logout(request):
 
 @api_view(['GET'])
 def yo(request):
-    return Response(_yo(request.user))
+    datos = _yo(request.user)
+    # Una sola vez, después de entrar con Google: ofrecer usar esa cuenta para los Meet
+    sugerir = request.session.pop('sugerir_meet', None)
+    if sugerir and datos['es_admin']:
+        datos['sugerir_meet'] = sugerir
+    return Response(datos)
 
 
 # ---------------------------------------------------------------------------

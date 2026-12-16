@@ -96,11 +96,13 @@ def _flow(state=None, scopes=None):
     )
 
 
-def url_autorizacion():
-    """Devuelve (url de Google, state, code_verifier). state y code_verifier se guardan en la sesión."""
+def url_autorizacion(cuenta=None):
+    """Devuelve (url de Google, state, code_verifier). state y code_verifier se guardan en la sesión.
+    [cuenta]: mail de Google que se propone de entrada (login_hint)."""
     flow = _flow()
+    extra = {'login_hint': cuenta} if cuenta else {}
     # access_type=offline + prompt=consent: Google devuelve el refresh_token para renovar el acceso
-    url, state = flow.authorization_url(access_type='offline', prompt='consent', include_granted_scopes='true')
+    url, state = flow.authorization_url(access_type='offline', prompt='consent', include_granted_scopes='true', **extra)
     return url, state, getattr(flow, 'code_verifier', None)
 
 

@@ -2143,7 +2143,8 @@ def google_conectar(request):
         messages.error(request, 'Faltan instalar las librerías de Google (pip install -r requirements.txt).')
         return redirect('cuenta')
 
-    url, state, code_verifier = google_meet.url_autorizacion()
+    # ?cuenta=: Google muestra ya elegida la cuenta con la que se inició sesión
+    url, state, code_verifier = google_meet.url_autorizacion(request.GET.get('cuenta'))
     request.session['google_oauth'] = {'state': state, 'code_verifier': code_verifier,
                                        'volver': request.GET.get('volver') == 'app'}
     return redirect(url)
@@ -2219,6 +2220,9 @@ def _google_callback_login(request, datos):
     if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
         return redirect(f'{pantalla}?error=cuenta_inactiva')
     iniciar_sesion(request, usuario, datos.get('recordar'))
+    # Administración que entró con Google y todavía no vinculó Meet: la app le ofrece usar esa misma cuenta
+    if _es_admin(usuario) and google_meet.disponible() and not GoogleCuenta.objects.filter(usuario=usuario).exists():
+        request.session['sugerir_meet'] = email
     return redirect('/app/' if datos.get('volver') else 'dashboard')
 
 

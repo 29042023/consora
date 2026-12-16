@@ -6,6 +6,7 @@ import { useSesion } from '../sesion'
 import { useSondeoCambios } from '../sincronizar'
 import { useTema } from '../tema'
 import Avatar from './Avatar'
+import Modal from './Modal'
 import { PRIORIDAD, haceCuanto } from '../paginas/Reclamos'
 
 const PaginaContext = createContext(null)
@@ -306,6 +307,26 @@ function MenuComunicacion({ usuario }) {
   )
 }
 
+/** Después de entrar con Google, a la administración sin Meet vinculado: usar esa misma cuenta para las reuniones. */
+function SugerirMeet({ cuenta }) {
+  const [abierto, setAbierto] = useState(true)
+  const cerrar = useCallback(() => setAbierto(false), [])
+  return (
+    <Modal titulo="Reuniones con Google Meet" abierto={abierto} onCerrar={cerrar} pie={
+      <>
+        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={cerrar}>Ahora no</button>
+        <a className="btn btn-primary btn-sm" href={`${DJANGO}/google/conectar/?volver=app&cuenta=${encodeURIComponent(cuenta)}`}>
+          <i className="bi bi-google me-1" /> Vincular
+        </a>
+      </>
+    }>
+      <div className="text-center mb-3"><img src="/static/img/google_meet.svg" alt="" style={{ width: 56 }} /></div>
+      <p className="mb-2">¿Querés usar esta cuenta de Google (<strong>{cuenta}</strong>) para crear las reuniones virtuales?</p>
+      <p className="small text-secondary mb-0">Cada reunión virtual que crees vos o tus asistentes se va a agendar en su Google Calendar con su link de Meet. Google te va a pedir permiso para el calendario. Lo podés cambiar cuando quieras desde Mi cuenta.</p>
+    </Modal>
+  )
+}
+
 /** Aviso cuando Google no responde: Meet y Calendar pueden fallar, el resto funciona normal. */
 function AvisoGoogle() {
   const [cerrado, setCerrado] = useState(() => sessionStorage.getItem('aviso-google-cerrado') === '1')
@@ -423,6 +444,7 @@ export default function Layout({ children }) {
 
           <main className="admin-content">
             {usuario.google_caido && <AvisoGoogle />}
+            {usuario.sugerir_meet && <SugerirMeet cuenta={usuario.sugerir_meet} />}
             {avisosPagina.length > 0 && <div className="page-messages">{avisosPagina.map(dibujarAviso)}</div>}
             {lugarVentana && avisosVentana.length > 0 && createPortal(avisosVentana.map(dibujarAviso), lugarVentana)}
             {children}
