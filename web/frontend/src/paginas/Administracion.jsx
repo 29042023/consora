@@ -288,10 +288,12 @@ export default function Administracion() {
   if (!datos) return <Cargando />
   const t = q.trim().toLowerCase()
   const admins = datos.administraciones.filter(a => !t || a.nombre.toLowerCase().includes(t))
+  // Solo los propietarios ven las otras administraciones (la administración no ve a la competencia)
+  const verAdmins = datos.administraciones.length > 0
   const r = datos.reglas
   return (
     <div className="row g-4">
-      <div className="col-lg-8">
+      <div className={verAdmins ? 'col-lg-8' : 'col-12'}>
         <div className="alert alert-light border small">
           <i className="bi bi-info-circle" /> El contrato de administración dura un año. Faltando {r.marketplace} días, el edificio se
           publica en el Marketplace y llegan propuestas de otras administraciones (cada una con su PDF). Faltando {r.votacion} días,
@@ -301,7 +303,7 @@ export default function Administracion() {
         {datos.consorcios.map(c => <Consorcio key={c.id} c={c} soyAdmin={datos.soy_admin} recargar={cargar} />)}
         {!datos.consorcios.length && <Vacio icono="bi-buildings" titulo="No tenés edificios" />}
       </div>
-      <div className="col-lg-4">
+      {verAdmins && <div className="col-lg-4">
         <div className="panel-card" style={{ height: 'auto' }}>
           <div className="panel-card-header"><h5 className="mb-0">Administraciones en CONSORA</h5></div>
           <input type="search" className="form-control form-control-sm mb-2" placeholder="Buscar administración" value={q} onChange={e => setQ(e.target.value)} />
@@ -318,7 +320,7 @@ export default function Administracion() {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   )
 }

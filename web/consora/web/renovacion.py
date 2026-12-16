@@ -273,8 +273,10 @@ def administracion(request):
             'anteriores': [_contrato(x) for x in c.contratos_administracion.filter(estado=ContratoAdministracion.FINALIZADO)
                            .select_related('administrador')],
         })
+    # El listado de administraciones es para que los propietarios conozcan otras opciones; la administración
+    # y sus asistentes no ven a la competencia
     admins = (Usuario.objects.filter(rol__rol='Administrador/a').select_related('administrador')
-              .order_by('name_surname'))
+              .order_by('name_surname')) if u.rol.rol == views.PROPIETARIO else Usuario.objects.none()
     return Response({
         'consorcios': salida,
         'administraciones': [{**_persona(a), 'consorcios': _cant_consorcios(a),
