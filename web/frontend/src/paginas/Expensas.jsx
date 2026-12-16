@@ -90,6 +90,14 @@ function ExpensasPropietario() {
     setParams({}, { replace: true })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Desde la app (botón Mercado Pago): abre el pago de la expensa del mes
+  const irAPagar = params.get('pagar') === '1'
+  useEffect(() => {
+    if (!irAPagar || !d) return
+    if (d.actual && !aprobado(d.actual)) setPagando(true)
+    setParams({}, { replace: true })
+  }, [irAPagar, d]) // eslint-disable-line react-hooks/exhaustive-deps
+
   if (error) return <ErrorCarga error={error} />
   if (!d) return <Cargando />
   if (!d.unidad) return <Vacio icono="bi-cash-coin" titulo="Todavía no tenés una unidad asignada" texto="Cuando la administración te asigne tu unidad vas a ver acá tus expensas." />

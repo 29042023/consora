@@ -146,6 +146,11 @@ class ExpensasFragment : Fragment() {
     private fun pagarConMercadoPago() {
         val e = ExpensasDemo.actual
         val u = main.usuario ?: return
+        // Con servidor, la expensa se paga en la web, con el botón de Mercado Pago de la web
+        if (ApiConsora.conSesion(requireContext())) {
+            com.example.consora_mobile.data.WebDesdeApp.abrir(this, "/app/expensas?pagar=1")
+            return
+        }
         Toast.makeText(requireContext(), R.string.mp_conectando, Toast.LENGTH_SHORT).show()
         viewLifecycleOwner.lifecycleScope.launch {
             if (ApiConsora.conSesion(requireContext())) {

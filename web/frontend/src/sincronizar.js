@@ -10,7 +10,8 @@ const EVENTO = 'consora:cambios'
 function ocupado() {
   const a = document.activeElement
   const escribiendo = a && (['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) || a.isContentEditable) && a.type !== 'search'
-  return escribiendo || !!document.querySelector('.modal.show, .modal-backdrop, [role="dialog"]')
+  // Los paneles cerrados (como el de Sora-bot, que siempre está en la página) no cuentan
+  return escribiendo || !!document.querySelector('.modal.show, .modal-backdrop, [role="dialog"]:not([aria-hidden="true"])')
 }
 
 /** Lo monta el Layout una sola vez: compara la versión y dispara el evento. */

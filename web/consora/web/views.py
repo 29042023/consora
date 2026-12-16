@@ -2240,7 +2240,7 @@ def _google_callback_android(request, datos):
 # /desde-app/?codigo=..., que inicia la sesión en la web y lleva a la pantalla pedida.
 SAL_WEB_DESDE_APP = 'consora.web-desde-app'
 VIGENCIA_WEB_DESDE_APP = 120
-DESTINOS_DESDE_APP = {'/app/cuenta?pagar=1', '/app/cuenta'}
+DESTINOS_DESDE_APP = {'/app/cuenta?pagar=1', '/app/cuenta', '/app/expensas?pagar=1'}
 
 
 def entrar_desde_app(request):

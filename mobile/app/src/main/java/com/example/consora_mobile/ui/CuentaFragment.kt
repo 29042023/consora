@@ -1,6 +1,5 @@
 package com.example.consora_mobile.ui
 
-import com.example.consora_mobile.BuildConfig
 
 import com.example.consora_mobile.data.MercadoPago
 import android.os.Bundle
@@ -456,26 +455,9 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
         sheet.show()
     }
 
-    /**
-     * Con servidor, la suscripción se paga en la web: la app pide un enlace de un solo uso, abre la cuenta
-     * de la web con la misma sesión y ahí se usa el botón de Mercado Pago de la web.
-     */
-    private fun pagarSuscripcionEnLaWeb() {
-        val web = BuildConfig.CONSORA_WEB_URL.ifBlank { BuildConfig.CONSORA_API_URL }.trimEnd('/')
-        Toast.makeText(requireContext(), R.string.pago_abriendo_web, Toast.LENGTH_SHORT).show()
-        viewLifecycleOwner.lifecycleScope.launch {
-            try {
-                val r = com.example.consora_mobile.data.ApiConsora.post(requireContext(), "/api/app/web/enlace/",
-                    org.json.JSONObject().put("ir", "/app/cuenta?pagar=1"))
-                startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(web + r.getString("ruta"))))
-            } catch (err: com.example.consora_mobile.data.ApiConsora.ApiException) {
-                Toast.makeText(requireContext(), err.message, Toast.LENGTH_LONG).show()
-            } catch (err: android.content.ActivityNotFoundException) {
-                Toast.makeText(requireContext(), R.string.registro_sin_web, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
+    /** Con servidor, la suscripción se paga en la web, con el botón de Mercado Pago de la web. */
+    private fun pagarSuscripcionEnLaWeb() =
+        com.example.consora_mobile.data.WebDesdeApp.abrir(this, "/app/cuenta?pagar=1")
 
     /** Abre el checkout de prueba de Mercado Pago; el resultado llega por PagoRetornoActivity. */
     private fun pagarSuscripcionConMercadoPago(u: Usuario, s: Suscripcion) {
