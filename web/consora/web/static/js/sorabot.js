@@ -344,7 +344,12 @@
                     m: ["Si ofrecés un servicio para edificios, registrate como <b>proveedor</b>: cargás el servicio, tu zona y tus trabajos. El equipo de CONSORA revisa los datos y tu perfil aparece en el Marketplace."],
                     a: [{ texto: "Registrarme", href: "/login/?registro=1" }, { texto: "Ver más", ancla: "proveedores" }]
                 },
-                "admin,asistente,propietario,sistema": {
+                propietario: {
+                    p: "¿Cómo se contrata un proveedor?",
+                    m: ["Los proveedores los busca la administración en el Marketplace. Cuando propone uno, se abre una <b>votación de contratación</b> y los propietarios deciden. Ahí ves el presupuesto y votás."],
+                    a: [{ texto: "Ir a Votaciones", ruta: "/votaciones" }]
+                },
+                "admin,asistente,sistema": {
                     p: "¿Dónde busco un proveedor?",
                     m: ["En el <b>Marketplace</b> están los proveedores con su servicio, zona, fotos y reseñas. La contratación se hace por una votación de contratación entre los propietarios."],
                     a: [{ texto: "Ir al Marketplace", ruta: "/marketplace" }]

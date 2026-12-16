@@ -299,7 +299,8 @@ function MenuComunicacion({ usuario }) {
     <Grupo titulo="COMUNICACIÓN">
       <Item a="/chat" icono="bi-chat-dots" activo={pathname.startsWith('/chat')}>Chat</Item>
       {!usuario.es_proveedor && <Item a="/cartelera" icono="bi-pin-angle">Cartelera</Item>}
-      <Item a="/marketplace" icono="bi-shop" activo={pathname.startsWith('/marketplace')}>Marketplace</Item>
+      {/* El Marketplace de proveedores es para la administración, sus asistentes y los proveedores, no para los propietarios */}
+      {!usuario.es_propietario && <Item a="/marketplace" icono="bi-shop" activo={pathname.startsWith('/marketplace')}>Marketplace</Item>}
       <Item a="/consultas" icono="bi-question-circle">Consultas a CONSORA</Item>
     </Grupo>
   )
