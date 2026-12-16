@@ -62,6 +62,8 @@ export default function Expensas() {
 /* ------------------------------------------------------------------------ */
 
 const aprobado = e => e.pagos.find(p => p.estado === 'aprobado')
+/** Recargo incluido en los pagos aprobados: lo pagado es el total más ese recargo. */
+const recargoPagado = e => e.pagos.filter(p => p.estado === 'aprobado').reduce((a, p) => a + p.recargo, 0)
 
 function ExpensasPropietario() {
   const avisar = useAvisos()
@@ -143,7 +145,7 @@ function ExpensasPropietario() {
       <div className={'expensa-hero mb-4' + (actual.estado === 'pagada' ? ' al-dia' : '')}>
         <div className="flex-grow-1 min-w-0">
           <div className="expensa-hero-etiqueta">Expensa de {actual.periodo_texto.toLowerCase()}</div>
-          <div className="expensa-hero-importe">{moneda(puedePagar ? actual.a_pagar : actual.total)}</div>
+          <div className="expensa-hero-importe">{moneda(puedePagar ? actual.a_pagar : actual.total + recargoPagado(actual))}</div>
           <div className="expensa-hero-vence">
             {actual.estado === 'pendiente' ? (
               <>
@@ -240,7 +242,7 @@ function ExpensasPropietario() {
             <div className="panel-card-header"><h5 className="mb-0">Historial de expensas</h5></div>
             {historial.map(h => {
               const p = aprobado(h)
-              const recargo = h.pagos.filter(x => x.estado === 'aprobado').reduce((a, x) => a + x.recargo, 0)
+              const recargo = recargoPagado(h)
               return (
                 <div className="invoice-row" key={h.id}>
                   <div className={'invoice-icon' + (h.estado === 'pendiente' ? ' pending' : '')}><i className={'bi ' + (h.estado === 'pagada' ? 'bi-receipt' : h.estado === 'arrastrada' ? 'bi-arrow-return-right' : 'bi-hourglass-split')} /></div>

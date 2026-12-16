@@ -19,6 +19,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from . import avisos
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -116,7 +118,7 @@ def solicitar(request):
                       tipo='sistema', link='/app/solicitudes')
         _mail(admin.mail, 'CONSORA · Nueva solicitud de administración',
               f'{nombre} ({mail}) pidió el alta como administración, matrícula {matricula} ({ente}).\n\n'
-              f'Revisala en {request.build_absolute_uri("/app/solicitudes")}')
+              f'Revisala en {avisos.enlace(request, "/app/solicitudes")}')
     _mail(mail, 'CONSORA · Recibimos tu solicitud',
           f'Hola, {nombre.split()[0]}:\n\nRecibimos tu solicitud de alta como administración en CONSORA. '
           'Vamos a revisar tu matrícula y tu certificado y te avisamos por este medio.\n\nEl equipo de CONSORA')
@@ -154,7 +156,7 @@ def _mandar_enlace(request, s):
     s.token = secrets.token_urlsafe(32)
     s.token_vence = timezone.now() + VALIDEZ_ENLACE
     s.save(update_fields=['token', 'token_vence'])
-    enlace = request.build_absolute_uri(reverse('registro_completar', args=[s.token]))
+    enlace = avisos.enlace(request, reverse('registro_completar', args=[s.token]))
     _mail(s.mail, 'CONSORA · Tu solicitud fue aprobada',
           f'Hola, {s.name_surname.split()[0]}:\n\nVerificamos tu matrícula {s.matricula} y aprobamos tu alta como administración. '
           f'Para terminar de crear tu cuenta completá tus datos en este enlace (vale {VALIDEZ_ENLACE.days} días):\n\n{enlace}\n\n'
@@ -195,7 +197,7 @@ def revisar_solicitud(request, id_solicitud):
         _mail(s.mail, 'CONSORA · Tu solicitud no fue aceptada',
               f'Hola, {s.name_surname.split()[0]}:\n\nRevisamos tu solicitud de alta como administración y no pudimos aceptarla.\n\n'
               f'Motivo: {motivo}\n\nPodés corregir los datos y enviar una nueva solicitud desde '
-              f'{request.build_absolute_uri(reverse("login"))}?registro=1\n\nEl equipo de CONSORA')
+              f'{avisos.enlace(request, reverse("login"))}?registro=1\n\nEl equipo de CONSORA')
         return Response({'ok': True, 'mensaje': f'Rechazaste la solicitud. Le avisamos a {s.mail} por mail con el motivo.'})
     return Response({'errores': ['Acción no válida.']}, status=400)
 

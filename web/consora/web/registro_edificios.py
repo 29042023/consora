@@ -20,6 +20,8 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
+
+from . import avisos
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -154,7 +156,7 @@ def solicitar(request):
                       tipo='sistema', link='/app/solicitudes?tipo=edificios')
         _mail(admin.mail, 'CONSORA · Nueva solicitud de edificio',
               f'{s.solicitante_nombre} pidió el alta de {s.nombre} ({s.direccion}, {s.localidad}), {len(filas)} unidades.\n\n'
-              f'Revisala en {request.build_absolute_uri("/app/solicitudes?tipo=edificios")}')
+              f'Revisala en {avisos.enlace(request, "/app/solicitudes?tipo=edificios")}')
     _mail(s.solicitante_mail, 'CONSORA · Recibimos la solicitud de tu edificio',
           f'Hola, {s.solicitante_nombre.split()[0]}:\n\nRecibimos la solicitud de alta de {s.nombre} con {len(filas)} unidades. '
           'La vamos a revisar y te avisamos por este medio. Si se aprueba, a cada propietario le llega un enlace para crear su cuenta.\n\n'
@@ -209,7 +211,7 @@ def _invitar(request, inv, consorcio):
     inv.token = secrets.token_urlsafe(32)
     inv.vence = timezone.now() + VALIDEZ_INVITACION
     inv.save(update_fields=['token', 'vence'])
-    enlace = request.build_absolute_uri(reverse('registro_propietario', args=[inv.token]))
+    enlace = avisos.enlace(request, reverse('registro_propietario', args=[inv.token]))
     _mail(inv.mail, f'CONSORA · Creá tu cuenta de {consorcio.name_consorcio}',
           f'Hola:\n\n{consorcio.name_consorcio} ({consorcio.direccion}) ya está en CONSORA. Para ver tus expensas, la cartelera, '
           f'las votaciones y más, creá tu cuenta de la unidad {inv.unidad_funcional.nombre} en este enlace (vale {VALIDEZ_INVITACION.days} días):\n\n'
@@ -295,7 +297,7 @@ def revisar(request, id_solicitud):
         s.save(update_fields=['estado', 'motivo_rechazo', 'revisada_por', 'revisada_en'])
         _mail(s.solicitante_mail, 'CONSORA · La solicitud de tu edificio no fue aceptada',
               f'Hola, {s.solicitante_nombre.split()[0]}:\n\nRevisamos la solicitud de alta de {s.nombre} y no pudimos aceptarla.\n\n'
-              f'Motivo: {motivo}\n\nPodés corregir los datos y enviarla de nuevo desde {request.build_absolute_uri(reverse("registro_edificio"))}\n\n'
+              f'Motivo: {motivo}\n\nPodés corregir los datos y enviarla de nuevo desde {avisos.enlace(request, reverse("registro_edificio"))}\n\n'
               'El equipo de CONSORA')
         return Response({'ok': True, 'mensaje': f'Rechazaste la solicitud. Le avisamos a {s.solicitante_mail} por mail con el motivo.'})
     return Response({'errores': ['Acción no válida.']}, status=400)

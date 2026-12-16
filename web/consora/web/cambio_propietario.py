@@ -63,7 +63,7 @@ def pedir(request, c, id_unidad, mail, admin):
             token=secrets.token_urlsafe(32), vence=timezone.now() + VALIDEZ)
 
     ruta = reverse('cambio_propietario', args=[cambio.token])
-    enlace = request.build_absolute_uri(ruta)
+    enlace = avisos.enlace(request, ruta)
     _mail(anterior.mail, f'CONSORA · Confirmá el cambio de propietario de la unidad {uf.nombre}',
           f'Hola, {anterior.name_surname}:\n\n'
           f'La administración de {c.name_consorcio} ({c.direccion}) pidió pasar la unidad {uf.nombre} a un nuevo propietario '

@@ -125,8 +125,8 @@ export default function Cuenta() {
           </div>
         )}
 
-        {/* Perfil del Marketplace (los asistentes no tienen: trabajan para una administración) */}
-        {c.rol !== 'Asistente' && (
+        {/* Perfil del Marketplace: solo proveedores y administraciones (como en la app) */}
+        {['Proveedor', 'Administrador/a'].includes(c.rol) && (
           <div className="panel-card mb-4" style={{ height: 'auto' }}>
             <div className="panel-card-header d-flex align-items-center justify-content-between">
               <h5 className="mb-0">Perfil del Marketplace</h5>

@@ -43,6 +43,12 @@ def sitio():
     return getattr(settings, 'SITIO_URL', '').rstrip('/')
 
 
+def enlace(request, ruta):
+    """Enlace para un mail: con la dirección pública de la web (SITIO_URL), no con la del servidor que atendió el pedido."""
+    base = sitio()
+    return base + ruta if base else request.build_absolute_uri(ruta)
+
+
 def mail_permitido(direccion):
     """En la demo (SEED_DEMO) solo se manda a las direcciones de AVISOS_MAIL_SOLO_A, para no escribirles a las
     cuentas inventadas de los datos de ejemplo. Sin SEED_DEMO se manda a todos."""

@@ -82,8 +82,9 @@ def crear_preferencia(titulo, monto, referencia, url_base, email=None, origen='w
     if url_base.startswith('https://'):
         datos['auto_return'] = 'approved'
         datos['notification_url'] = f'{url_base}/api/pagos/mercadopago/webhook/'
-    if email:
-        datos['payer'] = {'email': email}
+    # El correo del usuario no se envía como pagador: con credenciales de prueba Mercado Pago solo acepta
+    # cuentas compradoras de prueba y rechaza el pago («No podés pagar con este e-mail»). El comprador
+    # inicia sesión o escribe su correo en el checkout.
     pref = _pedir('POST', '/checkout/preferences', datos)
     url = pref.get('sandbox_init_point') if usa_sandbox() else None
     return {'id': pref.get('id'), 'url': url or pref.get('init_point')}

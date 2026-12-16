@@ -13,6 +13,8 @@ from django.http import JsonResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from . import avisos
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from . import expensas as exp
@@ -76,7 +78,7 @@ def solicitar(request):
                       tipo='sistema', link='/app/solicitudes?tipo=proveedores')
         _mail(admin.mail, 'CONSORA · Nueva solicitud de proveedor',
               f'{nombre} ({mail}) pidió el alta como proveedor de {servicio} en {zona}.\n\n'
-              f'Revisala en {request.build_absolute_uri("/app/solicitudes?tipo=proveedores")}')
+              f'Revisala en {avisos.enlace(request, "/app/solicitudes?tipo=proveedores")}')
     _mail(mail, 'CONSORA · Recibimos tu solicitud',
           f'Hola, {nombre.split()[0]}:\n\nRecibimos tu solicitud de alta como proveedor en CONSORA. '
           'Vamos a revisar tus datos y te avisamos por este medio.\n\nEl equipo de CONSORA')
@@ -135,7 +137,7 @@ def revisar(request, id_solicitud):
                       tipo='sistema', link=f'/app/marketplace/proveedor/{proveedor.pk}')
         _mail(s.mail, 'CONSORA · Tu cuenta de proveedor está lista',
               f'Hola, {s.name_surname.split()[0]}:\n\nRevisamos tus datos y aprobamos tu alta como proveedor de {s.servicio}. '
-              f'Ya podés ingresar con tu email y la contraseña que elegiste:\n\n{request.build_absolute_uri(reverse("login"))}\n\n'
+              f'Ya podés ingresar con tu email y la contraseña que elegiste:\n\n{avisos.enlace(request, "/app/login")}\n\n'
               'Tu perfil ya aparece en el Marketplace de CONSORA para las administraciones.\n\nEl equipo de CONSORA')
         return Response({'ok': True, 'mensaje': f'Aprobaste la solicitud. Creamos la cuenta y le avisamos a {s.mail} por mail.'})
     if accion == 'rechazar':
@@ -147,6 +149,6 @@ def revisar(request, id_solicitud):
         _mail(s.mail, 'CONSORA · Tu solicitud no fue aceptada',
               f'Hola, {s.name_surname.split()[0]}:\n\nRevisamos tu solicitud de alta como proveedor y no pudimos aceptarla.\n\n'
               f'Motivo: {motivo}\n\nPodés corregir los datos y enviar una nueva solicitud desde '
-              f'{request.build_absolute_uri(reverse("login"))}?registro=1\n\nEl equipo de CONSORA')
+              f'{avisos.enlace(request, reverse("login"))}?registro=1\n\nEl equipo de CONSORA')
         return Response({'ok': True, 'mensaje': f'Rechazaste la solicitud. Le avisamos a {s.mail} por mail con el motivo.'})
     return Response({'errores': ['Acción no válida.']}, status=400)

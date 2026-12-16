@@ -35,7 +35,7 @@ def _token(usuario):
 
 
 def enlace(request, usuario):
-    return request.build_absolute_uri(reverse('registro_asistente', args=[_token(usuario)]))
+    return avisos.enlace(request, reverse('registro_asistente', args=[_token(usuario)]))
 
 
 def crear(request, admin):
