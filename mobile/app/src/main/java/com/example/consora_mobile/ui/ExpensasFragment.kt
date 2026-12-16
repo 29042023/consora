@@ -461,12 +461,17 @@ class ExpensasFragment : Fragment() {
         v.findViewById<View>(R.id.opcionMercadoPago).setOnClickListener {
             sheet.dismiss()
             when {
+                // Con servidor, la expensa se paga en la web, con el botón de Mercado Pago de la web
+                ApiConsora.conSesion(requireContext()) ->
+                    com.example.consora_mobile.data.WebDesdeApp.abrir(this, "/app/expensas?pagar=1")
                 ExpensasDemo.remoto -> pagarEnServidor("mercado_pago")
-                ApiConsora.conSesion(requireContext()) || MercadoPago.configurado -> pagarConMercadoPago()
+                MercadoPago.configurado -> pagarConMercadoPago()
                 else -> procesar("Mercado Pago")
             }
         }
         v.findViewById<View>(R.id.opcionTransferencia).setOnClickListener { sheet.dismiss(); transferencia() }
+        // Con servidor el pago es real (Mercado Pago en modo de prueba o transferencia): sin el aviso de simulación
+        if (ApiConsora.conSesion(requireContext())) v.findViewById<View>(R.id.tvPagoSimulado).visibility = View.GONE
         // Si Mercado Pago no responde: aviso y la opción queda deshabilitada
         viewLifecycleOwner.lifecycleScope.launch {
             if (!com.example.consora_mobile.data.EstadoServicios.mercadoPagoCaido(requireContext())) return@launch

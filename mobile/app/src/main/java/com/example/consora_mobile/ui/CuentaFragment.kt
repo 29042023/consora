@@ -444,6 +444,8 @@ class CuentaFragment : Fragment(R.layout.fragment_cuenta) {
                 pagarSuscripcionConMercadoPago(u, s)
             } else pagarCon(R.string.pago_mercado_pago)
         }
+        if (com.example.consora_mobile.data.ApiConsora.conSesion(requireContext()))
+            contenido.findViewById<View>(R.id.tvPagoSimulado).visibility = View.GONE
         // Si Mercado Pago no responde: aviso y la opción queda deshabilitada
         viewLifecycleOwner.lifecycleScope.launch {
             if (!com.example.consora_mobile.data.EstadoServicios.mercadoPagoCaido(requireContext())) return@launch
