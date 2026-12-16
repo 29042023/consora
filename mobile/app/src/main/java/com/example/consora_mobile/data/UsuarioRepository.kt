@@ -90,6 +90,17 @@ class UsuarioRepository(private val context: Context) {
     suspend fun loginConGoogle(cuenta: GoogleLogin.Cuenta): Usuario =
         if (ApiConsora.configurado) loginGoogleRemoto(cuenta.idToken) else loginGoogleLocal(cuenta.email)
 
+    /** Ingreso con Google hecho en el navegador: canjea el código por el token y devuelve el usuario. */
+    suspend fun loginConCodigoGoogle(codigo: String): Usuario {
+        val remoto = try {
+            ApiConsora.loginGoogleCodigo(context, codigo)
+        } catch (e: ApiConsora.ApiException) {
+            throw LoginException(e.message ?: context.getString(R.string.error_login_invalid), credencialesInvalidas = false)
+        }
+        GoogleVinculo.sugerencia = remoto.optString("sugerir_meet").ifBlank { null }
+        return asegurarLocal(remoto, java.util.UUID.randomUUID().toString())
+    }
+
     private suspend fun loginGoogleRemoto(idToken: String): Usuario {
         val remoto = try {
             ApiConsora.loginGoogle(context, idToken)

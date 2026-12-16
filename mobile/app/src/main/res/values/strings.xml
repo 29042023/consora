@@ -58,6 +58,7 @@
     <string name="google_no_configurado">El ingreso con Google todavía no está habilitado en esta versión de la app. Ingresá con tu email y contraseña.</string>
     <string name="error_google_sin_cuenta">Ese mail de Google (%1$s) no está vinculado a ninguna cuenta de CONSORA. Creá tu cuenta para empezar.</string>
     <string name="google_sin_cuenta_titulo">Cuenta no vinculada</string>
+    <string name="google_fallo">No se pudo entrar con Google. Probá de nuevo o ingresá con tu email y contraseña.</string>
     <string name="google_sin_cuenta_crear">Crear mi cuenta</string>
     <string name="meet_sugerir_titulo">Reuniones con Google Meet</string>
     <string name="meet_sugerir_mensaje">¿Querés usar esta cuenta de Google (%1$s) para crear las reuniones virtuales?\n\nCada reunión virtual que crees vos o tus asistentes se va a agendar en su Google Calendar con su link de Meet. Google te va a pedir permiso para el calendario. Lo podés cambiar cuando quieras desde Mi cuenta.</string>

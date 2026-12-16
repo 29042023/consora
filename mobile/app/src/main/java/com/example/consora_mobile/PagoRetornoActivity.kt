@@ -15,7 +15,13 @@ class PagoRetornoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        intent?.data?.let { if (it.host == "google") com.example.consora_mobile.data.GoogleVinculo.recibir(it) else MercadoPago.recibir(it) }
+        intent?.data?.let {
+            when (it.host) {
+                "google" -> com.example.consora_mobile.data.GoogleVinculo.recibir(it)
+                "login" -> com.example.consora_mobile.data.GoogleLogin.recibir(it)
+                else -> MercadoPago.recibir(it)
+            }
+        }
         val destino = if (SessionManager(this).isLoggedIn) MainActivity::class.java else LoginActivity::class.java
         startActivity(Intent(this, destino).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
         finish()

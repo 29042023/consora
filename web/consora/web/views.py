@@ -1,5 +1,6 @@
 import logging
 import os
+import secrets
 import uuid
 from datetime import datetime, timedelta
 from decimal import ROUND_DOWN, Decimal, InvalidOperation
@@ -2185,24 +2186,58 @@ def _google_callback_app(request, datos):
     return _RedirectApp('consora://google?resultado=ok')
 
 
+# Ingreso con Google desde la app Android: se hace en el navegador del celular y, al terminar, el servidor
+# vuelve a la app con consora://login?codigo=... (un código firmado, de un solo uso y de pocos minutos,
+# que la app cambia por su token en /api/app/login/google/codigo/).
+SAL_LOGIN_ANDROID = 'consora.login-android'
+VIGENCIA_CODIGO_ANDROID = 180
+
+
+def _volver_android(**params):
+    from urllib.parse import urlencode
+    return _RedirectApp('consora://login?' + urlencode(params))
+
+
 def google_login(request):
-    """Inicio de sesión con Google (desde el login clásico o el de la app de React)."""
+    """Inicio de sesión con Google (desde el login clásico, el de la app de React o la app Android)."""
+    android = request.GET.get('volver') == 'android'
     desde_app = request.GET.get('volver') == 'app'
     pantalla = '/app/login' if desde_app else '/login/'
     if not google_meet.disponible():
-        return redirect(f'{pantalla}?error=google_no_configurado')
+        return _volver_android(error='no_configurado') if android else redirect(f'{pantalla}?error=google_no_configurado')
     # Si Google no responde, ni se intenta: se puede entrar igual con email y contraseña
     if estado.google_caido():
-        return redirect(f'{pantalla}?error=google_caido')
+        return _volver_android(error='caido') if android else redirect(f'{pantalla}?error=google_caido')
     url, state, code_verifier = google_meet.url_login()
     request.session['google_oauth'] = {
         'state': state, 'code_verifier': code_verifier, 'modo': 'login',
-        'volver': desde_app, 'recordar': request.GET.get('recordar') == '1',
+        'volver': desde_app, 'android': android, 'recordar': request.GET.get('recordar') == '1',
     }
     return redirect(url)
 
 
+def _google_callback_android(request, datos):
+    from django.core import signing
+    if request.GET.get('error'):
+        return _volver_android(error='cancelado')
+    if request.GET.get('state') != datos.get('state'):
+        return _volver_android(error='fallo')
+    try:
+        email = google_meet.email_login(request.build_absolute_uri(), datos['state'], datos.get('code_verifier'))
+    except google_meet.GoogleError:
+        return _volver_android(error='fallo')
+    usuario = Usuario.objects.select_related('estado_cuenta').filter(mail__iexact=email).first()
+    if usuario is None:
+        return _volver_android(error='sin_cuenta', mail=email)
+    if usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa':
+        return _volver_android(error='inactiva')
+    codigo = signing.dumps({'u': usuario.pk, 'm': email, 'n': secrets.token_hex(8)}, salt=SAL_LOGIN_ANDROID)
+    return _volver_android(codigo=codigo)
+
+
 def _google_callback_login(request, datos):
+    if datos.get('android'):
+        return _google_callback_android(request, datos)
     pantalla = '/app/login' if datos.get('volver') else '/login/'
     if request.GET.get('error'):
         return redirect(f'{pantalla}?error=google_cancelado')

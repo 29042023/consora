@@ -53,12 +53,12 @@ SECRET_KEY = _env('SECRET_KEY')
 DEBUG = _env('DEBUG', 'False').lower() in ('1', 'true', 'si', 'sí')
 
 ALLOWED_HOSTS = [h.strip() for h in _env('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',') if h.strip()]
-# Render informa el dominio del servicio (consora-web.onrender.com) en esta variable
+# Render informa el dominio del servicio (<tu-servicio>.onrender.com) en esta variable
 if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
     ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
 
 # Dominios desde los que se aceptan formularios y llamadas a la API (por ejemplo, el de Vercel).
-# Ej.: CSRF_TRUSTED_ORIGINS=https://consora-web-demo.vercel.app,https://consora-web.onrender.com
+# Ej.: CSRF_TRUSTED_ORIGINS=https://<tu-proyecto>.vercel.app,https://<tu-servicio>.onrender.com
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
 
 
@@ -205,7 +205,8 @@ DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'CONSORA <no-responder
 
 # Avisos automáticos por mail (reclamos urgentes, recordatorios de expensas). SITIO_URL arma el enlace de cada mail.
 # Con datos de ejemplo (SEED_DEMO) solo se manda a las direcciones de AVISOS_MAIL_SOLO_A, separadas por coma.
-SITIO_URL = os.environ.get('SITIO_URL', 'http://127.0.0.1:8000' if DEBUG else 'https://consora-web-demo.vercel.app')
+# En producción se carga SITIO_URL con la dirección pública de la web (la de Vercel)
+SITIO_URL = os.environ.get('SITIO_URL', 'http://127.0.0.1:8000')
 AVISOS_POR_MAIL = os.environ.get('AVISOS_POR_MAIL', '1') == '1'
 AVISOS_MAIL_SOLO_A = [m.strip().lower() for m in os.environ.get('AVISOS_MAIL_SOLO_A', '').split(',') if m.strip()]
 

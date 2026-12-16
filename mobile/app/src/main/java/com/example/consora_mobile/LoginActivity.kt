@@ -80,7 +80,48 @@ class LoginActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnRegister).setOnClickListener { registrarse() }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Vuelta del ingreso con Google hecho en el navegador
+        GoogleLogin.tomarVuelta()?.let { procesarVueltaGoogle(it) }
+    }
+
+    private fun procesarVueltaGoogle(v: GoogleLogin.Vuelta) {
+        when {
+            v.codigo != null -> {
+                setLoading(true)
+                lifecycleScope.launch {
+                    try {
+                        com.example.consora_mobile.data.GoogleVinculo.sugerencia = null
+                        val usuario = UsuarioRepository(this@LoginActivity).loginConCodigoGoogle(v.codigo)
+                        session.save(usuario.id)
+                        val sugerencia = com.example.consora_mobile.data.GoogleVinculo.sugerencia
+                        if (sugerencia != null) sugerirMeet(sugerencia) else openHome()
+                    } catch (e: LoginException) {
+                        setLoading(false)
+                        Toast.makeText(this@LoginActivity, e.message, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            v.error == "sin_cuenta" -> MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.google_sin_cuenta_titulo)
+                .setMessage(getString(R.string.error_google_sin_cuenta, v.mail.orEmpty()))
+                .setPositiveButton(R.string.google_sin_cuenta_crear) { _, _ -> registrarse() }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            v.error == "cancelado" -> Unit
+            v.error == "inactiva" -> Toast.makeText(this, R.string.error_login_inactive, Toast.LENGTH_LONG).show()
+            v.error == "caido" -> revisarGoogle()
+            else -> Toast.makeText(this, R.string.google_fallo, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun loginConGoogle() {
+        // Con servidor, el ingreso con Google se hace en el navegador (como en la web) y vuelve a la app
+        if (com.example.consora_mobile.data.ApiConsora.configurado) {
+            if (!GoogleLogin.abrirEnNavegador(this)) Toast.makeText(this, R.string.registro_sin_web, Toast.LENGTH_LONG).show()
+            return
+        }
         if (!GoogleLogin.configurado) {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.google_no_configurado_titulo)

@@ -142,6 +142,29 @@ def _verificar_id_token_google(token):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+def login_app_google_codigo(request):
+    """La app cambia el código que le devolvió el ingreso con Google en el navegador por su token.
+    El código vale pocos minutos y se usa una sola vez."""
+    from django.core import signing
+    from django.core.cache import cache
+    codigo = (request.data.get('codigo') or '').strip()
+    try:
+        datos = signing.loads(codigo, salt=views.SAL_LOGIN_ANDROID, max_age=views.VIGENCIA_CODIGO_ANDROID)
+    except signing.BadSignature:
+        return _error('El ingreso con Google venció. Probá de nuevo.', status=401)
+    if not cache.add(f'login-android:{datos.get("n")}', 1, views.VIGENCIA_CODIGO_ANDROID * 2):
+        return _error('Ese ingreso con Google ya se usó. Probá de nuevo.', status=401)
+    usuario = Usuario.objects.select_related('rol', 'estado_cuenta').filter(pk=datos.get('u')).first()
+    if usuario is None or (usuario.estado_cuenta and usuario.estado_cuenta.estado != 'Activa'):
+        return _error('Tu cuenta no está activa. Contactá al soporte.', status=403)
+    datos_usuario = _yo(usuario)
+    if datos_usuario['es_admin'] and google_meet.disponible() and not GoogleCuenta.objects.filter(usuario=usuario).exists():
+        datos_usuario['sugerir_meet'] = datos.get('m')
+    return Response({'token': api_auth.crear_token(usuario), 'usuario': datos_usuario})
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
 def login_app_google(request):
     """Login de la app con Google: recibe el ID token de Credential Manager, lo valida en el servidor
     y devuelve el token de CONSORA, igual que el login con contraseña. No crea cuentas nuevas."""

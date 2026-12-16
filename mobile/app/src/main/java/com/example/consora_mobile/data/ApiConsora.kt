@@ -13,7 +13,7 @@ import java.net.URLEncoder
 /**
  * Cliente de la API de CONSORA (el mismo backend Django que usa la web, publicado en Render).
  *
- * Se activa poniendo CONSORA_API_URL en local.properties (ej.: https://consora-web.onrender.com).
+ * Se activa poniendo CONSORA_API_URL en local.properties (ej.: https://<tu-servicio>.onrender.com).
  * Sin esa variable la app sigue trabajando solo con su base local, como hasta ahora.
  *
  * La app inicia sesión en /api/app/login/ y recibe un token firmado; después lo manda en la
@@ -45,6 +45,13 @@ object ApiConsora {
     }
 
     /** Login con Google: el servidor valida el ID token y devuelve el token de CONSORA, como el login común. */
+    /** Cambia el código que devolvió el ingreso con Google en el navegador por el token de la app. */
+    suspend fun loginGoogleCodigo(context: Context, codigo: String): JSONObject {
+        val r = pedir(context, "POST", "/api/app/login/google/codigo/", JSONObject().put("codigo", codigo), conToken = false)
+        prefs(context).edit().putString(CLAVE_TOKEN, r.getString("token")).apply()
+        return r.getJSONObject("usuario")
+    }
+
     suspend fun loginGoogle(context: Context, idToken: String): JSONObject {
         val r = pedir(context, "POST", "/api/app/login/google/", JSONObject().put("id_token", idToken), conToken = false)
         prefs(context).edit().putString(CLAVE_TOKEN, r.getString("token")).apply()

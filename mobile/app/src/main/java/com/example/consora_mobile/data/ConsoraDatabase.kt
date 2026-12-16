@@ -367,12 +367,18 @@ class ConsoraDatabase private constructor(context: Context) :
         ReservaRepository.cargarEjemplo(db)
         ReclamoRepository.SQL_TABLAS.forEach { db.execSQL(it) }
         ReclamoRepository.cargarEjemplo(db)
+        SeedData.agregarAdminDavinci(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         // 21 -> 22: datos del pago en la factura. 22 -> 23: espacios comunes y reservas.
-        // 23 -> 24: tipos de reclamo y reclamos. Se agregan sin perder lo cargado.
-        if (oldVersion in 21..23 && newVersion == 24) {
+        // 23 -> 24: tipos de reclamo y reclamos. 24 -> 26: administración de prueba solo de la app y sus edificios.
+        // Se agregan sin perder lo cargado.
+        if (oldVersion in 24..25 && newVersion == 26) {
+            SeedData.agregarAdminDavinci(db)
+            return
+        }
+        if (oldVersion in 21..23 && newVersion == 26) {
             if (oldVersion == 21) COLUMNAS_PAGO.split(",").forEach { db.execSQL("ALTER TABLE factura ADD COLUMN ${it.trim()}") }
             if (oldVersion <= 22) {
                 ReservaRepository.SQL_TABLAS.forEach { db.execSQL(it) }
@@ -380,6 +386,7 @@ class ConsoraDatabase private constructor(context: Context) :
             }
             ReclamoRepository.SQL_TABLAS.forEach { db.execSQL(it) }
             ReclamoRepository.cargarEjemplo(db)
+            SeedData.agregarAdminDavinci(db)
             return
         }
         // Mientras sea una base de prueba, se recrea desde cero al cambiar la versión
@@ -390,7 +397,7 @@ class ConsoraDatabase private constructor(context: Context) :
 
     companion object {
         private const val DB_NAME = "consora.db"
-        private const val DB_VERSION = 24
+        private const val DB_VERSION = 26
 
         /** Datos del pago (se pueden completar solos leyendo el comprobante). */
         private const val COLUMNAS_PAGO =
@@ -414,6 +421,41 @@ private object SeedData {
     private class Tarea(val asistente: Long, val descripcion: String, val completada: Boolean, val haceDias: Long)
 
     private class Resena(val cuenta: Long, val autor: Long, val estrellas: Int, val descripcion: String, val haceDias: Long)
+
+    /** Administración de prueba que existe solo en la app (no en la web), con dos edificios. No repite lo que ya está. */
+    fun agregarAdminDavinci(db: SQLiteDatabase) {
+        val mail = "franco.russo@davinci.edu.ar"
+        val existente = db.rawQuery("SELECT id_user FROM user WHERE mail = ? COLLATE NOCASE", arrayOf(mail))
+            .use { if (it.moveToFirst()) it.getLong(0) else null }
+        val id = existente ?: crearAdminDavinci(db, mail) ?: return
+        val tieneEdificios = db.rawQuery("SELECT 1 FROM consorcio WHERE representante = ?", arrayOf(id.toString())).use { it.moveToFirst() }
+        if (tieneEdificios) return
+        listOf(
+            Triple("Edificio Palermo", "Av. Santa Fe 3250, CABA", "Edificio de 24 unidades en Palermo"),
+            Triple("Torre Recoleta", "Av. Callao 1850, CABA", "Torre de 40 unidades en Recoleta"),
+        ).forEach { (nombre, direccion, descripcion) ->
+            db.insertOrThrow("consorcio", null, ContentValues().apply {
+                put("representante", id)
+                put("name_consorcio", nombre)
+                put("direccion", direccion)
+                put("descripcion", descripcion)
+            })
+        }
+    }
+
+    private fun crearAdminDavinci(db: SQLiteDatabase, mail: String): Long? {
+        val rol = db.rawQuery("SELECT id_rol FROM roles WHERE rol = 'Administrador/a'", null).use { if (it.moveToFirst()) it.getLong(0) else null } ?: return null
+        val activa = db.rawQuery("SELECT id_estado_cuenta FROM estados_cuenta WHERE estado = 'Activa'", null).use { if (it.moveToFirst()) it.getLong(0) else null }
+        val id = db.insertOrThrow("user", null, ContentValues().apply {
+            put("mail", mail)
+            put("name_surname", "Franco Russo")
+            put("password", PasswordHasher.hash(PASSWORD_PRUEBA))
+            put("role", rol)
+            put("id_estado_cuenta", activa)
+        })
+        insertAdministrador(db, id, "RPA-24680", null)
+        return id
+    }
 
     fun load(db: SQLiteDatabase) {
         val roles = listOf(

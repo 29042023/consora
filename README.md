@@ -94,7 +94,7 @@ navegador ve un solo dominio y la sesión funciona igual que en la PC.
    administrador del sistema ni una cuenta con edificios, contratos o facturas a su cargo. En la PC:
    `python manage.py borrar_cuentas mail1@ejemplo.com mail2@ejemplo.com`.
 3. **Vercel**: *Add New → Project*, elegir el repositorio y poner **Root Directory** `web/frontend`.
-   Si el servicio de Render no quedó en `https://consora-web.onrender.com`, cambiar esa dirección en
+   Si el servicio de Render no quedó en `https://<tu-servicio>.onrender.com`, cambiar esa dirección en
    `web/frontend/vercel.json`.
 4. Entrar a `https://<tu-proyecto>.vercel.app/app/` con un usuario de ejemplo.
 

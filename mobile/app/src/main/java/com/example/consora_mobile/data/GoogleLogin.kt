@@ -48,4 +48,33 @@ object GoogleLogin {
         }
         throw Error("Google devolvió una credencial que no se reconoce.")
     }
+
+    // ---- Ingreso con Google en el navegador (con servidor) ----
+    // La app abre /google/login/?volver=android; al terminar, el servidor vuelve con
+    // consora://login?codigo=... (o ?error=sin_cuenta&mail=...), que recibe PagoRetornoActivity.
+
+    /** Resultado de la vuelta del navegador: [codigo] para canjear, o [error] (y el [mail] si no tiene cuenta). */
+    data class Vuelta(val codigo: String?, val error: String?, val mail: String?)
+
+    private var vueltaPendiente: Vuelta? = null
+
+    fun recibir(uri: android.net.Uri) {
+        vueltaPendiente = Vuelta(uri.getQueryParameter("codigo"), uri.getQueryParameter("error"), uri.getQueryParameter("mail"))
+    }
+
+    /** Devuelve (y consume) la vuelta del navegador, si hubo. */
+    fun tomarVuelta(): Vuelta? = vueltaPendiente.also { vueltaPendiente = null }
+
+    /** Abre el ingreso con Google de CONSORA en el navegador. Devuelve false si no hay a dónde ir. */
+    fun abrirEnNavegador(context: android.content.Context): Boolean {
+        val web = BuildConfig.CONSORA_WEB_URL.ifBlank { BuildConfig.CONSORA_API_URL }.trimEnd('/')
+        if (web.isBlank()) return false
+        return try {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("$web/google/login/?volver=android")))
+            true
+        } catch (e: android.content.ActivityNotFoundException) {
+            false
+        }
+    }
 }

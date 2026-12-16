@@ -6,6 +6,6 @@
   "rewrites": [
     { "source": "/app", "destination": "/app/index.html" },
     { "source": "/app/:path*", "destination": "/app/index.html" },
-    { "source": "/:path*", "destination": "https://consora-web.onrender.com/:path*" }
+    { "source": "/:path*", "destination": "https://<tu-servicio>.onrender.com/:path*" }
   ]
 }

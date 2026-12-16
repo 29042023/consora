@@ -37,6 +37,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="consora" android:host="google" />
             </intent-filter>
+            <!-- Vuelta del ingreso con Google hecho en el navegador: consora://login?codigo=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="consora" android:host="login" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".ChatActivity"
