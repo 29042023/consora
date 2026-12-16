@@ -18,6 +18,8 @@ def _sitio():
 def _etiqueta(url):
     if 'completar' in url:
         return 'Completar mis datos'
+    if 'cambio-propietario' in url:
+        return 'Confirmar o rechazar'
     if 'propietario' in url:
         return 'Crear mi cuenta'
     if '/login' in url:
