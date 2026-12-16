@@ -193,7 +193,7 @@ tr:nth-child(even) td { background: #FAFBFD; }
     <li><a href="#administracion">Administración</a><ol><li><a href="#administracion-edificios">Edificios</a></li><li><a href="#administracion-facturacion-y-registro-de-pagos">Facturación y registro de pagos</a></li><li><a href="#administracion-expensas-y-cobranza">Expensas y cobranza</a></li><li><a href="#administracion-recordatorios-y-morosidad">Recordatorios y morosidad</a></li>
 <li><a href="#administracion-conciliacion-bancaria">Conciliación bancaria</a></li>
 <li><a href="#administracion-cuenta-del-consorcio">Cuenta del consorcio</a></li><li><a href="#administracion-gastos-fijos-del-edificio">Gastos fijos del edificio</a></li><li><a href="#administracion-fondo-de-reserva">Fondo de reserva</a></li><li><a href="#administracion-propietarios-y-residentes">Propietarios y residentes</a></li><li><a href="#administracion-contratos-y-cuotas">Contratos y cuotas</a></li><li><a href="#administracion-trabajos-en-proceso-y-terminados">Trabajos en proceso y terminados</a></li><li><a href="#administracion-facturas-procesadas">Facturas procesadas</a></li><li><a href="#administracion-votaciones">Votaciones</a></li><li><a href="#administracion-contrato-de-administracion">Contrato de administración</a></li><li><a href="#administracion-reuniones-con-google-meet">Reuniones con Google Meet</a></li><li><a href="#administracion-agenda-e-historial">Agenda e historial</a></li><li><a href="#administracion-chat">Chat</a></li><li><a href="#administracion-cartelera">Cartelera</a></li><li><a href="#administracion-marketplace">Marketplace</a></li><li><a href="#administracion-asistentes">Asistentes</a></li><li><a href="#administracion-espacios-y-reservas">Espacios y reservas</a></li><li><a href="#administracion-reclamos-y-notificaciones">Reclamos y notificaciones</a></li><li><a href="#administracion-resumen-del-mes">Resumen del mes</a></li><li><a href="#administracion-documentacion">Documentación</a></li><li><a href="#administracion-suscripcion-y-cobro-de-consora">Suscripción y cobro de CONSORA</a></li><li><a href="#administracion-administrador-del-sistema">Administrador del sistema</a></li><li><a href="#administracion-altas-de-administraciones">Solicitudes de alta</a></li>
-<li><a href="#administracion-tipos-de-reclamo">Tipos de reclamo</a></li><li><a href="#administracion-planes-y-precios">Planes y precios</a></li><li><a href="#administracion-consultas">Consultas</a></li><li><a href="#administracion-en-la-aplicacion">En la aplicación</a></li></ol></li>
+<li><a href="#administracion-tipos-de-reclamo">Tipos de reclamo</a></li><li><a href="#administracion-auditoria">Auditoría</a></li><li><a href="#administracion-planes-y-precios">Planes y precios</a></li><li><a href="#administracion-consultas">Consultas</a></li><li><a href="#administracion-en-la-aplicacion">En la aplicación</a></li></ol></li>
     <li><a href="#preguntas">Preguntas frecuentes</a></li>
   </ol>
 </section>
@@ -378,7 +378,7 @@ tr:nth-child(even) td { background: #FAFBFD; }
     <tr><td>Asistente</td><td>Inicio · Edificios · Agenda · Chats · Marketplace</td></tr>
     <tr><td>Propietario</td><td>Inicio · Mi edificio · Reservas · Agenda · Chats</td></tr>
     <tr><td>Proveedor</td><td>Inicio · Reuniones · Chats · Marketplace</td></tr>
-    <tr><td>Administrador del sistema</td><td>Altas · Consorcios · Marketplace · Chats</td></tr>
+    <tr><td>Administrador del sistema</td><td>Altas · Auditoría · Marketplace · Chats</td></tr>
   </table>
   <p>Tocando tu foto, arriba a la derecha, se abre <b>Mi cuenta</b>. Al lado está la <b>campana</b>: el propietario la usa para enviar y consultar sus reclamos, y la administración y los asistentes para ver los reclamos de los vecinos.</p>
   <div class="ingreso" style="grid-template-columns: 1fr 40mm">
@@ -866,7 +866,7 @@ tr:nth-child(even) td { background: #FAFBFD; }
   <div class="nota"><b>Cambios en el mes</b>Si sumás un edificio o un asistente antes de pagar, la suscripción pendiente se recalcula. Los meses ya pagados conservan el importe con el que se cobraron.</div>
 
   <h3 id="administracion-administrador-del-sistema">Administrador del sistema</h3>
-  <p>El <b>administrador del sistema</b> es el equipo de CONSORA. No gestiona edificios, así que su menú tiene solo lo que le corresponde: <b>Inicio</b>, <b>Solicitudes de alta</b>, <b>Planes y precios</b> y <b>Consultas</b>; el <b>Marketplace</b> completo (proveedores, administraciones y edificios), para consultarlo, y el <b>Chat</b>. Si abre otra sección, vuelve al inicio. El inicio muestra las solicitudes de alta pendientes, las consultas sin responder y los números de la plataforma.</p>
+  <p>El <b>administrador del sistema</b> es el equipo de CONSORA. No gestiona edificios, así que su menú tiene solo lo que le corresponde: <b>Inicio</b>, <b>Solicitudes de alta</b>, <b>Planes y precios</b>, <b>Tipos de reclamo</b>, <b>Consultas</b> y <b>Auditoría</b>; el <b>Marketplace</b> completo (proveedores, administraciones y edificios), para consultarlo, y el <b>Chat</b>. Si abre otra sección, vuelve al inicio. El inicio muestra las solicitudes de alta pendientes, las consultas sin responder y los números de la plataforma.</p>
   <figure><div class="shot"><img src="img/web/sistema_inicio.jpg" alt="Inicio del administrador del sistema"></div><figcaption>Inicio del administrador del sistema.</figcaption></figure>
   <p>En <b>Marketplace › Administraciones</b> ve las administraciones que trabajan con CONSORA: cada tarjeta muestra la matrícula, la descripción de su perfil y cuántos edificios administra, y al tocarla se abre su perfil. En los perfiles puede escribir por el chat, pero no deja reseñas ni se postula a los edificios.</p>
   <figure><div class="shot"><img src="img/web/sistema_marketplace_administraciones.jpg" alt="Marketplace de administraciones"></div><figcaption>Marketplace de administraciones, solo para el equipo de CONSORA.</figcaption></figure>
@@ -910,6 +910,20 @@ tr:nth-child(even) td { background: #FAFBFD; }
     <li><b>Ordenar</b> con las flechas: el formulario de los vecinos muestra los tipos en ese orden.</li>
     <li><b>Dar de baja</b> deja de ofrecer el tipo sin perder los reclamos que ya lo usan; solo se puede <b>eliminar</b> un tipo sin reclamos.</li>
   </ul>
+
+  <h3 id="administracion-auditoria">Auditoría</h3>
+  <p>También es del <b>administrador del sistema</b>, y nadie más puede abrirla. En <b>Sistema › Auditoría</b> está el registro de lo que pasó en toda la plataforma, de lo más nuevo a lo más viejo:</p>
+  <ul>
+    <li><b>Historial de edificio:</b> contratos, pagos, votaciones, reuniones y obras de todos los edificios, con quién lo hizo.</li>
+    <li><b>Cuenta nueva:</b> cada cuenta creada, con su rol.</li>
+    <li><b>Baja:</b> lo que se dio de baja. Nada se borra de verdad, así que la baja queda registrada con su fecha.</li>
+  </ul>
+  <figure><div class="shot"><img src="img/web/sistema_auditoria.jpg" alt="Registro de auditoría"></div><figcaption>Registro de auditoría con el resumen del período y sus filtros.</figcaption></figure>
+  <p>Arriba se ve el resumen del período. Se filtra por texto, por tipo, por edificio y por fechas (hasta un año); por defecto muestra los últimos 30 días, de a 50 registros por página. Es solo para consultar: no se puede modificar nada, y no muestra contraseñas ni datos bancarios.</p>
+  <div class="ingreso" style="grid-template-columns: 1fr 40mm">
+    <div><p><b>Desde la aplicación.</b> La pestaña <b>Auditoría</b> muestra los mismos registros de los últimos 30 días, con el resumen arriba. Los botones de arriba filtran por tipo y <b>Ver más</b>, al final, trae los siguientes.</p></div>
+    <div class="telefono"><div class="marco"><img src="img/mobile/sistema_auditoria.jpg" alt="Auditoría en la app"></div><p>Auditoría.</p></div>
+  </div>
 
   <h3 id="administracion-planes-y-precios">Planes y precios</h3>
   <p>También es del <b>administrador del sistema</b>. En <b>Sistema › Planes y precios</b> están los planes de las administraciones y de los proveedores, con sus precios vigentes (sin IVA) y cuántas cuentas activas tiene cada uno. Para las administraciones se manejan tres precios: el del <b>plan</b>, el <b>precio por edificio</b> administrado y el <b>precio por asistente</b>.</p>

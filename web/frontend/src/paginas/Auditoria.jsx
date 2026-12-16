@@ -66,9 +66,9 @@ export default function Auditoria() {
         <SelectorEdificio consorcios={datos.consorcios} valor={params.get('consorcio') || ''} onCambiar={v => filtro('consorcio', v)} vacio="Todos los edificios" flotante compacto />
         <div className="d-flex flex-wrap align-items-center gap-2 small">
           <span className="text-secondary">Desde</span>
-          <input type="date" className="form-control form-control-sm" value={params.get('desde') || datos.desde} max={datos.hasta} onChange={e => filtro('desde', e.target.value)} />
+          <input type="date" className="form-control form-control-sm" style={{ width: 160 }} value={params.get('desde') || datos.desde} max={datos.hasta} onChange={e => filtro('desde', e.target.value)} />
           <span className="text-secondary">hasta</span>
-          <input type="date" className="form-control form-control-sm" value={params.get('hasta') || datos.hasta} onChange={e => filtro('hasta', e.target.value)} />
+          <input type="date" className="form-control form-control-sm" style={{ width: 160 }} value={params.get('hasta') || datos.hasta} onChange={e => filtro('hasta', e.target.value)} />
         </div>
         {hayFiltros && <button type="button" className="btn btn-link btn-sm p-0" onClick={() => { setTexto(''); setParams({}) }}>Limpiar filtros</button>}
       </div>
