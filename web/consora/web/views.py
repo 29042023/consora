@@ -1138,8 +1138,18 @@ def _suscripcion(usuario, pagada=None):
         por = (pago.precio_edificio + precio_plan / pago.edificios) * (1 + exp.IVA)
         reparto = {'por_edificio': por.quantize(Decimal('0.01')), 'edificios': pago.edificios}
     anteriores = PagoSuscripcion.objects.filter(suscripcion=s).exclude(pk=pago.pk).order_by('-periodo')[:6]
+    desde = s.plan_proximo_desde or (pago.periodo + timedelta(days=32)).replace(day=1)
+    planes = []
+    for p in exp.planes_disponibles(s):
+        mensual, por_edificio, _ = exp.precios_plan(p, desde)
+        planes.append({'id': p.pk, 'nombre': p.nombre, 'descripcion': p.descripcion or '', 'precio_mensual': mensual,
+                       'precio_edificio': por_edificio if s.plan.destinatario == p.ADMINISTRADOR else None,
+                       'actual': p.pk == s.plan_id, 'proximo': p.pk == s.plan_proximo_id})
     return {
         'plan': pago.plan_nombre,
+        'planes': planes,
+        'plan_proximo': {'nombre': s.plan_proximo.nombre, 'desde': s.plan_proximo_desde} if s.plan_proximo_id else None,
+        'cambio_desde': desde,
         'lineas': lineas,
         'total': pago.total,
         'vencimiento': pago.vencimiento,
@@ -1276,6 +1286,24 @@ def _accion_cuenta(request, usuario):
             defaults={'descripcion': datos.get('descripcion', '').strip() or None, 'link': link},
         )
         messages.success(request, 'Tu perfil del Marketplace se guardó.')
+
+    # Cambio de plan: rige desde el 1.º del mes siguiente (o cancela el cambio si elige el plan actual)
+    elif accion == 'plan':
+        from . import expensas as exp
+        s = exp.suscripcion_de(usuario)
+        plan = exp.planes_disponibles(s).filter(pk=datos.get('id_plan')).first() if s else None
+        if plan is None:
+            messages.error(request, 'Elegí uno de los planes disponibles.')
+            return
+        if plan.pk == s.plan_id and not s.plan_proximo_id:
+            messages.info(request, f'Ya tenés el Plan {plan.nombre}.')
+            return
+        desde = exp.cambiar_plan(s, plan)
+        if desde:
+            messages.success(request, f'Listo: desde el {desde:%d/%m/%Y} pasás al Plan {plan.nombre}. '
+                                      f'La factura de este mes sigue con el Plan {s.plan.nombre}.')
+        else:
+            messages.success(request, f'Se canceló el cambio: seguís con el Plan {plan.nombre}.')
 
     # Baja de la cuenta: no se borra (quedan sus facturas, chats...), pasa a estado "Baja"
     elif accion == 'baja':

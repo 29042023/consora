@@ -1868,6 +1868,11 @@ class Suscripcion(Auditable):
     estado = models.CharField(max_length=10, choices=ESTADOS, default=ACTIVA)
     desde = models.DateField(default=timezone.localdate)
     dia_vencimiento = models.PositiveSmallIntegerField(default=10)   # vence ese día del mes siguiente
+    # Cambio de plan que pidió la cuenta desde Mi cuenta: rige desde el 1.º del mes siguiente
+    plan_proximo = models.ForeignKey(
+        PlanSuscripcion, on_delete=models.SET_NULL, related_name='+', db_column='id_plan_proximo', blank=True, null=True,
+    )
+    plan_proximo_desde = models.DateField(blank=True, null=True)
     actualizada_en = models.DateTimeField(auto_now=True)
 
     class Meta:

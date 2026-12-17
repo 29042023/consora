@@ -86,6 +86,24 @@
                 <span class="plan-chip {% if suscripcion.plan == 'Oro' %}oro{% endif %}"><i class="bi bi-award"></i> Plan {{ suscripcion.plan }}</span>
             </div>
 
+            {% if suscripcion.plan_proximo %}
+            <div class="alert alert-info py-2 small">Desde el {{ suscripcion.plan_proximo.desde|date:"d/m/Y" }} pasás al <b>Plan {{ suscripcion.plan_proximo.nombre }}</b>. Este mes se factura con el Plan {{ suscripcion.plan }}.</div>
+            {% endif %}
+            {% if suscripcion.planes|length > 1 %}
+            <!-- Cambio de plan: rige desde el 1.º del mes siguiente -->
+            <form method="post" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                {% csrf_token %}
+                <input type="hidden" name="accion" value="plan">
+                <select name="id_plan" class="form-select form-select-sm" style="max-width: 320px">
+                    {% for p in suscripcion.planes %}
+                    <option value="{{ p.id }}" {% if p.proximo or p.actual and not suscripcion.plan_proximo %}selected{% endif %}>Plan {{ p.nombre }} · {{ p.precio_mensual|moneda }} por mes{% if p.precio_edificio is not None %} + {{ p.precio_edificio|moneda }} por edificio{% endif %}{% if p.actual %} (actual){% endif %}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-left-right me-1"></i> Cambiar plan</button>
+                <span class="form-text w-100 mt-0">Rige desde el {{ suscripcion.cambio_desde|date:"d/m/Y" }}; la factura de este mes no cambia. Precios sin IVA.</span>
+            </form>
+            {% endif %}
+
             {% for l in suscripcion.lineas %}
             <div class="data-row">
                 <span>{{ l.concepto }} <small class="text-secondary">{{ l.detalle }}</small></span>
@@ -107,7 +125,8 @@
     </div>
     {% endif %}
 
-    <!-- PERFIL DEL MARKETPLACE -->
+    <!-- PERFIL DEL MARKETPLACE: solo proveedores y administraciones (como en la web nueva y en la app) -->
+    {% if usuario.rol.rol == 'Proveedor' or usuario.rol.rol == 'Administrador/a' %}
     <div class="col-lg-7">
         <div class="panel-card">
             <div class="panel-card-header d-flex align-items-center justify-content-between">
@@ -130,6 +149,7 @@
             {% endif %}
         </div>
     </div>
+    {% endif %}
 
     {% if usuario.administrador %}
     <!-- GOOGLE: con la cuenta vinculada, las reuniones virtuales se crean en Google Calendar con su link de Meet -->

@@ -144,10 +144,22 @@ export default function Cuenta() {
         {/* Suscripción */}
         {s && (
           <div id="suscripcion" className="panel-card mb-4" style={{ height: 'auto' }}>
-            <div className="panel-card-header d-flex align-items-center justify-content-between">
+            <div className="panel-card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
               <h5 className="mb-0">Facturación · {s.periodo}</h5>
-              <span className="chip-soft">Plan {s.plan}</span>
+              <div className="d-flex align-items-center gap-2">
+                <span className="chip-soft">Plan {s.plan}</span>
+                {s.planes?.length > 1 && (
+                  <button type="button" className="btn btn-outline-primary btn-sm text-nowrap" onClick={() => abrir('plan', { id_plan: s.planes.find(p => p.proximo)?.id || s.planes.find(p => p.actual)?.id })}>
+                    <i className="bi bi-arrow-left-right" /> Cambiar plan
+                  </button>
+                )}
+              </div>
             </div>
+            {s.plan_proximo && (
+              <div className="alert alert-info py-2 small mb-2">
+                <i className="bi bi-calendar-check" /> Desde el {fecha(s.plan_proximo.desde)} pasás al <b>Plan {s.plan_proximo.nombre}</b>. Este mes se factura con el Plan {s.plan}.
+              </div>
+            )}
             {s.lineas.map(l => <div className="data-row" key={l.concepto}><span>{l.concepto} <small className="text-secondary">{l.detalle}</small></span><span>{moneda(l.importe)}</span></div>)}
             <div className="data-row fw-bold fs-6"><span>Total</span><span>{moneda(s.total)}</span></div>
             <div className="d-flex align-items-center justify-content-between mt-3 flex-wrap gap-2">
@@ -249,6 +261,23 @@ export default function Cuenta() {
             <input type="password" className="form-control" value={form[k] || ''} onChange={e => set(k, e.target.value)} />
           </div>
         ))}
+      </Modal>
+
+      <Modal titulo="Cambiar de plan" abierto={modal === 'plan'} onCerrar={() => setModal(null)} pie={
+        <button type="button" className="btn btn-primary btn-sm px-3" disabled={ocupado || !form.id_plan} onClick={() => guardar({ accion: 'plan', id_plan: form.id_plan })}>Confirmar</button>
+      }>
+        <p className="small text-secondary">El plan nuevo rige desde el {fecha(s?.cambio_desde)}. La factura de este mes no cambia. Precios sin IVA.</p>
+        {s?.planes?.map(p => (
+          <label key={p.id} className={`d-flex align-items-start gap-2 border rounded p-2 mb-2 ${String(form.id_plan) === String(p.id) ? 'border-primary' : ''}`} style={{ cursor: 'pointer' }}>
+            <input type="radio" className="form-check-input mt-1" name="plan" checked={String(form.id_plan) === String(p.id)} onChange={() => set('id_plan', p.id)} />
+            <span className="flex-grow-1">
+              <b>Plan {p.nombre}</b> {p.actual && <span className="chip-soft ms-1">Actual</span>}
+              <span className="d-block small">{moneda(p.precio_mensual)} por mes{p.precio_edificio != null ? ` + ${moneda(p.precio_edificio)} por edificio` : ''}</span>
+              {p.descripcion && <span className="d-block small text-secondary">{p.descripcion}</span>}
+            </span>
+          </label>
+        ))}
+        {s?.plan_proximo && <p className="small text-secondary mb-0">Si elegís tu plan actual, se cancela el cambio programado.</p>}
       </Modal>
 
       <Modal titulo="Perfil del Marketplace" abierto={modal === 'marketplace'} onCerrar={() => setModal(null)} pie={

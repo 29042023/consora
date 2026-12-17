@@ -1362,6 +1362,10 @@ def cuenta(request):
         'suscripcion': {**sus, 'lineas': [{**l, 'importe': _num(l['importe'])} for l in sus['lineas']],
                         'total': _num(sus['total']), 'vencimiento': _fecha(sus['vencimiento']),
                         'pagada_en': _fecha(sus['pagada_en']),
+                        'planes': [{**p, 'precio_mensual': _num(p['precio_mensual']), 'precio_edificio': _num(p['precio_edificio'])}
+                                   for p in sus['planes']],
+                        'plan_proximo': {**sus['plan_proximo'], 'desde': _fecha(sus['plan_proximo']['desde'])} if sus['plan_proximo'] else None,
+                        'cambio_desde': _fecha(sus['cambio_desde']),
                         'reparto': {**sus['reparto'], 'por_edificio': _num(sus['reparto']['por_edificio'])} if sus['reparto'] else None,
                         'historial': [{**h, 'total': _num(h['total']), 'pagado_en': _fecha(h['pagado_en'])}
                                       for h in sus['historial']]} if sus else None,

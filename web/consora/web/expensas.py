@@ -349,10 +349,37 @@ def precios_plan(plan, periodo=None):
     return (plan.precio_mensual, plan.precio_edificio, plan.precio_asistente)
 
 
+def plan_del_mes(suscripcion, periodo=None):
+    """Plan con el que se factura el mes: el que pidió la cuenta si el cambio ya rige."""
+    periodo = (periodo or timezone.localdate()).replace(day=1)
+    if suscripcion.plan_proximo_id and suscripcion.plan_proximo_desde and periodo >= suscripcion.plan_proximo_desde:
+        return suscripcion.plan_proximo
+    return suscripcion.plan
+
+
+def planes_disponibles(suscripcion):
+    """Planes entre los que puede elegir la cuenta (los de su tipo: administración o proveedor)."""
+    from .models import PlanSuscripcion
+    return PlanSuscripcion.objects.filter(destinatario=suscripcion.plan.destinatario, activo=True).order_by('orden', 'precio_mensual')
+
+
+def cambiar_plan(suscripcion, plan, hoy=None):
+    """Programa el cambio de plan para el 1.º del mes siguiente (la factura de este mes no cambia).
+    Si elige el plan que ya tiene, se cancela el cambio programado. Devuelve la fecha desde la que rige o None."""
+    hoy = hoy or timezone.localdate()
+    if plan.pk == suscripcion.plan_id:
+        suscripcion.plan_proximo, suscripcion.plan_proximo_desde = None, None
+    else:
+        suscripcion.plan_proximo = plan
+        suscripcion.plan_proximo_desde = (hoy.replace(day=1) + timedelta(days=32)).replace(day=1)
+    suscripcion.save(update_fields=['plan_proximo', 'plan_proximo_desde', 'actualizada_en'])
+    return suscripcion.plan_proximo_desde
+
+
 def importes_suscripcion(suscripcion, periodo=None):
     """Lo que se factura en el mes: el plan, un cargo por cada edificio administrado y otro por cada
     asistente, con los precios vigentes en ese mes. Todo sin IVA, más el IVA."""
-    plan = suscripcion.plan
+    plan = plan_del_mes(suscripcion, periodo)
     mensual, por_edificio, por_asistente = precios_plan(plan, periodo)
     es_admin = plan.destinatario == plan.ADMINISTRADOR
     edificios = Consorcio.objects.filter(representante=suscripcion.usuario).count() if es_admin else 0
@@ -576,8 +603,12 @@ def registrar_pago_mercadopago(pago_mp):
 def suscripcion_de(usuario):
     """Suscripción del usuario (se crea con el plan de su rol si no tenía), o None si su rol no paga."""
     from .models import PlanSuscripcion
-    s = Suscripcion.objects.filter(usuario=usuario).select_related('plan').first()
+    s = Suscripcion.objects.filter(usuario=usuario).select_related('plan', 'plan_proximo').first()
     if s:
+        # Llegó el mes del cambio de plan que había pedido: pasa a ser su plan
+        if s.plan_proximo_id and s.plan_proximo_desde and timezone.localdate() >= s.plan_proximo_desde:
+            s.plan, s.plan_proximo, s.plan_proximo_desde = s.plan_proximo, None, None
+            s.save(update_fields=['plan', 'plan_proximo', 'plan_proximo_desde', 'actualizada_en'])
         return s
     if hasattr(usuario, 'administrador'):
         destinatario, nombre = PlanSuscripcion.ADMINISTRADOR, 'Oro'
