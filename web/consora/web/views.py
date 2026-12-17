@@ -31,7 +31,22 @@ logger = logging.getLogger(__name__)
 
 
 def index(request):
-    return render(request, 'index.html')
+    return render(request, 'index.html', {'precios': _precios_publicos()})
+
+
+def _precios_publicos():
+    """Precios vigentes de los planes (los que maneja el administrador del sistema en Planes y precios),
+    para la sección Planes de la página de inicio. Sin IVA."""
+    from . import expensas as exp
+    from .models import PlanSuscripcion
+    precios = {}
+    for p in PlanSuscripcion.objects.filter(activo=True):
+        mensual, por_edificio, por_asistente = exp.precios_plan(p)
+        precios[f'{p.destinatario}_{p.nombre.lower()}'] = mensual
+        if p.destinatario == PlanSuscripcion.ADMINISTRADOR:
+            precios.setdefault('edificio', por_edificio)
+            precios.setdefault('asistente', por_asistente)
+    return precios
 
 
 def terminos(request):

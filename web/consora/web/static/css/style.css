@@ -715,6 +715,14 @@ section {
 .plan-price {
     display: inline-block;
     min-width: 64px;
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #0B2B55;
+    line-height: 1.1;
+}
+
+/* Sin precio cargado: queda la línea punteada */
+.plan-price:empty {
     height: 30px;
     border-bottom: 2px dashed #cbd5e1;
 }
