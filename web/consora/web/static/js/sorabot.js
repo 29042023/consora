@@ -122,7 +122,7 @@
                 visitante: {
                     p: "¿Cuánto cuesta?",
                     m: ["La administración paga una suscripción mensual (más IVA):",
-                        "• <b>Plan Base</b>: $ 35.000<br>• <b>Plan Oro</b>: $ 55.000, con contacto directo y prioridad en el Marketplace<br>• <b>Por edificio</b>: $ 50.000, que se reparte en las expensas de ese edificio<br>• <b>Asistente adicional</b>: $ 8.000",
+                        "• <b>Plan Bronce</b>: $ 35.000<br>• <b>Plan Oro</b>: $ 55.000, con prioridad en el Marketplace<br>• <b>Por edificio</b>: $ 50.000, que se reparte en las expensas de ese edificio<br>• <b>Asistente adicional</b>: $ 8.000",
                         "Para los propietarios y residentes, usar CONSORA no tiene costo aparte."],
                     a: [{ texto: "Ver planes", ancla: "planes" }]
                 },

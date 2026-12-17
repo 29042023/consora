@@ -569,9 +569,9 @@
                 <div class="plan-card h-100">
                     <div class="d-flex justify-content-between align-items-start">
                         <div class="plan-icon bronze"><i class="bi bi-award"></i></div>
-                        <div class="plan-price-box"><span class="plan-price">{% if precios.administrador_base is not None %}{{ precios.administrador_base|moneda }}{% endif %}</span><small class="text-secondary">/mes</small></div>
+                        <div class="plan-price-box"><span class="plan-price">{% if precios.administrador_bronce is not None %}{{ precios.administrador_bronce|moneda }}{% endif %}</span><small class="text-secondary">/mes</small></div>
                     </div>
-                    <h5 class="fw-bold mt-3">Plan Base</h5>
+                    <h5 class="fw-bold mt-3">Plan Bronce</h5>
                     <ul class="plan-list">
                         <li><i class="bi bi-check-circle-fill text-success"></i>Todas las funcionalidades básicas de la plataforma.</li>
                     </ul>
@@ -586,8 +586,7 @@
                     </div>
                     <h5 class="fw-bold mt-3">Plan Oro</h5>
                     <ul class="plan-list">
-                        <li><i class="bi bi-check-circle-fill text-success"></i>Todas las funcionalidades del Plan Base.</li>
-                        <li><i class="bi bi-check-circle-fill text-success"></i>Contacto directo con el administrador en caso de tener un problema.</li>
+                        <li><i class="bi bi-check-circle-fill text-success"></i>Todas las funcionalidades del Plan Bronce.</li>
                         <li><i class="bi bi-check-circle-fill text-success"></i>Prioridad en las búsquedas cuando un consorcio busca contratar.</li>
                     </ul>
                 </div>

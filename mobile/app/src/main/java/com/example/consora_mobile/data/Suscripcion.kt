@@ -7,7 +7,7 @@ import java.util.Locale
 
 /**
  * Lo que el usuario le paga a CONSORA por mes (plan + asistentes adicionales).
- * Planes según el documento de la tesis (2.8): Base y Oro para administraciones, Bronce y Oro para proveedores.
+ * Planes según el documento de la tesis (2.8): Bronce y Oro, tanto para administraciones como para proveedores.
  */
 data class Suscripcion(
     val plan: String,
@@ -25,7 +25,7 @@ data class Suscripcion(
 
 /**
  * Suscripción según el modelo de negocio (documento de la tesis, 2.8), igual que en la web:
- * administraciones: plan Base $ 35.000 u Oro $ 55.000, más $ 85.000 por cada edificio y $ 8.000 por cada asistente;
+ * administraciones: plan Bronce $ 35.000 u Oro $ 55.000, más $ 85.000 por cada edificio y $ 8.000 por cada asistente;
  * proveedores: plan Bronce $ 20.000 u Oro $ 45.000. Todo por mes y más IVA.
  */
 object SuscripcionRepository {
@@ -34,7 +34,7 @@ object SuscripcionRepository {
     private const val PRECIO_EDIFICIO = 85_000.0
     private const val IVA = 0.21
 
-    private val preciosAdministracion = mapOf("Base" to 35_000.0, "Oro" to 55_000.0)
+    private val preciosAdministracion = mapOf("Bronce" to 35_000.0, "Oro" to 55_000.0)
     private val preciosProveedor = mapOf("Bronce" to 20_000.0, "Oro" to 45_000.0)
 
     /**
