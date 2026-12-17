@@ -4,8 +4,8 @@ Suma datos de ejemplo a la base sin tocar los que ya están, para que la demo se
 1. Expensas: en la última liquidación de cada edificio, 6 de cada 10 unidades sin cuenta en CONSORA quedan
    pagadas (por Mercado Pago o en efectivo). Las unidades con cuenta (Carlos, Martina, Ana, Jorge...) no se tocan.
 2. Solicitudes de alta pendientes para el administrador del sistema: proveedores, administraciones y edificios.
-3. Edificio Mirador: vota cambiar a María González por Franco Russo. De 5 propietarios ya votaron 3 (2 por Franco)
-   y a Franco le falta un voto: el de Franco Tomás Russo, que lo puede dar en vivo. Con ese voto gana en el momento.
+3. Edificio Mirador: vota cambiar a María González por Franco Russo. De 5 propietarios ya votaron 4 (2 por Franco y 2 por María)
+   y solo falta Franco Tomás Russo, que vota en vivo. Con ese voto gana en el momento.
    preparar_demo lo vuelve a dejar así (por si se probó en un ensayo).
 
 Se puede correr varias veces: lo que ya está cargado no se repite.
@@ -63,7 +63,7 @@ MIRADOR_VECINOS = [
     ('Sofía Castro', 'sofia.castro@mail.com', '1° A', 'franco', 3),
     ('Diego Molina', 'diego.molina@mail.com', '1° B', 'franco', 2),
     ('Paula Ibáñez', 'paula.ibanez@mail.com', '2° A', 'maria', 1),
-    ('Ricardo Suárez', 'ricardo.suarez@mail.com', '2° B', None, 0),
+    ('Ricardo Suárez', 'ricardo.suarez@mail.com', '2° B', 'maria', 0),
 ]
 
 
@@ -134,7 +134,7 @@ def votacion_mirador(stdout, reiniciar=False):
             VotacionUser.objects.create(votacion=k.votacion, usuario=u, voto=str(postulaciones[voto].pk),
                                         votado_en=timezone.now() - timedelta(days=dias, hours=2))
     stdout.write(f'{MIRADOR}: votación abierta; Franco Russo tiene 2 de los 3 votos que necesita. '
-                 f'Falta el voto de {votante.name_surname}.')
+                 f'Solo falta votar {votante.name_surname}.')
 
 
 class Command(BaseCommand):
