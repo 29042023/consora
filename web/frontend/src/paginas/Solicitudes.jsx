@@ -283,6 +283,8 @@ function SolicitudesEdificios() {
   const [abierta, setAbierta] = useState(null)
   const [aprobando, setAprobando] = useState(null)
   const [admin, setAdmin] = useState('')
+  const [asignar, setAsignar] = useState(false)   // false: se publica en el Marketplace sin administración
+  const [buscarAdmin, setBuscarAdmin] = useState('')
   const [rechazando, setRechazando] = useState(null)
   const [motivo, setMotivo] = useState('')
 
@@ -308,7 +310,7 @@ function SolicitudesEdificios() {
   const lista = d.solicitudes.filter(s => !filtro || s.estado === filtro)
   const abrirAprobar = s => {
     const sugerida = d.administraciones.find(a => a.mail === s.mail_administracion)
-    setAdmin(sugerida ? String(sugerida.id) : ''); setAprobando(s)
+    setAdmin(sugerida ? String(sugerida.id) : ''); setAsignar(false); setBuscarAdmin(''); setAprobando(s)
   }
 
   return (
@@ -382,15 +384,58 @@ function SolicitudesEdificios() {
           <div>
             <p className="small text-secondary">Se crea <strong>{aprobando.nombre}</strong> con {aprobando.unidades.length} unidades y se manda un enlace a cada propietario.</p>
             <label className="form-label small fw-semibold">Administración del edificio</label>
-            <select className="form-select mb-2" value={admin} onChange={e => setAdmin(e.target.value)}>
-              <option value="">Todavía no tiene: publicarlo en el Marketplace de edificios</option>
-              {d.administraciones.map(a => <option key={a.id} value={a.id}>{a.nombre}{a.matricula ? ` · matrícula ${a.matricula}` : ''}</option>)}
-            </select>
+            <div className="form-check mb-2">
+              <input className="form-check-input" type="radio" id="sinAdmin" checked={!asignar} onChange={() => setAsignar(false)} />
+              <label className="form-check-label" htmlFor="sinAdmin">
+                <strong>Sin administración por ahora</strong>
+                <span className="d-block small text-secondary">Se publica en el Marketplace de edificios para que las administraciones se postulen y los vecinos elijan.</span>
+              </label>
+            </div>
+            <div className="form-check mb-2">
+              <input className="form-check-input" type="radio" id="conAdmin" checked={asignar} onChange={() => setAsignar(true)} />
+              <label className="form-check-label" htmlFor="conAdmin"><strong>Asignarlo a una administración</strong></label>
+            </div>
+            {asignar && (() => {
+              const elegida = d.administraciones.find(a => String(a.id) === admin)
+              const normal = t => (t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()   // sin acentos
+              const q = normal(buscarAdmin.trim())
+              const resultados = d.administraciones.filter(a => !q || [a.nombre, a.mail, a.matricula].some(v => normal(v).includes(q)))
+              return (
+                <div className="ms-4 mb-2">
+                  {elegida ? (
+                    <div className="d-flex align-items-center justify-content-between border rounded px-3 py-2">
+                      <span><i className="bi bi-person-badge me-2" /><strong>{elegida.nombre}</strong>
+                        {elegida.matricula && <span className="small text-secondary"> · matrícula {elegida.matricula}</span>}</span>
+                      <button type="button" className="btn btn-link btn-sm" onClick={() => setAdmin('')}>Cambiar</button>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="input-group mb-1">
+                        <span className="input-group-text"><i className="bi bi-search" /></span>
+                        <input className="form-control" placeholder="Buscar por nombre, mail o matrícula" value={buscarAdmin} autoFocus
+                          onChange={e => setBuscarAdmin(e.target.value)} />
+                      </div>
+                      <div className="list-group" style={{ maxHeight: 200, overflowY: 'auto' }}>
+                        {resultados.length === 0
+                          ? <div className="list-group-item small text-secondary">No hay administraciones que coincidan.</div>
+                          : resultados.map(a => (
+                            <button key={a.id} type="button" className="list-group-item list-group-item-action" onClick={() => setAdmin(String(a.id))}>
+                              <strong>{a.nombre}</strong>
+                              <span className="d-block small text-secondary">{[a.matricula && `matrícula ${a.matricula}`, a.mail].filter(Boolean).join(' · ')}</span>
+                            </button>
+                          ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )
+            })()}
             {aprobando.mail_administracion && <p className="small text-secondary mb-3">Los vecinos indicaron: {aprobando.mail_administracion}{!d.administraciones.some(a => a.mail === aprobando.mail_administracion) && ' (no es una administración de CONSORA)'}.</p>}
             <div className="d-flex justify-content-end gap-2 mt-3">
               <button type="button" className="btn btn-light" onClick={() => setAprobando(null)}>Cancelar</button>
-              <button type="button" className="btn btn-success" disabled={ocupado}
-                onClick={async () => { if (await accion(aprobando, { accion: 'aprobar', administracion: admin || undefined })) setAprobando(null) }}>Aprobar y crear el edificio</button>
+              <button type="button" className="btn btn-success" disabled={ocupado || (asignar && !admin)}
+                onClick={async () => { if (await accion(aprobando, { accion: 'aprobar', administracion: asignar ? admin : undefined })) setAprobando(null) }}>
+                {asignar ? 'Aprobar y crear el edificio' : 'Aprobar y publicar en el Marketplace'}</button>
             </div>
           </div>
         )}
