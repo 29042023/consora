@@ -106,7 +106,8 @@ def responder(request, id_consulta):
         avisos.avisar(c.usuario, 'Respondimos tu consulta', c.asunto, link='/consultas',
                       asunto='Respuesta a tu consulta', texto_mail=texto_mail)
     else:
-        avisos.enviar_mail(SimpleNamespace(mail=c.mail, name_surname=c.nombre), 'Respuesta a tu consulta', texto_mail)
+        # La respuesta la pidió la persona al escribir: sale aunque la demo filtre los avisos automáticos
+        avisos.enviar_mail(SimpleNamespace(mail=c.mail, name_surname=c.nombre), 'Respuesta a tu consulta', texto_mail, pedido=True)
     return Response({'mensaje': 'Respuesta enviada' + (' por la plataforma y por mail.' if c.usuario else ' por mail.'),
                      'consulta': _consulta(c)})
 
