@@ -82,8 +82,8 @@ def login_view(request):
         else:
             seguridad.limpiar_intentos(request, email)
             iniciar_sesion(request, usuario, request.POST.get('remember') == 'on')
-            # Cada rol entra a su propio inicio
-            return redirect('dashboard')
+            # Cada rol entra a su inicio en la web nueva (React), que es la que se usa
+            return redirect('/app/')
 
     # Vuelve de «Continuar con Google» con un mail sin cuenta: se abre el registro con ese mail ya cargado
     google_registro = request.session.pop('google_registro_mail', '') if request.GET.get('error') == 'google_sin_cuenta' else ''
@@ -2319,7 +2319,7 @@ def _google_callback_login(request, datos):
     # Administración que entró con Google y todavía no vinculó Meet: la app le ofrece usar esa misma cuenta
     if _es_admin(usuario) and google_meet.disponible() and not GoogleCuenta.objects.filter(usuario=usuario).exists():
         request.session['sugerir_meet'] = email
-    return redirect('/app/' if datos.get('volver') else 'dashboard')
+    return redirect('/app/')
 
 
 def google_callback(request):
