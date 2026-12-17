@@ -3,6 +3,7 @@ Prepara el servidor al arrancar en producción (Render):
 
 1. Si la base está vacía y SEED_DEMO=true, carga los datos de ejemplo (seed_data).
 2. Si está la variable BORRAR_CUENTAS, borra esas cuentas y sus solicitudes de alta (borrar_cuentas).
+   Si está la variable CARGAR_DATOS, suma expensas pagadas y solicitudes de alta (cargar_datos_demo).
    Si está la variable PREPARAR_DEMO, deja los datos listos para la demo en vivo (preparar_demo).
 3. Si los archivos se guardan en Cloudflare R2, sube las imágenes y documentos de ejemplo que
    vienen en el repositorio (carpeta media/) que todavía no estén en el bucket.
@@ -36,6 +37,10 @@ class Command(BaseCommand):
         borrar = [m.strip() for m in os.environ.get('BORRAR_CUENTAS', '').split(',') if m.strip()]
         if borrar:
             call_command('borrar_cuentas', *borrar)
+
+        # Más datos de ejemplo sin tocar los que están: CARGAR_DATOS=si (quitar la variable después)
+        if os.environ.get('CARGAR_DATOS', '').strip():
+            call_command('cargar_datos_demo')
 
         # Datos listos para la demo en vivo: PREPARAR_DEMO=si (o mails separados por coma; quitar la variable después)
         demo = os.environ.get('PREPARAR_DEMO', '').strip()
