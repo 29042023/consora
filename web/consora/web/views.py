@@ -1561,7 +1561,15 @@ def votacion_detalle(request, id_votacion):
                 VotacionUser.objects.update_or_create(
                     votacion=votacion, usuario=usuario, defaults={'voto': voto, 'votado_en': timezone.now()},
                 )
-                messages.success(request, 'Tu voto se registró.')
+                ganador = None
+                if votacion.tipo == Votacion.RENOVACION:
+                    from . import renovacion
+                    ganador = renovacion.cerrar_si_hay_mayoria(votacion)
+                if ganador:
+                    messages.success(request, f'Tu voto se registró. Ya votó más de la mitad de los propietarios: '
+                                              f'{ganador.administrador.name_surname} queda a cargo de la administración.')
+                else:
+                    messages.success(request, 'Tu voto se registró.')
 
         # Invitar a otro proveedor (le llega por chat)
         elif accion == 'invitar' and votacion.tipo == Votacion.CONTRATACION:

@@ -7,6 +7,8 @@ Deja los datos listos para mostrar CONSORA en vivo, después de haber ensayado l
    no votó (si no hay ninguna, se crea).
 3. Reclamos de los ensayos: los reclamos de Ana de los últimos días que siguen abiertos se marcan como
    resueltos, para que en la demo el reclamo nuevo sea el único y aparezca arriba de todo.
+4. Edificio Mirador: la votación para cambiar a Franco Russo vuelve a quedar con un voto pendiente
+   (el de Franco Tomás Russo), aunque en un ensayo ya haya ganado.
 
 Uso:  python manage.py preparar_demo [mail del propietario ...]
 En Render (sin consola) se corre al publicar con la variable PREPARAR_DEMO: con «si» usa los propietarios
@@ -42,6 +44,8 @@ class Command(BaseCommand):
             return
         self._votacion_abierta(ana)
         self._cerrar_reclamos(ana)
+        from web.management.commands.cargar_datos_demo import votacion_mirador
+        votacion_mirador(self.stdout, reiniciar=True)   # a Franco Russo le vuelve a faltar un voto
 
     def _expensa_pendiente(self, mail):
         u = Usuario.objects.filter(mail=mail).first()

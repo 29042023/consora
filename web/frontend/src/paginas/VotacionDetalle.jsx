@@ -64,7 +64,7 @@ export default function VotacionDetalle() {
             <div className="panel-card mb-4" style={{ height: 'auto' }}>
               <div className="panel-card-header"><h5 className="mb-0">Propuestas</h5></div>
               <p className="small text-secondary">
-                Contrato actual con {v.renovacion.contrato.administracion.nombre}, vence el {fecha(v.renovacion.contrato.fin)}. Votan los propietarios y gana la opción más votada.
+                Contrato actual con {v.renovacion.contrato.administracion.nombre}, vence el {fecha(v.renovacion.contrato.fin)}. Votan los propietarios: si una administración suma el voto de más de la mitad de ellos, gana en ese momento; si no, al cierre gana la opción más votada.
               </p>
               {v.renovacion.propuestas.map(p => (
                 <div className="invoice-row" key={p.id}>

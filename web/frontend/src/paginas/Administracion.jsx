@@ -11,7 +11,7 @@ import { useSincronizar } from '../sincronizar'
 /*
  * Contrato de administración de cada consorcio y su renovación.
  * A 2 meses del vencimiento el edificio se publica en el Marketplace y se ven las administraciones que se postulan;
- * a 2 semanas se abre la votación de renovación (cada propuesta con su PDF); al vencer gana la opción más votada.
+ * a 2 semanas se abre la votación de renovación (cada propuesta con su PDF); gana la que sume más de la mitad de los propietarios o, al vencer, la más votada.
  */
 
 const ETAPAS = [
@@ -297,7 +297,7 @@ export default function Administracion() {
         <div className="alert alert-light border small">
           <i className="bi bi-info-circle" /> El contrato de administración dura un año. Faltando {r.marketplace} días, el edificio se
           publica en el Marketplace y llegan propuestas de otras administraciones (cada una con su PDF). Faltando {r.votacion} días,
-          los propietarios votan: gana la opción más votada. Si hay empate o nadie vota, el contrato se prorroga {r.prorroga} días.
+          los propietarios votan: si una administración suma el voto de más de la mitad, gana en ese momento; si no, al cierre gana la opción más votada. Si hay empate o nadie vota, el contrato se prorroga {r.prorroga} días.
           Si la administración no cumple, los propietarios pueden pedir su remoción en cualquier momento.
         </div>
         {datos.consorcios.map(c => <Consorcio key={c.id} c={c} soyAdmin={datos.soy_admin} recargar={cargar} />)}

@@ -6,7 +6,8 @@ postulacion_administracion, y votaciones de tipo "renovacion").
    recorrer las demás administraciones. La administración actual también se postula: esa es su renovación.
 2. A 2 semanas del fin se abre una votación especial. Las opciones son las postulaciones (cada una con su PDF).
    Si solo está la de la administración actual, se vota "Renovar" o "No renovar".
-3. Al vencer gana la opción más votada. Si gana una administración, se le hace un contrato nuevo por un año
+3. Si una administración suma el voto de más de la mitad de todos los propietarios, gana en ese momento
+   (los votos que faltan ya no cambian el resultado). Si no, al vencer gana la opción más votada. Si gana una administración, se le hace un contrato nuevo por un año
    (si es otra, pasa a administrar el consorcio). Si hay empate, nadie votó o gana "No renovar" sin otra
    administración, el contrato actual se prorroga 30 días y se vuelve a votar.
 
@@ -137,7 +138,8 @@ def _abrir_votacion(contrato):
         consorcio=c, tipo=Votacion.RENOVACION, fecha_limite=_cierre(contrato.fin),
         detalle=(f'Renovación de la administración de {c.name_consorcio}. El contrato con '
                  f'{contrato.administrador.name_surname} vence el {_f(contrato.fin)}. '
-                 f'Cada opción tiene su propuesta en PDF. Gana la opción más votada.'),
+                 f'Cada opción tiene su propuesta en PDF. Si una administración suma el voto de más de la mitad de los '
+                 f'propietarios, gana en ese momento; si no, al cierre gana la opción más votada.'),
     )
     contrato.votacion = v
     contrato.save(update_fields=['votacion'])
@@ -199,6 +201,29 @@ def _resolver(contrato):
         if p.administrador_id != anterior.pk:
             notificar(p.administrador, 'El edificio eligió otra administración',
                       f'{c.name_consorcio} eligió otra propuesta.', tipo='contrato')
+
+
+def cerrar_si_hay_mayoria(votacion):
+    """Después de cada voto: si una administración ya tiene el voto de más de la mitad de todos los propietarios,
+    la votación se cierra y se resuelve en el momento. Devuelve la postulación ganadora o None."""
+    from .remocion import votos_necesarios
+    contrato = ContratoAdministracion.objects.filter(votacion=votacion).exclude(
+        estado=ContratoAdministracion.FINALIZADO).select_related('consorcio', 'administrador').first()
+    if contrato is None or not votacion.abierta:
+        return None
+    necesarios = votos_necesarios(votacion.consorcio.propietarios.count())
+    validas = {valor: p for valor, _, p in opciones(votacion) if p is not None}
+    conteo = {}
+    for voto in votacion.votos.values_list('voto', flat=True):
+        conteo[voto] = conteo.get(voto, 0) + 1
+    ganador = next((validas[v] for v, n in conteo.items() if v in validas and n >= necesarios), None)
+    if ganador is None:
+        return None
+    with transaction.atomic():
+        votacion.fecha_limite = timezone.now()
+        votacion.save(update_fields=['fecha_limite'])
+        _resolver(contrato)
+    return ganador
 
 
 def actualizar():
