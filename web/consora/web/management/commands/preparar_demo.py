@@ -1,6 +1,8 @@
 """
 Deja los datos listos para mostrar CONSORA en vivo, después de haber ensayado la demo.
 
+0. Cuentas de la demo (Carlos Pérez, Martina Sosa y Ana Fernández): si alguna no está, se vuelve a crear;
+   si estaba dada de baja o suspendida, se reactiva; queda con la contraseña de prueba y con su unidad.
 1. Expensa para pagar: la última expensa de cada propietario indicado vuelve a quedar pendiente.
    Sus pagos se dan de baja con borrado lógico: siguen en el registro de auditoría.
 2. Votación: en cada edificio de Ana Fernández queda una votación común abierta en la que ella todavía
@@ -21,10 +23,20 @@ from django.db import transaction
 from django.utils import timezone
 
 from web.expensas import _actualizar_estado
-from web.models import ExpensaUnidad, PagoExpensa, PropietarioConsorcio, Reclamo, Usuario, Votacion
+from web.management.commands.seed_modulos import PASSWORD_PRUEBA
+from web.models import (
+    Consorcio, EstadoCuenta, ExpensaUnidad, PagoExpensa, PropietarioConsorcio, Reclamo, Rol, UnidadFuncional, Usuario,
+    Votacion,
+)
 
 PROPIETARIOS = ['carlos.perez@mail.com', 'martina.sosa@mail.com']   # para pagar en vivo (Jorge y Lucía quedan como prueba)
 ANA = 'ana.fernandez@mail.com'
+CUENTAS_DEMO = [
+    # mail, nombre, edificio, unidad
+    ('carlos.perez@mail.com', 'Carlos Pérez', 'Edificio San Martín', '4° B'),
+    ('martina.sosa@mail.com', 'Martina Sosa', 'Edificio San Martín', '6° C'),
+    (ANA, 'Ana Fernández', 'Edificio Norte', '2° A'),
+]
 DIAS_DE_ENSAYO = 7
 
 
@@ -36,6 +48,7 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **opciones):
+        self._cuentas_demo()
         for mail in opciones['mails'] or PROPIETARIOS:
             self._expensa_pendiente(mail.strip().lower())
         ana = Usuario.objects.filter(mail=ANA).first()
@@ -46,6 +59,41 @@ class Command(BaseCommand):
         self._cerrar_reclamos(ana)
         from web.management.commands.cargar_datos_demo import votacion_mirador
         votacion_mirador(self.stdout, reiniciar=True)   # a Franco Russo le vuelve a faltar un voto
+
+    def _cuentas_demo(self):
+        rol = Rol.objects.filter(rol='Propietario/Residente').first()
+        activa = EstadoCuenta.objects.filter(estado='Activa').first()
+        for mail, nombre, edificio, unidad in CUENTAS_DEMO:
+            cambios = []
+            u = Usuario.todos.filter(mail__iexact=mail).first()
+            if u is None:
+                u = Usuario(mail=mail, name_surname=nombre, rol=rol, estado_cuenta=activa)
+                u.set_password(PASSWORD_PRUEBA)
+                u.save()
+                cambios.append('se volvió a crear')
+            else:
+                if u.deleted_at:
+                    Usuario.todos.filter(pk=u.pk).restaurar()
+                    cambios.append('estaba dada de baja y se restauró')
+                if activa and u.estado_cuenta_id != activa.pk:
+                    u.estado_cuenta = activa
+                    u.save(update_fields=['estado_cuenta'])
+                    cambios.append('se reactivó')
+                if not u.check_password(PASSWORD_PRUEBA):
+                    u.set_password(PASSWORD_PRUEBA)
+                    u.save(update_fields=['password'])
+                    cambios.append('se le puso la contraseña de prueba')
+            c = Consorcio.objects.filter(name_consorcio=edificio).first()
+            pc = PropietarioConsorcio.todos.filter(usuario=u, consorcio=c).first() if c else None
+            if c and pc is None:
+                PropietarioConsorcio.objects.create(
+                    usuario=u, consorcio=c, unidad=unidad,
+                    unidad_funcional=UnidadFuncional.objects.filter(consorcio=c, nombre=unidad).first())
+                cambios.append(f'se le asignó {unidad} en {edificio}')
+            elif pc and pc.deleted_at:
+                PropietarioConsorcio.todos.filter(pk=pc.pk).restaurar()
+                cambios.append(f'se le devolvió {pc.unidad or unidad} en {edificio}')
+            self.stdout.write(f'{mail}: ' + (', '.join(cambios) if cambios else 'cuenta en orden') + '.')
 
     def _expensa_pendiente(self, mail):
         u = Usuario.objects.filter(mail=mail).first()
