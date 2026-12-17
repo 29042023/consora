@@ -327,6 +327,7 @@ class LoginActivity : AppCompatActivity() {
             .setMessage(R.string.registro_mensaje)
             .setPositiveButton(R.string.registro_edificio) { _, _ -> abrir("/registro/edificio/") }
             .setNeutralButton(R.string.registro_administracion) { _, _ -> abrir("/login/?registro=1") }
+            .setNegativeButton(R.string.registro_proveedor) { _, _ -> abrir("/login/?registro=proveedor") }
             .show()
     }
 }

@@ -513,9 +513,10 @@
     <string name="auditoria_sin_servidor">El registro de auditoría está en el servidor: iniciá sesión con conexión para verlo.</string>
     <string name="auditoria_error_titulo">No se pudo cargar el registro</string>
     <string name="registro_titulo">Crear una cuenta</string>
-    <string name="registro_mensaje">Propietarios y residentes: la cuenta la crea la administración de tu edificio. Si tu edificio todavía no está en CONSORA, pedí el alta y a cada vecino le llega su acceso.\n\nAdministraciones: registrate con tu matrícula y tu certificado; lo verificamos antes de crear la cuenta.</string>
+    <string name="registro_mensaje">Propietarios y residentes: la cuenta la crea la administración de tu edificio. Si tu edificio todavía no está en CONSORA, pedí el alta y a cada vecino le llega su acceso.\n\nAdministraciones: registrate con tu matrícula y tu certificado; lo verificamos antes de crear la cuenta.\n\nProveedores: registrá tu empresa para ofrecer tus servicios a las administraciones; la revisamos antes de activarla.</string>
     <string name="registro_edificio">Sumar mi edificio</string>
     <string name="registro_administracion">Soy administración</string>
+    <string name="registro_proveedor">Soy proveedor</string>
     <string name="registro_sin_web">El registro se hace en la web de CONSORA.</string>
     <string name="reuniones_titulo">Reuniones</string>
     <string name="reuniones_subtitulo">Reuniones de tus consorcios</string>

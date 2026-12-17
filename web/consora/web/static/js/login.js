@@ -147,6 +147,8 @@ document.addEventListener("DOMContentLoaded", () => {
         registerSubmit.disabled = false;
         registerSubmit.querySelector("span").textContent = esAdmin || esProveedor ? "Enviar solicitud" : "Crear cuenta";
     };
+    // login/?registro=proveedor (botón «Soy proveedor» de la app): el registro abre con el rol ya elegido
+    if (new URLSearchParams(window.location.search).get("registro") === "proveedor") registerRole.value = "proveedor";
     registerRole.addEventListener("change", actualizarRol);
     actualizarRol();
 
